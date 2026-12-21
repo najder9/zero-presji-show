@@ -11,7 +11,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   ROOM_NOT_AVAILABLE: "Nie znaleziono aktywnego lobby o takim PIN-ie.",
   ROOM_FULL: "W tym pokoju nie ma już wolnych miejsc.",
   NICKNAME_TAKEN: "Ten pseudonim jest już zajęty w tym pokoju.",
-  HOST_CANNOT_JOIN_AS_PLAYER: "Prowadzący nie może dołączyć do własnego pokoju jako gracz."
+  ALREADY_MEMBER: "Ta przeglądarka ma już aktywną rolę w tym pokoju. Wróć do właściwego ekranu."
 };
 
 export default function JoinPage() {
