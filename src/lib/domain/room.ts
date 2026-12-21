@@ -29,7 +29,7 @@ export type RoomPlayer = {
 };
 
 export type CreateRoomResult =
-  | { ok: true; room_id: string; pin: string; expires_at: string }
+  | { ok: true; room_id: string; pin: string; studio_key: string; expires_at: string }
   | { ok: false; code: string };
 
 export type JoinRoomResult =
