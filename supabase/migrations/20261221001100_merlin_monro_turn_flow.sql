@@ -578,7 +578,7 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 set row_security = off
-as $
+as $adjust_score$
 declare
   v_current_score integer;
   v_original_event public.game_events%rowtype;
@@ -673,7 +673,7 @@ begin
 
   return v_event_id;
 end;
-$;
+$adjust_score$;
 
 revoke all on function public.create_merlin_turn(uuid, uuid, uuid, uuid, integer)
   from public, anon;
@@ -707,7 +707,7 @@ stable
 security definer
 set search_path = public, pg_temp
 set row_security = off
-as $
+as $private_read$
   select exists (
     select 1
     from public.room_players p
@@ -731,7 +731,7 @@ as $
         )
       )
   );
-$;
+$private_read$;
 
 -- If a participant leaves or is removed mid-turn, abort the turn atomically but keep its history.
 create or replace function public.abort_merlin_turn_on_player_departure()
@@ -740,7 +740,7 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 set row_security = off
-as $
+as $abort_turn$
 declare
   v_turn public.merlin_turns%rowtype;
   v_now timestamptz;
@@ -792,7 +792,7 @@ begin
 
   return old;
 end;
-$;
+$abort_turn$;
 
 revoke all on function public.abort_merlin_turn_on_player_departure()
   from public, anon, authenticated;
