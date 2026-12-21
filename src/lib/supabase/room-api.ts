@@ -101,6 +101,15 @@ export async function authorizeStudio(
   return data as { ok: boolean; code?: string; already_authorized?: boolean };
 }
 
+export async function autoAssignRoomPlayers(roomId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("auto_assign_room_players", {
+    p_room_id: roomId
+  });
+
+  if (error) throw error;
+}
+
 export async function assignPlayerTeam(
   roomId: string,
   playerId: string,
