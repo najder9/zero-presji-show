@@ -34,14 +34,14 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 set row_security = off
-as $
+as $$
 begin
   insert into public.game_scores (room_id, team_id, score)
   values (new.room_id, new.id, 0)
   on conflict (room_id, team_id) do nothing;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.ensure_team_score_row() from public, anon, authenticated;
 
