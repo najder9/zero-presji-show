@@ -58,10 +58,10 @@ src/
   lib/
     content/                # Katalog konkurencji i bramka weryfikacji zasad
     domain/                 # Modele domenowe lobby i pokoju
-    game-engine/            # Ogólny stan konkurencji, zegar i kolejka tur
+    game-engine/            # Stan konkurencji, zegar, kolejka tur i przejścia stanu
     supabase/               # Klient, auth, RPC i realtime
 supabase/
-  migrations/               # Lobby, scoreboard, uczestnicy, event journal, RLS i RPC
+  migrations/               # Lobby, scoreboard, uczestnicy, event journal, engine, RLS i RPC
   tests/                    # Testy migracji i izolacji danych
 docs/
   PRODUCT_SPEC.md
@@ -85,11 +85,13 @@ GitHub Actions sprawdza:
 - kontrolę TypeScript;
 - build produkcyjny Next.js;
 - testy jednostkowe neutralnego silnika konkurencji;
-- zastosowanie migracji do czystego PostgreSQL 17;
+- zastosowanie pięciu migracji do czystego PostgreSQL 17;
+- serwerowy cykl run start/turn/pause/resume/complete na syntetycznej definicji testowej;
 - tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
 - możliwość ponownego połączenia gracza, usunięcia go przez prowadzącego i dobrowolnego wyjścia;
 - korekty wyniku, cofanie korekt i odczyt tablicy przez TV;
 - dziennik dołączeń, przydziałów drużyn oraz zmian konfiguracji/statusu;
+- neutralny model silnika oraz serwerowe przechowywanie zweryfikowanych przebiegów konkurencji (brak dopuszczonych realnych gier);
 - separację danych prywatnych gracza od publicznego ekranu TV.
 
 [Historia testów CI](https://github.com/najder9/zero-presji-show/actions).
