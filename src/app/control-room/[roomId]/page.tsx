@@ -118,13 +118,12 @@ export default function ControlRoomPage() {
       if (currentTeamHasPair) return current;
       return roster.teams.find((team) => roster.players.filter((player) => player.team_id === team.id).length >= 2)?.id ?? "";
     });
-    const selectedTeam = roster.players.filter((player) => player.team_id === merlinTeamId);
-    setMerlinDescriberId((current) => selectedTeam.some((player) => player.id === current)
+    setMerlinDescriberId((current) => roster.players.some((player) => player.id === current)
       ? current
-      : selectedTeam[0]?.id ?? "");
-    setMerlinGuesserId((current) => selectedTeam.some((player) => player.id === current) && current !== (selectedTeam[0]?.id ?? "")
+      : roster.players.find((player) => player.team_id)?.id ?? "");
+    setMerlinGuesserId((current) => roster.players.some((player) => player.id === current && player.id !== merlinDescriberId)
       ? current
-      : selectedTeam.find((player) => player.id !== (selectedTeam[0]?.id ?? ""))?.id ?? "");
+      : roster.players.find((player) => player.team_id && player.id !== merlinDescriberId)?.id ?? "");
     setTeams(roster.teams);
     setScores(nextScores);
     setScoreEvents(nextScoreEvents);
