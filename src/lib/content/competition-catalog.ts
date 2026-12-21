@@ -107,7 +107,7 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
     knownMechanics: [
       "Jedna osoba opisuje postać, a druga osoba z jej drużyny ją odgaduje.",
       "Karta zawiera trzy zakazane słowa przypisane do postaci.",
-      "Użycie zakazanego słowa lub odrzucenie karty skutkuje punktem ujemnym według opisu w odcinku #9.",
+      "Użycie zakazanego słowa lub odrzucenie karty skutkuje punktem ujemnym według opisów w odcinkach #2 i #9.",
       "W odcinku #9 opisana tura trwa minutę i celem jest odgadnięcie jak największej liczby postaci.",
       "W materiałach pojawiają się postaci prawdziwe i fikcyjne."
     ],
