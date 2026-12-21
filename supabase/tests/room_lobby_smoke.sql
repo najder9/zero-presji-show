@@ -781,6 +781,36 @@ where turn_id = :'merlin_turn_id'::uuid \gset
   \quit 1
 \endif
 
+-- Generic host correction and reversal remain functional below zero.
+select public.adjust_team_score(
+  :'room_id'::uuid, :'score_team_id'::uuid, -2, 'Test zejścia poniżej zera'
+) as negative_score_event_id \gset
+select score = -1 as score_can_be_negative_for_game_penalties
+from public.game_scores
+where room_id = :'room_id'::uuid and team_id = :'score_team_id'::uuid \gset
+\if :score_can_be_negative_for_game_penalties
+\else
+  \echo 'FAIL: the scoreboard did not accept a negative game result'
+  \quit 1
+\endif
+
+select public.adjust_team_score(
+  :'room_id'::uuid,
+  :'score_team_id'::uuid,
+  2,
+  'Cofnięcie korekty poniżej zera',
+  :'negative_score_event_id'::bigint
+) as negative_score_reversal_event_id;
+
+select score = 1 as negative_score_correction_can_be_reversed
+from public.game_scores
+where room_id = :'room_id'::uuid and team_id = :'score_team_id'::uuid \gset
+\if :negative_score_correction_can_be_reversed
+\else
+  \echo 'FAIL: a negative score correction could not be reversed'
+  \quit 1
+\endif
+
 -- Keep a second turn ready so the departure trigger can be tested below, in the existing player-removal scenario.
 select public.create_merlin_turn(
   :'room_id'::uuid,
@@ -965,6 +995,15 @@ where room_id = :'room_id'::uuid \gset
 select count(*) = 1 as studio_can_read_competition_run
 from public.competition_runs
 where id = :'competition_run_id'::uuid \gset
+
+select count(*) = 2 as studio_can_read_public_merlin_turns
+from public.merlin_turns
+where room_id = :'room_id'::uuid \gset
+\if :studio_can_read_public_merlin_turns
+\else
+  \echo 'FAIL: Studio TV cannot read public Merlin turn state'
+  \quit 1
+\endif
 \if :studio_can_read_competition_run
 \else
   \echo 'FAIL: Studio TV cannot read the public competition run state'
@@ -995,6 +1034,13 @@ select not has_table_privilege(current_user, 'public.rooms', 'SELECT')
 
 select not has_table_privilege(current_user, 'public.room_players', 'INSERT')
   as roster_writes_require_rpc \gset
+select not has_table_privilege(current_user, 'public.merlin_turns', 'INSERT')
+  as merlin_turn_writes_require_rpc \gset
+\if :merlin_turn_writes_require_rpc
+\else
+  \echo 'FAIL: authenticated role can create Merlin turns through direct table writes'
+  \quit 1
+\endif
 \if :roster_writes_require_rpc
 \else
   \echo 'FAIL: authenticated role can write directly to the player roster'
