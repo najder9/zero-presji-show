@@ -67,7 +67,7 @@ Do not put a Supabase service-role key or any secret key in a `NEXT_PUBLIC_*` va
 6. Open the separate **Studio TV** link on the television browser. It contains a one-time Studio access key in the URL fragment. The TV exchanges this key for a restricted `studio` membership, then reads only the public room state and roster.
 7. Players are redirected to `/player/[roomId]`. This screen reads their own private state only when a host assigns a role or prompt.
 8. The Control Room provides a generic scoreboard. Point adjustments require a reason and are added to the event history. The host can reverse an earlier adjustment without deleting the original event.
-9. The database can persist a verified competition run, its turn order and server-owned timer. This is currently an API layer; no real competition definition is enabled and no run controls are exposed in the Control Room yet.
+9. Once a verified run exists, the Control Room exposes start/pause/resume/next-turn/complete/abort controls. TV and Player display the run phase, active participant and countdown. PostgreSQL validates every transition against the current revision; the UI countdown is only a display clock. No real competition definition is enabled yet, so the first real run still requires source verification and a reviewed definition migration.
 
 The Studio link is a bearer credential: share it only with the intended TV. The PIN is a separate credential and only permits joining while the room is in the lobby.
 
