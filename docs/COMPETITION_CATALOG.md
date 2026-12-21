@@ -11,7 +11,7 @@
 |---|---|---|
 | **Szpieg** | S5E8, S5E14; S4/S3 transcripts | Partially understood — [research note](COMPETITION_RESEARCH_SZPIEG.md) |
 | **Gra na P** | S4E12, S4E14, S5E14 | Do rozpracowania |
-| **Bomba / Tykająca Bomba** | S4E12, S4E14, S5E8; S5E6; S3E3; S5E13 | Partially understood — [research note](COMPETITION_RESEARCH_BOMBA.md) |
+| **Bomba / Tykająca Bomba** | S4E12, S4E14, S5E8; S5E6; S3E3; S5E13 | Finale only — research/implementation postponed; [research note](COMPETITION_RESEARCH_BOMBA.md) |
 | **9,5 sekundy** | S5E8, S5E6 | Do rozpracowania |
 | **Rewolwer** | S5E14; S4E12 jako „Rewolwer” | Do rozpracowania |
 | **Cicho tam! / Quiet there!** | S5E14 (nazwa w rozdziałach: „Quiet there!”) | Potwierdzić polską nazwę i zasady |
@@ -40,10 +40,10 @@ Ogólny opis formatu i przykładowych konkurencji: [Zero Presji Show — standup
 Proponowana kolejność nie oznacza priorytetu produktowego — wynika z tego, że gry pojawiają się w wielu odcinkach i warto najpierw ustalić ich powtarzalne warianty:
 
 1. **Szpieg** — występuje wielokrotnie; sprawdzić role, tajną informację, kolejność pytań/odpowiedzi, warunek zwycięstwa i punktację.
-2. **Bomba / Tykająca Bomba** — występuje wielokrotnie; sprawdzić mechanikę przekazywania, timer, hasła, eliminację i punktację.
-3. **Gra na P** — występuje wielokrotnie; sprawdzić ograniczenie językowe, sposób zadawania haseł i punktację.
-4. **9,5 sekundy** — powtarza się w sezonie 5; sprawdzić dokładny limit, zadania i sposób zaliczania.
-5. **Usta Usta**, **Rewolwer**, **Gra Nerda / Zegar Nerda**, **Dylematy**, **Ankietowani**, **Cicho tam!**, **Strzał w oponę**.
+2. **Gra na P** — występuje wielokrotnie; sprawdzić ograniczenie językowe, sposób zadawania haseł i punktację.
+3. **9,5 sekundy** — powtarza się w sezonie 5; sprawdzić dokładny limit, zadania i sposób zaliczania.
+4. **Usta Usta**, **Rewolwer**, **Gra Nerda / Zegar Nerda**, **Dylematy**, **Ankietowani**, **Cicho tam!**, **Strzał w oponę**.
+5. **Bomba / Tykająca Bomba — na sam koniec**; wrócić do researchu i implementacji jako finałowej gry.
 
 ## Szablon zatwierdzenia każdej gry
 
