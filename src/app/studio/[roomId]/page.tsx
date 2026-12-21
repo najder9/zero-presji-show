@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { Team } from "@/lib/domain/lobby";
-import { authorizeStudio, getRoomPublicState, getRoomRoster, subscribeToRoom } from "@/lib/supabase/room-api";
+import { authorizeStudio, getRoomPublicState, getRoomRoster, getRoomScores, subscribeToRoom, type TeamScore } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 
 const STATUS_LABELS: Record<RoomPublicState["status"], string> = {
@@ -21,17 +21,20 @@ export default function StudioPage() {
   const [room, setRoom] = useState<RoomPublicState | null>(null);
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [scores, setScores] = useState<TeamScore[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster] = await Promise.all([
+    const [nextRoom, roster, nextScores] = await Promise.all([
       getRoomPublicState(roomId),
-      getRoomRoster(roomId)
+      getRoomRoster(roomId),
+      getRoomScores(roomId)
     ]);
     setRoom(nextRoom);
     setPlayers(roster.players);
     setTeams(roster.teams);
+    setScores(nextScores);
   }, [roomId]);
 
   useEffect(() => {
@@ -135,7 +138,11 @@ export default function StudioPage() {
                 <div className="tv-team-name">
                   <i className={`team-dot team-dot-${index + 1}`} />
                   <strong>{team.name}</strong>
-                  <span>{members.length}</span>
+                  <span>{members.length} GR.</span>
+                  <b className="tv-team-score">
+                    {scores.find((score) => score.team_id === team.id)?.score ?? 0}
+                    <small>PKT</small>
+                  </b>
                 </div>
                 {members.length ? (
                   <div className="tv-team-players">
