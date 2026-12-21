@@ -99,8 +99,8 @@ export async function POST(request: Request) {
       if (contextError.message.includes("ROOM_NOT_RUNNING")) {
         return errorResponse("Rozpocznij show przed generowaniem kart.", 409);
       }
-      if (contextError.message.includes("MERLIN_TURN_NOT_RUNNING")) {
-        return errorResponse("Najpierw uruchom minutnik tej tury.", 409);
+      if (contextError.message.includes("MERLIN_TURN_NOT_ACTIVE")) {
+        return errorResponse("Ta tura nie przyjmuje już nowych kart.", 409);
       }
       if (contextError.message.includes("MERLIN_PLAYER_IS_NOT_DESCRIBER")) {
         return errorResponse("Karta może trafić tylko do wybranego opisującego.", 403);
@@ -204,7 +204,7 @@ export async function POST(request: Request) {
       if (saveError.message.includes("PLAYER_NOT_IN_ROOM")) {
         return errorResponse("Wybrany gracz nie należy już do tego pokoju.", 409);
       }
-      if (saveError.message.includes("MERLIN_TURN_NOT_RUNNING")) {
+      if (saveError.message.includes("MERLIN_TURN_NOT_ACTIVE")) {
         return errorResponse("Tura została wstrzymana lub zakończona.", 409);
       }
       if (saveError.message.includes("MERLIN_CARD_ALREADY_ACTIVE")) {
