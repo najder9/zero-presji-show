@@ -9,6 +9,10 @@ import type { HostMode, HostPersona, Team } from "@/lib/domain/lobby";
 import {
   adjustTeamScore,
   generateMerlinCard as generateMerlinCardForPlayer,
+  createMerlinTurn,
+  getActiveMerlinTurn,
+  resolveMerlinCard,
+  transitionMerlinTurn,
   assignPlayerTeam,
   autoAssignRoomPlayers,
   getActiveCompetitionRun,
@@ -25,6 +29,9 @@ import {
   transitionPersistedCompetitionRun,
   updateRoomConfiguration,
   type CompetitionRunAction,
+  type PersistedMerlinTurn,
+  type MerlinCardOutcome,
+  type MerlinTurnAction,
   type LaunchableCompetitionDefinition,
   type PersistedCompetitionRun,
   type RoomEvent,
@@ -69,6 +76,11 @@ export default function ControlRoomPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
+  const [activeMerlinTurn, setActiveMerlinTurn] = useState<PersistedMerlinTurn | null>(null);
+  const [merlinTeamId, setMerlinTeamId] = useState("");
+  const [merlinDescriberId, setMerlinDescriberId] = useState("");
+  const [merlinGuesserId, setMerlinGuesserId] = useState("");
+  const [merlinTimerDurationMs, setMerlinTimerDurationMs] = useState(60_000);
   const [merlinRecipientId, setMerlinRecipientId] = useState("");
   const [merlinGeneratedCount, setMerlinGeneratedCount] = useState(0);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
@@ -85,13 +97,14 @@ export default function ControlRoomPage() {
   const [notice, setNotice] = useState("Łączenie z pokojem...");
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
       getRecentScoreEvents(roomId),
       getRecentRoomEvents(roomId),
       getActiveCompetitionRun(roomId),
+      getActiveMerlinTurn(roomId),
       getLaunchableCompetitions(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
@@ -100,11 +113,24 @@ export default function ControlRoomPage() {
     setMerlinRecipientId((current) => roster.players.some((player) => player.id === current)
       ? current
       : roster.players.find((player) => player.team_id)?.id ?? roster.players[0]?.id ?? "");
+    setMerlinTeamId((current) => {
+      const currentTeamHasPair = roster.players.filter((player) => player.team_id === current).length >= 2;
+      if (currentTeamHasPair) return current;
+      return roster.teams.find((team) => roster.players.filter((player) => player.team_id === team.id).length >= 2)?.id ?? "";
+    });
+    const selectedTeam = roster.players.filter((player) => player.team_id === merlinTeamId);
+    setMerlinDescriberId((current) => selectedTeam.some((player) => player.id === current)
+      ? current
+      : selectedTeam[0]?.id ?? "");
+    setMerlinGuesserId((current) => selectedTeam.some((player) => player.id === current) && current !== (selectedTeam[0]?.id ?? "")
+      ? current
+      : selectedTeam.find((player) => player.id !== (selectedTeam[0]?.id ?? ""))?.id ?? "");
     setTeams(roster.teams);
     setScores(nextScores);
     setScoreEvents(nextScoreEvents);
     setRoomEvents(nextRoomEvents);
     setActiveRun(nextRun);
+    setActiveMerlinTurn(nextMerlinTurn);
     setLaunchableCompetitions(nextLaunchableCompetitions);
     setClockOffsetMs(serverClockOffset);
   }, [roomId]);
@@ -272,23 +298,88 @@ export default function ControlRoomPage() {
     }
   }
 
-  async function drawMerlinCard() {
-    if (!merlinRecipientId) {
-      setNotice("Najpierw wybierz osobę opisującą.");
+  async function prepareMerlinTurn() {
+    if (!merlinTeamId || !merlinDescriberId || !merlinGuesserId || merlinDescriberId === merlinGuesserId) {
+      setNotice("Wybierz drużynę, opisującego i inną osobę zgadującą.");
       return;
     }
 
     setPending(true);
+    try {
+      await createMerlinTurn(roomId, merlinTeamId, merlinDescriberId, merlinGuesserId, merlinTimerDurationMs);
+      await refresh();
+      setNotice("Tura Merlin, Monro przygotowana. Uruchom minutnik, gdy para będzie gotowa.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się przygotować tury.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function performMerlinTurnAction(action: MerlinTurnAction) {
+    if (!activeMerlinTurn) return;
+    if (action === "complete" && !window.confirm("Zakończyć tę turę?")) return;
+    setPending(true);
+    try {
+      await transitionMerlinTurn(activeMerlinTurn.id, action, activeMerlinTurn.revision);
+      await refresh();
+      setNotice(
+        action === "start" ? "Minutnik wystartował. Opisujący może pobrać pierwszą kartę."
+          : action === "pause" ? "Minutnik wstrzymany."
+          : action === "resume" ? "Minutnik wznowiony."
+          : "Tura zakończona."
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Nie udało się zmienić stanu tury.";
+      if (message.includes("REVISION_CONFLICT")) {
+        await refresh();
+        setNotice("Tura zmieniła się na innym ekranie. Pobrano najnowszy stan.");
+      } else {
+        setNotice(message);
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function drawMerlinCard() {
+    if (!activeMerlinTurn) return;
+    setPending(true);
     setNotice("AI wymyśla nową postać i trzy zakazane słowa...");
     try {
-      const result = await generateMerlinCardForPlayer(roomId, merlinRecipientId);
+      const result = await generateMerlinCardForPlayer(
+        roomId,
+        activeMerlinTurn.describer_player_id,
+        activeMerlinTurn.id
+      );
       setMerlinGeneratedCount(result.generated_count);
       await refresh();
       setNotice(
-        `AI wygenerowało nową postać i wysłało ją na prywatny ekran ${result.recipient_nickname}. W tej sesji powstało już ${result.generated_count} unikalnych kart.`
+        `AI wysłało nową kartę na prywatny ekran ${result.recipient_nickname}. W tej sesji powstało już ${result.generated_count} unikalnych kart.`
       );
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Nie udało się wygenerować karty AI.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function adjudicateMerlinCard(outcome: MerlinCardOutcome) {
+    if (!activeMerlinTurn) return;
+    setPending(true);
+    try {
+      const result = await resolveMerlinCard(activeMerlinTurn.id, activeMerlinTurn.revision, outcome);
+      await refresh();
+      const label = outcome === "correct" ? "Poprawna odpowiedź" : outcome === "foul" ? "Zakazane słowo" : "Pas";
+      setNotice(`${label}: ${result.delta > 0 ? "+" : ""}${result.delta} pkt. (punktacja robocza). Wynik drużyny: ${result.score}.`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Nie udało się rozliczyć karty.";
+      if (message.includes("REVISION_CONFLICT")) {
+        await refresh();
+        setNotice("Stan tury zmienił się na innym ekranie. Nie naliczono punktów drugi raz.");
+      } else {
+        setNotice(message);
+      }
     } finally {
       setPending(false);
     }
@@ -367,6 +458,19 @@ export default function ControlRoomPage() {
       const delta = typeof payload.delta === "number" ? payload.delta : 0;
       const team = teams.find((item) => item.id === payload.team_id);
       return `${team?.name ?? "Drużyna"}: ${delta > 0 ? "+" : ""}${delta} pkt.`;
+    }
+    if (event.event_type === "merlin_turn_created") {
+      const describer = typeof payload.describer_nickname === "string" ? payload.describer_nickname : "Opisujący";
+      const guesser = typeof payload.guesser_nickname === "string" ? payload.guesser_nickname : "Zgadujący";
+      return `Para do gry: ${describer} opisuje, ${guesser} zgaduje.`;
+    }
+    if (event.event_type === "merlin_card_resolved") {
+      const delta = typeof payload.delta === "number" ? payload.delta : 0;
+      const outcome = payload.outcome === "correct" ? "Odgadnięta" : payload.outcome === "foul" ? "Tabu" : "Pas";
+      return `${outcome}: ${delta > 0 ? "+" : ""}${delta} pkt (punktacja robocza).`;
+    }
+    if (event.event_type.startsWith("merlin_turn_")) {
+      return `Stan tury Merlin, Monro: ${String(payload.status ?? event.event_type.replace("merlin_turn_", ""))}.`;
     }
     if (event.event_type === "merlin_card_dealt" || event.event_type === "merlin_ai_card_generated") {
       const recipient = typeof payload.recipient_nickname === "string" ? payload.recipient_nickname : "Opisujący";
@@ -762,50 +866,154 @@ export default function ControlRoomPage() {
           <div className="panel merlin-deck-panel">
             <div className="room-panel-heading">
               <div>
-                <p className="eyebrow">MERLIN, MONRO / GENERATOR TALII</p>
-                <h2>Nowa karta generowana przez AI</h2>
+                <p className="eyebrow">MERLIN, MONRO / RUNDA NA ŻYWO</p>
+                <h2>{activeMerlinTurn ? "Aktywna tura" : "Przygotuj następną turę"}</h2>
               </div>
               <span className="panel-counter">AI / NO REPEAT</span>
             </div>
             <p className="room-hint">
-              Przy każdym kliknięciu AI tworzy nową, rozpoznawalną postać, aliasy i trzy zakazane słowa. System porównuje nazwę i aliasy ze wszystkimi wcześniejszymi kartami tego pokoju. Treść trafia wyłącznie na prywatny ekran opisującego.
+              Karty są generowane przez AI przy każdym kliknięciu. Odpowiedź i trzy tabu widzi tylko opisujący. Zgadujący i Studio TV widzą wyłącznie drużynę, role i minutnik.
             </p>
-            <label className="score-reason-label" htmlFor="merlin-recipient">Kto opisuje?</label>
-            <div className="merlin-deal-controls">
-              <select
-                id="merlin-recipient"
-                value={merlinRecipientId}
-                disabled={pending || players.filter((player) => player.team_id).length === 0}
-                onChange={(event) => setMerlinRecipientId(event.target.value)}
-              >
-                <option value="">Wybierz osobę opisującą</option>
-                {players.filter((player) => player.team_id).map((player) => (
-                  <option value={player.id} key={player.id}>
-                    {player.nickname} · {teams.find((team) => team.id === player.team_id)?.name ?? "Drużyna"}
-                  </option>
-                ))}
-              </select>
-              <button
-                className="button button-launch"
-                type="button"
-                disabled={pending || room?.status !== "in_progress" || !merlinRecipientId}
-                onClick={() => void drawMerlinCard()}
-              >
-                Generuj nową kartę AI <span>→</span>
-              </button>
-            </div>
+            {activeMerlinTurn ? (
+              <>
+                <div className="room-setting">
+                  <span>Drużyna</span>
+                  <strong>{teams.find((team) => team.id === activeMerlinTurn.team_id)?.name ?? "Drużyna"}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Opisuje</span>
+                  <strong>{players.find((player) => player.id === activeMerlinTurn.describer_player_id)?.nickname ?? "Uczestnik"}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Zgaduję</span>
+                  <strong>{players.find((player) => player.id === activeMerlinTurn.guesser_player_id)?.nickname ?? "Uczestnik"}</strong>
+                </div>
+                <div className="engine-timer">
+                  <small>POZOSTAŁY CZAS · SERWEROWY</small>
+                  <strong>{formatRemainingTime(getPersistedRemainingMs(activeMerlinTurn, clockNow + clockOffsetMs))}</strong>
+                </div>
+                <div className="engine-run-controls">
+                  {activeMerlinTurn.status === "ready" && (
+                    <button className="button button-launch" type="button" disabled={pending} onClick={() => void performMerlinTurnAction("start")}>
+                      Start · 60 sekund <span>→</span>
+                    </button>
+                  )}
+                  {activeMerlinTurn.status === "running" && (
+                    <button className="button button-secondary" type="button" disabled={pending} onClick={() => void performMerlinTurnAction("pause")}>
+                      Pauza
+                    </button>
+                  )}
+                  {activeMerlinTurn.status === "paused" && (
+                    <button className="button button-launch" type="button" disabled={pending} onClick={() => void performMerlinTurnAction("resume")}>
+                      Wznów <span>→</span>
+                    </button>
+                  )}
+                  <button className="button button-primary" type="button" disabled={pending} onClick={() => void performMerlinTurnAction("complete")}>
+                    Zakończ turę
+                  </button>
+                </div>
+                {activeMerlinTurn.status === "running" && (
+                  activeMerlinTurn.current_card_id ? (
+                    <div className="merlin-adjudication">
+                      <strong>Karta jest aktywna na ekranie opisującego.</strong>
+                      <p>Potwierdź wynik. Punktacja +1 / −1 jest na razie robocza i wymaga końcowej weryfikacji nagrań.</p>
+                      <div className="engine-run-controls">
+                        <button className="button button-launch" type="button" disabled={pending} onClick={() => void adjudicateMerlinCard("correct")}>Odgadnięta · +1</button>
+                        <button className="button button-secondary" type="button" disabled={pending} onClick={() => void adjudicateMerlinCard("foul")}>Tabu · −1</button>
+                        <button className="button button-secondary" type="button" disabled={pending} onClick={() => void adjudicateMerlinCard("skip")}>Pas · −1</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      className="button button-launch"
+                      type="button"
+                      disabled={pending || getPersistedRemainingMs(activeMerlinTurn, clockNow + clockOffsetMs) === 0}
+                      onClick={() => void drawMerlinCard()}
+                    >
+                      Generuj kolejną kartę AI <span>→</span>
+                    </button>
+                  )
+                )}
+                {activeMerlinTurn.current_card_id === null && activeMerlinTurn.status !== "ready" && (
+                  <p className="room-hint">Po rozliczeniu karty możesz wygenerować następną, aż do końca czasu.</p>
+                )}
+                <p className="room-hint">Rewizja tury: {activeMerlinTurn.revision}. Każde rozliczenie jest jednorazowe i zapisane w dzienniku.</p>
+              </>
+            ) : (
+              <>
+                <p className="room-hint">Wybierz dwie osoby z tej samej drużyny. Domyślna długość tury to 60 sekund.</p>
+                <label className="score-reason-label" htmlFor="merlin-team">Drużyna</label>
+                <select
+                  id="merlin-team"
+                  className="merlin-turn-select"
+                  value={merlinTeamId}
+                  disabled={pending}
+                  onChange={(event) => {
+                    const teamId = event.target.value;
+                    const members = players.filter((player) => player.team_id === teamId);
+                    setMerlinTeamId(teamId);
+                    setMerlinDescriberId(members[0]?.id ?? "");
+                    setMerlinGuesserId(members[1]?.id ?? "");
+                  }}
+                >
+                  <option value="">Wybierz drużynę</option>
+                  {teams.filter((team) => players.filter((player) => player.team_id === team.id).length >= 2).map((team) => (
+                    <option value={team.id} key={team.id}>{team.name}</option>
+                  ))}
+                </select>
+                <label className="score-reason-label" htmlFor="merlin-describer">Kto opisuje?</label>
+                <select
+                  id="merlin-describer"
+                  className="merlin-turn-select"
+                  value={merlinDescriberId}
+                  disabled={pending || !merlinTeamId}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setMerlinDescriberId(id);
+                    if (id === merlinGuesserId) {
+                      setMerlinGuesserId(players.find((player) => player.team_id === merlinTeamId && player.id !== id)?.id ?? "");
+                    }
+                  }}
+                >
+                  <option value="">Wybierz opisującego</option>
+                  {players.filter((player) => player.team_id === merlinTeamId).map((player) => (
+                    <option value={player.id} key={player.id}>{player.nickname}</option>
+                  ))}
+                </select>
+                <label className="score-reason-label" htmlFor="merlin-guesser">Kto zgaduje?</label>
+                <select
+                  id="merlin-guesser"
+                  className="merlin-turn-select"
+                  value={merlinGuesserId}
+                  disabled={pending || !merlinTeamId}
+                  onChange={(event) => setMerlinGuesserId(event.target.value)}
+                >
+                  <option value="">Wybierz zgadującego</option>
+                  {players.filter((player) => player.team_id === merlinTeamId && player.id !== merlinDescriberId).map((player) => (
+                    <option value={player.id} key={player.id}>{player.nickname}</option>
+                  ))}
+                </select>
+                <div className="merlin-deck-status">
+                  <strong>60 sekund</strong>
+                  <span>na jak największą liczbę kart</span>
+                </div>
+                <button
+                  className="button button-launch"
+                  type="button"
+                  disabled={pending || room?.status !== "in_progress" || !merlinTeamId || !merlinDescriberId || !merlinGuesserId || merlinDescriberId === merlinGuesserId}
+                  onClick={() => void prepareMerlinTurn()}
+                >
+                  Przygotuj turę <span>→</span>
+                </button>
+              </>
+            )}
             {merlinGeneratedCount > 0 && (
               <div className="merlin-deck-status">
                 <strong>{merlinGeneratedCount} unikalnych kart AI</strong>
                 <span>od początku tej sesji</span>
               </div>
             )}
-            {room?.status !== "in_progress" && (
-              <p className="room-hint">Losowanie odblokuje się po rozpoczęciu show i przypisaniu graczy do drużyn.</p>
-            )}
-            <p className="room-hint">
-              Nie ma zamkniętej talii. AI tworzy kolejne postacie na bieżąco, a nazwy i aliasy pozostają zablokowane na resztę sesji. Zapisany rejestr obejmuje także karty wydane graczom, którzy później opuścili pokój.
-            </p>
+            <p className="room-hint">Punktacja +1 za poprawną odpowiedź i −1 za tabu/pas pozostaje robocza do potwierdzenia na oryginalnym nagraniu.</p>
           </div>
 
           <div className="panel">
