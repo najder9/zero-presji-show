@@ -33,11 +33,12 @@
 
 ## User-confirmed rules
 
+- Every player on the team takes part; the game is not limited to one fixed clue-giver/guesser pair.
 - If the clue-giver uses a word that does not begin with P, the current target word is forfeited and replaced with a new target. This is not a point deduction.
 
 ## Unresolved rules — confirm before implementation
 
-1. Does every player in a team get to be the clue-giver/guesser, or is one pair selected for the whole game?
+1. ~~Does every player in a team get to be the clue-giver/guesser, or is one pair selected for the whole game?~~ Confirmed: every player takes part.
 2. Can the clue-giver use multiple P-words in a sentence, and can they repeat the same clue?
 3. Are grammatical forms/inflections allowed, as long as the spoken word begins with P?
 4. Are gestures, sounds, pointing, spelling or showing objects forbidden?
