@@ -6,6 +6,7 @@ import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { Team } from "@/lib/domain/lobby";
 import { authorizeStudio, getActiveCompetitionRun, getRoomPublicState, getRoomRoster, getRoomScores, subscribeToRoom, type PersistedCompetitionRun, type TeamScore } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
+import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
 
 const STATUS_LABELS: Record<RoomPublicState["status"], string> = {
   lobby: "OCZEKIWANIE NA GRACZY",
@@ -23,6 +24,7 @@ export default function StudioPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -39,6 +41,11 @@ export default function StudioPage() {
     setScores(nextScores);
     setActiveRun(nextRun);
   }, [roomId]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setClockNow(Date.now()), 250);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -132,6 +139,12 @@ export default function StudioPage() {
           <p className="tv-studio-turn">
             TERAZ: {players.find((player) => player.id === activeRun.turn_order[activeRun.active_turn_index!])?.nickname ?? "NASTĘPNY GRACZ"}
           </p>
+        )}
+        {activeRun && (
+          <div className={`tv-studio-timer ${activeRun.status === "paused" ? "is-paused" : ""}`}>
+            <span>{activeRun.status === "paused" ? "PAUZA" : activeRun.status === "ready" ? "GOTOWI?" : activeRun.status === "completed" ? "KONIEC" : "POZOSTAŁO"}</span>
+            <strong>{formatRemainingTime(getPersistedRemainingMs(activeRun, clockNow))}</strong>
+          </div>
         )}
       </section>
 
