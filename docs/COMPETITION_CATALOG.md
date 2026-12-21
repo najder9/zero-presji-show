@@ -13,7 +13,7 @@
 | **Gra na P** | S4E12, S4E14, S5E14 | Partially understood — [research note](COMPETITION_RESEARCH_GRA_NA_P.md) |
 | **Bomba / Tykająca Bomba** | S4E12, S4E14, S5E8; S5E6; S3E3; S5E13 | Finale only — research/implementation postponed; [research note](COMPETITION_RESEARCH_BOMBA.md) |
 | **9,5 sekundy** | S5E8, S5E6 | Partially understood — [research note](COMPETITION_RESEARCH_9_5_SEKUNDY.md) |
-| **Rewolwer** | S5E14; S4E12; S5E7, S5E11, S5E13 | Partially understood — one clue-giver, rest of team guess together; remaining edge cases in [research note](COMPETITION_RESEARCH_REWOLWER.md) |
+| **Rewolwer** | S5E14; S4E12; S5E7, S5E11, S5E13 | Partially understood — one clue-giver, rest guess together; no timer; new word and clue-givers each round; details in [research note](COMPETITION_RESEARCH_REWOLWER.md) |
 | **Cicho tam! / Quiet there!** | S5E14, #15, #16 | Researching — [research note](COMPETITION_RESEARCH_CICHO_TAM.md) |
 | **Strzał w oponę / Tire Shot** | S5E8 | Potwierdzić nazwę i zasady |
 | **Usta Usta** | S4E6, S4E12, S4E14 | Partially understood — [research note](COMPETITION_RESEARCH_USTA_USTA.md); cisza, słuchawki z muzyką, czytanie z ruchu ust, bez gestów; 1 pkt za każde odgadnięte słowo zdania; kolejność dowolna |
