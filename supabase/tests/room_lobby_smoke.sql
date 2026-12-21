@@ -104,9 +104,11 @@ select (:'second_join'::jsonb ->> 'player_id') as player_two_id \gset
 
 -- Authenticated players have execute access to the RPC but fail its host-role check.
 select set_config('test.room_id', :'room_id', true);
+select set_config('test.player_id', :'player_one_id', true);
 do $hostgate$
 declare
   host_gate_worked boolean := false;
+  merlin_gate_worked boolean := false;
 begin
   begin
     perform 1
@@ -114,8 +116,19 @@ begin
   exception when others then
     host_gate_worked := sqlerrm = 'HOST_ONLY';
   end;
+  begin
+    perform public.deal_merlin_card(
+      current_setting('test.room_id')::uuid,
+      current_setting('test.player_id')::uuid
+    );
+  exception when others then
+    merlin_gate_worked := sqlerrm = 'HOST_ONLY';
+  end;
   if not host_gate_worked then
     raise exception 'FAIL: non-host was not rejected by competition discovery';
+  end if;
+  if not merlin_gate_worked then
+    raise exception 'FAIL: non-host was not rejected by Merlin card dealing';
   end if;
 end;
 $hostgate$;
@@ -358,6 +371,19 @@ select count(*) = 4
   as card_draw_history_is_persisted
 from public.merlin_room_card_draws
 where room_id = :'room_id'::uuid \gset
+
+select count(*) = 4
+  and bool_and(not (public_payload ? 'character'))
+  and bool_and(not (public_payload ? 'forbidden_words'))
+  as public_merlin_events_hide_card_content
+from public.game_events
+where room_id = :'room_id'::uuid
+  and event_type = 'merlin_card_dealt' \gset
+\if :public_merlin_events_hide_card_content
+\else
+  \echo 'FAIL: public Merlin events leaked a character or forbidden word'
+  \quit 1
+\endif
 \if :card_draw_history_is_persisted
 \else
   \echo 'FAIL: Merlin card draw history is incomplete'
