@@ -16,7 +16,7 @@ An anonymous identity is tied to its browser/device session. Clearing site data 
 
 ## 3. Apply the migration
 
-Run all ten SQL files in chronological order in the Supabase SQL Editor:
+Run all eleven SQL files in chronological order in the Supabase SQL Editor:
 
 1. `supabase/migrations/20261221000100_room_lobby_foundation.sql`
 2. `supabase/migrations/20261221000200_scoreboard.sql`
@@ -28,6 +28,7 @@ Run all ten SQL files in chronological order in the Supabase SQL Editor:
 8. `supabase/migrations/20261221000800_verified_competition_discovery.sql`
 9. `supabase/migrations/20261221000900_merlin_monro_card_deck.sql`
 10. `supabase/migrations/20261221001000_merlin_ai_generated_cards.sql`
+11. `supabase/migrations/20261221001100_merlin_monro_turn_flow.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
@@ -43,9 +44,10 @@ The migration creates:
 - a private allow-list of verified competition definitions; it starts empty and can be populated only through reviewed database migrations;
 - a host-only discovery RPC used by Control Room to show enabled definitions without exposing the private table;
 - a private fallback Merlin, Monro card bank and legacy draw history;
-- private AI-generated cards, a room-scoped primary-name/alias registry and host-only RPCs for generation context and atomic card delivery. Repeated names and aliases are blocked for the rest of the room session.
+- private AI-generated cards, a room-scoped primary-name/alias registry and host-only RPCs for generation context and atomic card delivery. Repeated names and aliases are blocked for the rest of the room session;
+- server-authoritative Merlin turns with describer/guesser from the same team, a persistent 60-second default timer, revision-checked start/pause/resume/end, atomic card adjudication and event-backed provisional scoring. Active turns are aborted safely if either participant leaves.
 
-The CI workflow applies all ten migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock and privacy separation between host, player and Studio TV.
+The CI workflow applies all eleven migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock and privacy separation between host, player and Studio TV.
 
 ## 4. Configure the local app
 
@@ -92,7 +94,7 @@ The Studio link is a bearer credential: share it only with the intended TV. The 
 - The TV uses a restricted `studio` membership. It can read public room data and the scoreboard but cannot read `private_player_state`.
 - Score changes are host-only. Each adjustment and reversal is stored as a public `score_adjusted` event with a reason; the current total is kept in `game_scores`.
 - Competition definitions are held in a private allow-list. Browser clients cannot read the table directly; the host-only discovery RPC returns only enabled entries with non-empty verification metadata. A host cannot create a run unless the key is enabled and has a verified rules version, implementation key and source reference.
-- Legacy Merlin cards and draw history are private. The current Control Room action calls a server-only OpenAI Responses API route with Structured Outputs, then persists the result through a host-only RPC. The database stores normalized primary names and aliases, permanently blocks repeats in that room, and places the character/three taboo words only in the selected player's private state. Public events record the recipient/count, never the answer or taboo words. The generation RPC rate-limits a room to 12 requests per 10 minutes.
+- Legacy Merlin cards and draw history are private. The current Control Room action calls a server-only OpenAI Responses API route with Structured Outputs, then persists the result through a host-only RPC. The database stores normalized primary names and aliases, permanently blocks repeats in that room, and places the character/three taboo words only in the selected player's private state. Public events record the recipient/count, never the answer or taboo words. The generation RPC rate-limits a room to 12 requests per 10 minutes. A Merlin turn stores the role names as snapshots; if a participant leaves mid-turn, the turn is aborted and its history is retained.
 - Run transitions are host-only and use an expected revision to reject stale/concurrent commands. Timer timestamps are measured by PostgreSQL after the run row lock is acquired.
 - A player can read only their own row in `private_player_state`; the room host can read private state for the room. Keep hidden game content out of `game_events.public_payload`.
 - Direct browser writes are revoked. Mutations go through authenticated RPCs that verify host/player permissions.
@@ -122,6 +124,6 @@ Still outstanding:
 - edge/IP rate limiting, deployment and real-device/Wi-Fi testing;
 - game-engine competition phases, authoritative scoring, correction/undo UI and verified competition content;
 - Pan Presja commentary/TTS and full TV animations;
-- Merlin, Monro now has an AI-generated private card pipeline, but still needs final rule verification and dedicated timer/scoring/round-flow implementation; card generation alone does not make the game launchable.
+- Merlin, Monro now has an AI-generated private card pipeline and a server-authoritative prototype turn flow. Exact scoring, foul/skip penalties, team rotation and final round structure remain provisional until source video verification; the game remains blocked in the verified competition catalogue.
 
 Do not treat the first online lobby as proof that any competition has been implemented. Competition rules remain subject to source verification.
