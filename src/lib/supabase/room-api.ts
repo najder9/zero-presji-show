@@ -198,6 +198,74 @@ export async function recordPublicEvent(
   return data as number;
 }
 
+export type TeamScore = {
+  room_id: string;
+  team_id: string;
+  score: number;
+  updated_at: string;
+};
+
+export type ScoreEvent = {
+  id: number;
+  event_type: string;
+  public_payload: {
+    team_id?: string;
+    delta?: number;
+    reason?: string;
+    reverses_event_id?: number | null;
+  };
+  created_at: string;
+};
+
+export async function getRoomScores(roomId: string): Promise<TeamScore[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("game_scores")
+    .select("room_id,team_id,score,updated_at")
+    .eq("room_id", roomId)
+    .order("team_id", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as TeamScore[];
+}
+
+export async function getRecentScoreEvents(
+  roomId: string,
+  limit = 10
+): Promise<ScoreEvent[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("game_events")
+    .select("id,event_type,public_payload,created_at")
+    .eq("room_id", roomId)
+    .eq("event_type", "score_adjusted")
+    .order("id", { ascending: false })
+    .limit(Math.min(25, Math.max(1, limit)));
+
+  if (error) throw error;
+  return (data ?? []) as ScoreEvent[];
+}
+
+export async function adjustTeamScore(
+  roomId: string,
+  teamId: string,
+  delta: number,
+  reason: string,
+  reversesEventId: number | null = null
+): Promise<number> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("adjust_team_score", {
+    p_room_id: roomId,
+    p_team_id: teamId,
+    p_delta: delta,
+    p_reason: reason,
+    p_reverses_event_id: reversesEventId
+  });
+
+  if (error) throw error;
+  return Number(data);
+}
+
 export type PrivatePlayerState = {
   player_id: string;
   private_kind: string;
@@ -280,6 +348,16 @@ export function subscribeToRoom(
         event: "*",
         schema: "public",
         table: "teams",
+        filter: `room_id=eq.${roomId}`
+      },
+      onChange
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "game_scores",
         filter: `room_id=eq.${roomId}`
       },
       onChange
