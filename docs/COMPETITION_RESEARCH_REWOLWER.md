@@ -22,6 +22,8 @@
 - Each team has one clue-giver for that round; each clue-giver knows the same word.
 - The clue-giver gives their own teammate a clue consisting of exactly one word.
 - After one guess/attempt, the right to guess passes to the other team; teams alternate.
+- On each return to its turn, a clue-giver provides a new one-word association, rather than repeating the previous clue.
+- The clue-giver's aim is to lead their own teammate to the answer while misleading the opposing team, which hears the clue too.
 - A point goes to the team that guesses the word.
 - After a round, clue-givers change for the next round.
 
@@ -32,16 +34,16 @@ The transcript confirms the shared word, one-word clues, alternating guesses and
 - Each team has one clue-giver in a round.
 - The clue-giver changes in the following round.
 - Both teams have the same secret word in that round.
+- Each time their team gets another attempt, the clue-giver gives a new one-word association, trying to guide their teammate to the answer while misleading the opposing team.
 
 ## Unresolved rules — confirm before implementation
 
 1. What exactly counts as one attempt: one guess by the receiving teammate, or can the team discuss before answering?
-2. Can the clue-giver repeat or change the one-word clue on their team's next attempt?
-3. Are clues limited to one word per turn, and can the same clue be repeated?
-4. What happens if a team gives an invalid/multiple-word clue or guesses incorrectly?
-5. Does the first team to guess score exactly one point, and how many rounds are played?
-6. Does every player need to be clue-giver before anyone repeats, or is the next clue-giver selected freely?
-7. Are there time limits for the whole game or each guess?
+2. Are clues limited to exactly one word on every turn, and what happens if a clue is invalid?
+3. What happens if a team gives an invalid/multiple-word clue or guesses incorrectly?
+4. Does the first team to guess score exactly one point, and how many rounds are played?
+5. Does every player need to be clue-giver before anyone repeats, or is the next clue-giver selected freely?
+6. Are there time limits for the whole game or each guess?
 
 ## Digital adaptation considerations (not official rules)
 
@@ -51,4 +53,4 @@ The transcript confirms the shared word, one-word clues, alternating guesses and
 
 ## Implementation gate
 
-Do not mark this competition verified yet. The basic mechanic is clear, but attempt timing, invalid clues, scoring details and role rotation order still need confirmation.
+Do not mark this competition verified yet. The basic mechanic is clear, but invalid clues, scoring details, role rotation order and timing still need confirmation.
