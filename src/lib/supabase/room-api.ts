@@ -6,7 +6,7 @@ import type {
   RoomPublicState,
   RoomStatus
 } from "@/lib/domain/room";
-import type { HostMode } from "@/lib/domain/lobby";
+import type { HostMode, Team } from "@/lib/domain/lobby";
 import { createClient } from "./client";
 
 export async function createRoom(
@@ -52,6 +52,27 @@ export async function getRoomPublicState(
 
   if (error) throw error;
   return data as RoomPublicState;
+}
+
+export async function getRoomTeams(roomId: string): Promise<Team[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("teams")
+    .select("id,name")
+    .eq("room_id", roomId)
+    .order("sort_order", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as Team[];
+}
+
+export async function getRoomRoster(roomId: string) {
+  const [players, teams] = await Promise.all([
+    getRoomPlayers(roomId),
+    getRoomTeams(roomId)
+  ]);
+
+  return { players, teams };
 }
 
 export async function getRoomPlayers(roomId: string): Promise<RoomPlayer[]> {
@@ -152,6 +173,55 @@ export async function recordPublicEvent(
 
   if (error) throw error;
   return data as number;
+}
+
+export type PrivatePlayerState = {
+  player_id: string;
+  private_kind: string;
+  private_payload: Record<string, unknown>;
+  updated_at: string;
+};
+
+/**
+ * RLS allows a player to read only their own private state.
+ * The room host can read any private state in their room.
+ */
+export async function getPrivatePlayerState(
+  playerId: string
+): Promise<PrivatePlayerState | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("private_player_state")
+    .select("player_id,private_kind,private_payload,updated_at")
+    .eq("player_id", playerId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as PrivatePlayerState | null;
+}
+
+export function subscribeToPrivatePlayerState(
+  playerId: string,
+  onChange: () => void
+): () => void {
+  const supabase = createClient();
+  const channel = supabase
+    .channel(`private-player:${playerId}`)
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "private_player_state",
+        filter: `player_id=eq.${playerId}`
+      },
+      onChange
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
 }
 
 export function subscribeToRoom(
