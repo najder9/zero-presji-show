@@ -52,6 +52,7 @@ The domain layer is now paired with a PostgreSQL persistence layer:
 - `competition_runs` stores the run snapshot, rules/implementation version, phase, turns, timer and revision;
 - `competition_definitions` is a private allow-list of enabled, verified definitions. It is empty for real competitions;
 - `list_launchable_competitions` is a host-only RPC; the Control Room uses it to show only enabled entries with non-empty verification metadata, without direct table access;
+- the Merlin, Monro card prototype uses a private curated bank and room-scoped history; PostgreSQL serializes draws, avoids repeats for a full cycle, and writes the answer/three taboo words only to the selected describer's private player state;
 - `create_competition_run` checks the allow-list, current room and participant membership before creating a run;
 - `transition_competition_run` serializes actions with a row lock and requires the expected revision;
 - start/pause/resume/complete/abort/advance-turn actions are recorded in `game_events`;
@@ -69,7 +70,7 @@ The persisted run API is now exposed in the Control Room and reflected on both P
 Still outstanding:
 - no real competition definition is enabled in the database, so no real run can currently be created;
 - Control Room now displays the host-only database allow-list, but does not yet offer a launch/setup flow for individual games;
-- no actual game-specific phase, rule validation, hidden card/role assignment or scoring has been implemented;
+- Merlin, Monro has a private card-dealing prototype, but no verified game-specific phase, timer, answer adjudication or scoring contract has been implemented;
 - score changes still use the generic host correction ledger, not competition-specific scoring.
 
 The next engine step is to verify the first competition against original recordings, register its versioned definition and only then add its dedicated setup/phase/role/score logic.
