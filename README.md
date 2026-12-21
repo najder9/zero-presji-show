@@ -6,7 +6,7 @@ Cyfrowa wersja domówkowego show: telewizor jest ekranem programu, telefony ucze
 
 **Fundament lobby online jest zaimplementowany w repozytorium i przechodzi testy CI.** Aplikacja zawiera konfigurację pokoju, PIN/QR, ekran prowadzącego, Studio TV, ekran gracza, synchronizację publicznego rosteru przez Supabase Realtime oraz odseparowany prywatny stan graczy.
 
-Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować migrację opisaną w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
+Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie siedem migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Zasady konkurencji muszą zostać odtworzone z materiałów źródłowych przed ich implementacją. Nie wolno wyprowadzać reguł z samych nazw gier.
 
@@ -43,6 +43,7 @@ Bez konfiguracji Supabase strona główna działa w trybie lokalnego podglądu. 
 5. Studio TV otwierane jest osobnym linkiem dostępowym; ma dostęp do publicznego stanu, ale nie do prywatnych haseł i ról.
 6. Gracz trafia na `/player/[roomId]` i widzi wyłącznie swój prywatny stan.
 7. Control Room pozwala prowadzącemu poprawiać wynik z podaniem powodu i cofać błędne korekty; Studio TV i telefony widzą tablicę na żywo.
+8. Gdy w bazie będzie dostępna zweryfikowana konkurencja, Control Room steruje jej przebiegiem. TV i telefony pokazują aktywną turę i wspólny zegar synchronizowany z PostgreSQL.
 
 Szczegóły konfiguracji i ograniczenia są opisane w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
@@ -86,11 +87,11 @@ GitHub Actions sprawdza:
 - kontrolę TypeScript;
 - build produkcyjny Next.js;
 - testy jednostkowe neutralnego silnika konkurencji;
-- zastosowanie pięciu migracji do czystego PostgreSQL 17;
+- zastosowanie siedmiu migracji do czystego PostgreSQL 17;
 - serwerowy cykl run start/turn/pause/resume/complete na syntetycznej definicji testowej;
 - obliczanie widocznego czasu z zapisanego znacznika startu i zachowanego czasu pauzy;
 - tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
-- możliwość ponownego połączenia gracza, usunięcia go przez prowadzącego i dobrowolnego wyjścia;
+- możliwość ponownego połączenia gracza, usunięcia go przez prowadzącego i dobrowolnego wyjścia; jeśli gracz odejdzie w trakcie konkurencji, baza naprawia kolejkę tur;
 - korekty wyniku, cofanie korekt i odczyt tablicy przez TV;
 - dziennik dołączeń, przydziałów drużyn oraz zmian konfiguracji/statusu;
 - neutralny model silnika oraz serwerowe przechowywanie zweryfikowanych przebiegów konkurencji; prowadzący ma sterowanie przebiegiem, a TV i telefony widzą wspólny zegar (brak dopuszczonych realnych gier);
@@ -103,7 +104,7 @@ GitHub Actions sprawdza:
 - Nie ma jeszcze produkcyjnego projektu Supabase ani wdrożenia aplikacji.
 - Do startu online wymagane jest ręczne skonfigurowanie Supabase i zastosowanie migracji.
 - Brakuje pełnego odzyskiwania sesji po wyczyszczeniu danych przeglądarki oraz limitowania prób PIN po IP.
-- Jest ogólna tablica wyników i dziennik korekt oraz neutralny model faz/tur/zegara, ale nie ma jeszcze reguł konkretnej konkurencji ani serwerowo utrwalanych rund.
+- Jest ogólna tablica wyników i dziennik korekt oraz serwerowo utrwalany, neutralny model rund, faz, tur i zegara, ale nie ma jeszcze reguł, ról ani punktacji konkretnej konkurencji.
 - Pan Presja nie ma jeszcze TTS ani komentarzy kontekstowych.
 
 ## Research konkurencji
