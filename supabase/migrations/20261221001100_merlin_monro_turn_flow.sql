@@ -550,6 +550,117 @@ begin
 end;
 $$;
 
+
+-- Generic host corrections and reversals must remain usable when a game has taken a team below zero.
+create or replace function public.adjust_team_score(
+  p_room_id uuid,
+  p_team_id uuid,
+  p_delta integer,
+  p_reason text,
+  p_reverses_event_id bigint default null
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $
+declare
+  v_current_score integer;
+  v_original_event public.game_events%rowtype;
+  v_original_delta integer;
+  v_event_id bigint;
+  v_reason text := btrim(coalesce(p_reason, ''));
+begin
+  if not public.is_room_host(p_room_id) then
+    raise exception 'HOST_ONLY';
+  end if;
+
+  if p_delta is null or p_delta = 0 or p_delta not between -1000 and 1000 then
+    raise exception 'INVALID_SCORE_DELTA';
+  end if;
+
+  if char_length(v_reason) not between 1 and 160 then
+    raise exception 'INVALID_SCORE_REASON';
+  end if;
+
+  perform 1 from public.rooms where id = p_room_id for update;
+  if not found then
+    raise exception 'ROOM_NOT_FOUND';
+  end if;
+
+  if not exists (
+    select 1 from public.teams t
+    where t.id = p_team_id and t.room_id = p_room_id
+  ) then
+    raise exception 'TEAM_NOT_IN_ROOM';
+  end if;
+
+  if p_reverses_event_id is not null then
+    select * into v_original_event
+    from public.game_events e
+    where e.id = p_reverses_event_id
+      and e.room_id = p_room_id
+      and e.event_type = 'score_adjusted';
+
+    if not found then
+      raise exception 'SCORE_EVENT_NOT_FOUND';
+    end if;
+
+    if (v_original_event.public_payload ->> 'team_id')::uuid <> p_team_id then
+      raise exception 'SCORE_EVENT_TEAM_MISMATCH';
+    end if;
+
+    if exists (
+      select 1 from public.game_events e
+      where e.room_id = p_room_id
+        and e.event_type = 'score_adjusted'
+        and e.public_payload ->> 'reverses_event_id' = p_reverses_event_id::text
+    ) then
+      raise exception 'SCORE_EVENT_ALREADY_REVERSED';
+    end if;
+
+    v_original_delta := (v_original_event.public_payload ->> 'delta')::integer;
+    if p_delta <> -v_original_delta then
+      raise exception 'INVALID_REVERSAL_DELTA';
+    end if;
+  end if;
+
+  select score into v_current_score
+  from public.game_scores
+  where room_id = p_room_id and team_id = p_team_id
+  for update;
+
+  if not found then
+    raise exception 'SCORE_ROW_NOT_FOUND';
+  end if;
+
+  if v_current_score + p_delta < -999999
+    or v_current_score + p_delta > 999999 then
+    raise exception 'SCORE_LIMIT_EXCEEDED';
+  end if;
+
+  update public.game_scores
+  set score = score + p_delta, updated_at = now()
+  where room_id = p_room_id and team_id = p_team_id;
+
+  insert into public.game_events (room_id, event_type, public_payload)
+  values (
+    p_room_id,
+    'score_adjusted',
+    jsonb_build_object(
+      'team_id', p_team_id,
+      'delta', p_delta,
+      'reason', v_reason,
+      'reverses_event_id', p_reverses_event_id
+    )
+  )
+  returning id into v_event_id;
+
+  return v_event_id;
+end;
+$;
+
 revoke all on function public.create_merlin_turn(uuid, uuid, uuid, uuid, integer)
   from public, anon;
 revoke all on function public.transition_merlin_turn(uuid, text, integer, text)
