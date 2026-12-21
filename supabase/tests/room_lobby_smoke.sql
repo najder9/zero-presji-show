@@ -39,6 +39,17 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003
 select public.join_room(:'pin', 'Olek') as second_join \gset
 select (:'second_join'::jsonb ->> 'player_id') as player_two_id \gset
 
+select count(*) = 2 as player_joins_are_journaled
+from public.game_events
+where room_id = :'room_id'::uuid
+  and event_type = 'player_joined'
+  and public_payload ->> 'nickname' in ('Ada', 'Olek') \gset
+\if :player_joins_are_journaled
+\else
+  \echo 'FAIL: player join events were not recorded'
+  \quit 1
+\endif
+
 -- A host can remove a participant; roster and membership are removed together.
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', true);
 select public.join_room(:'pin', 'Usuwany') as removed_join \gset
@@ -106,6 +117,16 @@ where room_id = :'room_id'::uuid \gset
 \if :auto_assignment_is_balanced
 \else
   \echo 'FAIL: automatic team assignment did not distribute players across teams'
+  \quit 1
+\endif
+
+select count(*) = 2 as team_changes_are_journaled
+from public.game_events
+where room_id = :'room_id'::uuid
+  and event_type = 'player_team_changed' \gset
+\if :team_changes_are_journaled
+\else
+  \echo 'FAIL: team assignment events were not recorded'
   \quit 1
 \endif
 
@@ -196,6 +217,17 @@ select public.record_public_event(
 );
 
 select public.set_room_status(:'room_id'::uuid, 'in_progress');
+
+select count(*) = 1 as room_status_change_is_journaled
+from public.game_events
+where room_id = :'room_id'::uuid
+  and event_type = 'room_status_changed'
+  and public_payload ->> 'status' = 'in_progress' \gset
+\if :room_status_change_is_journaled
+\else
+  \echo 'FAIL: room status change event was not recorded'
+  \quit 1
+\endif
 
 -- A disconnected player can reconnect after the host starts the show.
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
