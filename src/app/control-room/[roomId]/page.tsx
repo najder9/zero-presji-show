@@ -937,10 +937,10 @@ export default function ControlRoomPage() {
                   activeMerlinTurn.current_card_id ? (
                     <div className="merlin-adjudication">
                       <strong>Karta jest aktywna na ekranie opisującego.</strong>
-                      <p>Potwierdź wynik. Punktacja +1 / −1 jest na razie robocza i wymaga końcowej weryfikacji nagrań.</p>
+                      <p>Potwierdź wynik. Jedno lub kilka zakazanych słów na tej karcie oznacza łącznie −1 pkt; po faulu karta jest zmieniana.</p>
                       <div className="engine-run-controls">
                         <button className="button button-launch" type="button" disabled={pending} onClick={() => void adjudicateMerlinCard("correct")}>Odgadnięta · +1</button>
-                        <button className="button button-secondary" type="button" disabled={pending} onClick={() => void adjudicateMerlinCard("foul")}>Tabu · −1</button>
+                        <button className="button button-secondary" type="button" disabled={pending} onClick={() => void adjudicateMerlinCard("foul")}>Tabu (1–3 słowa) · −1</button>
                         <button className="button button-secondary" type="button" disabled={pending} onClick={() => void adjudicateMerlinCard("skip")}>Pas · −1</button>
                       </div>
                     </div>
@@ -1034,7 +1034,7 @@ export default function ControlRoomPage() {
                 <span>od początku tej sesji</span>
               </div>
             )}
-            <p className="room-hint">Punktacja +1 za poprawną odpowiedź i −1 za tabu/pas pozostaje robocza do potwierdzenia na oryginalnym nagraniu.</p>
+            <p className="room-hint">Punktacja: poprawna odpowiedź +1, tabu na karcie (niezależnie od liczby wypowiedzianych zakazanych słów) −1 i zmiana karty, pas −1.</p>
           </div>
 
           <div className="panel">
