@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { Team } from "@/lib/domain/lobby";
-import { getRoomPublicState, getRoomRoster, subscribeToRoom } from "@/lib/supabase/room-api";
+import { authorizeStudio, getRoomPublicState, getRoomRoster, subscribeToRoom } from "@/lib/supabase/room-api";
+import { ensureAnonymousSession } from "@/lib/supabase/auth";
 
 const STATUS_LABELS: Record<RoomPublicState["status"], string> = {
   lobby: "OCZEKIWANIE NA GRACZY",
@@ -39,6 +40,21 @@ export default function StudioPage() {
 
     async function connect() {
       try {
+        await ensureAnonymousSession();
+        if (!active) return;
+
+        const studioKey = window.location.hash.slice(1)
+          || sessionStorage.getItem(`zp-studio-key:${roomId}`);
+
+        if (studioKey) {
+          const authorization = await authorizeStudio(roomId, studioKey);
+          if (!authorization.ok) {
+            throw new Error(authorization.code ?? "Nieprawidłowy klucz ekranu TV.");
+          }
+          sessionStorage.setItem(`zp-studio-key:${roomId}`, studioKey);
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+
         await refresh();
         if (!active) return;
 
