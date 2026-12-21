@@ -1,0 +1,315 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
+import type { Team } from "@/lib/domain/lobby";
+import {
+  assignPlayerTeam,
+  getRoomPublicState,
+  getRoomRoster,
+  leaveRoom,
+  setRoomStatus,
+  subscribeToRoom
+} from "@/lib/supabase/room-api";
+import { ensureAnonymousSession } from "@/lib/supabase/auth";
+
+const STATUS_LABELS: Record<RoomPublicState["status"], string> = {
+  lobby: "Lobby",
+  in_progress: "W trakcie",
+  paused: "Pauza",
+  finished: "Zakończony"
+};
+
+export default function ControlRoomPage() {
+  const params = useParams<{ roomId: string }>();
+  const roomId = params.roomId;
+
+  const [room, setRoom] = useState<RoomPublicState | null>(null);
+  const [players, setPlayers] = useState<RoomPlayer[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [pin, setPin] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState("Łączenie z pokojem...");
+
+  const refresh = useCallback(async () => {
+    const [nextRoom, roster] = await Promise.all([
+      getRoomPublicState(roomId),
+      getRoomRoster(roomId)
+    ]);
+    setRoom(nextRoom);
+    setPlayers(roster.players);
+    setTeams(roster.teams);
+  }, [roomId]);
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    setPin(sessionStorage.getItem(`zp-host-pin:${roomId}`));
+
+    async function connect() {
+      try {
+        await ensureAnonymousSession();
+        if (!active) return;
+
+        await refresh();
+        if (!active) return;
+
+        setNotice("Pokój działa. Zmiany uczestników pojawią się automatycznie.");
+        setLoading(false);
+        unsubscribe = subscribeToRoom(roomId, () => {
+          void refresh().catch((error: unknown) => {
+            if (active) {
+              setNotice(error instanceof Error ? error.message : "Nie udało się odświeżyć lobby.");
+            }
+          });
+        });
+      } catch (error) {
+        if (active) {
+          setNotice(error instanceof Error ? error.message : "Nie udało się połączyć z pokojem.");
+          setLoading(false);
+        }
+      }
+    }
+
+    void connect();
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [roomId, refresh]);
+
+  async function changeTeam(playerId: string, teamId: string) {
+    setPending(true);
+    try {
+      await assignPlayerTeam(roomId, playerId, teamId || null);
+      await refresh();
+      setNotice("Przydział drużyny zapisany.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się zmienić drużyny.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function changeStatus(status: RoomPublicState["status"]) {
+    setPending(true);
+    try {
+      await setRoomStatus(roomId, status);
+      await refresh();
+      setNotice(`Status pokoju: ${STATUS_LABELS[status]}.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się zmienić statusu.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function copyText(value: string, successMessage: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setNotice(successMessage);
+    } catch {
+      setNotice("Przeglądarka zablokowała kopiowanie. Zaznacz tekst ręcznie.");
+    }
+  }
+
+  const unassignedCount = players.filter((player) => !player.team_id).length;
+  const canStart = players.length >= 2 && unassignedCount === 0;
+  const joinUrl = typeof window !== "undefined" ? `${window.location.origin}/join` : "/join";
+
+  return (
+    <main className="room-app">
+      <header className="room-topbar">
+        <a className="brand" href="/">
+          <span className="brand-mark">ZP</span>
+          <span className="brand-copy">
+            <strong>ZERO PRESJI</strong>
+            <small>CONTROL ROOM</small>
+          </span>
+        </a>
+        <div className="room-top-actions">
+          <a className="button button-secondary" href={`/studio/${roomId}`} target="_blank" rel="noreferrer">
+            Otwórz Studio TV ↗
+          </a>
+          <span className="live-indicator"><i /> ONLINE</span>
+        </div>
+      </header>
+
+      <section className="room-hero">
+        <div>
+          <p className="eyebrow">PANEL PROWADZĄCEGO / SESJA</p>
+          <h1>Control <em>Room</em></h1>
+          <p>Kontrolujesz skład, drużyny i przebieg wieczoru. Ekran TV aktualizuje się na żywo.</p>
+        </div>
+        <div className="room-status-card">
+          <small>STATUS SESJI</small>
+          <strong>{room ? STATUS_LABELS[room.status] : "Ładowanie..."}</strong>
+          <span>{room ? `${players.length} / ${room.max_players} uczestników` : "Pobieranie danych pokoju"}</span>
+        </div>
+      </section>
+
+      <div className="room-layout">
+        <section className="room-main-column">
+          <div className="panel room-pin-panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">KOD DOŁĄCZENIA</p>
+                <h2>Zapraszaj ekipę</h2>
+              </div>
+              <span className="room-secure-label">PIN POKOJU</span>
+            </div>
+            {pin ? (
+              <div className="room-pin-row">
+                <strong className="room-pin">{pin}</strong>
+                <button className="button button-primary" type="button" onClick={() => void copyText(pin, "PIN skopiowany.")}>
+                  Kopiuj PIN
+                </button>
+              </div>
+            ) : (
+              <p className="room-warning">
+                PIN jest pokazywany tylko po utworzeniu pokoju w tej karcie przeglądarki. Baza przechowuje wyłącznie jego skrót.
+              </p>
+            )}
+            <div className="room-invite-row">
+              <span>Adres dołączenia: <strong>{joinUrl}</strong></span>
+              <button className="text-button" type="button" onClick={() => void copyText(joinUrl, "Link dołączania skopiowany.")}>
+                Kopiuj link
+              </button>
+            </div>
+          </div>
+
+          <div className="panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">LISTA UCZESTNIKÓW</p>
+                <h2>Gracze i drużyny</h2>
+              </div>
+              <span className="panel-counter">{players.length.toString().padStart(2, "0")} / {room?.max_players ?? "—"}</span>
+            </div>
+
+            {loading ? (
+              <div className="room-empty">Ładowanie lobby...</div>
+            ) : players.length === 0 ? (
+              <div className="room-empty">
+                <strong>Jeszcze nikogo tu nie ma.</strong>
+                <p>Udostępnij PIN lub link. Uczestnicy pojawią się na tej liście po dołączeniu.</p>
+              </div>
+            ) : (
+              <div className="room-player-table">
+                {players.map((player, index) => (
+                  <div className="room-player-line" key={player.id}>
+                    <span className="player-number">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="player-avatar">{player.nickname.slice(0, 1).toUpperCase()}</span>
+                    <strong>{player.nickname}</strong>
+                    <select
+                      aria-label={`Drużyna gracza ${player.nickname}`}
+                      value={player.team_id ?? ""}
+                      disabled={pending || room?.status !== "lobby"}
+                      onChange={(event) => void changeTeam(player.id, event.target.value)}
+                    >
+                      <option value="">Bez drużyny</option>
+                      {teams.map((team) => (
+                        <option key={team.id} value={team.id}>{team.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="room-team-summary">
+              {teams.map((team, index) => (
+                <div className="team-card" key={team.id}>
+                  <span className={`team-dot team-dot-${index + 1}`} />
+                  <div className="team-card-copy">
+                    <strong>{team.name}</strong>
+                    <small>{players.filter((player) => player.team_id === team.id).length} graczy</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">STEROWANIE SESJĄ</p>
+                <h2>Przebieg show</h2>
+              </div>
+            </div>
+            <div className="room-controls">
+              {room?.status === "lobby" && (
+                <button
+                  className="button button-launch"
+                  type="button"
+                  disabled={pending || !canStart}
+                  onClick={() => void changeStatus("in_progress")}
+                >Rozpocznij show <span>→</span></button>
+              )}
+              {room?.status === "in_progress" && (
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void changeStatus("paused")}
+                >Wstrzymaj</button>
+              )}
+              {room?.status === "paused" && (
+                <button
+                  className="button button-launch"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void changeStatus("in_progress")}
+                >Wznów show <span>→</span></button>
+              )}
+              {(room?.status === "in_progress" || room?.status === "paused") && (
+                <button
+                  className="button button-danger"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void changeStatus("finished")}
+                >Zakończ sesję</button>
+              )}
+            </div>
+            {room?.status === "lobby" && (
+              <p className="room-hint">
+                {players.length < 2
+                  ? "Potrzebujesz co najmniej dwóch graczy."
+                  : unassignedCount > 0
+                    ? `Przypisz do drużyn jeszcze ${unassignedCount} osób.`
+                    : "Wszyscy przypisani. Możesz rozpocząć show."}
+              </p>
+            )}
+            {room?.status === "finished" && <p className="room-hint">Ta sesja jest zakończona i nie można jej wznowić.</p>}
+          </div>
+        </section>
+
+        <aside className="room-side-column">
+          <div className="panel">
+            <p className="eyebrow">USTAWIENIA WIECZORU</p>
+            <h2>Format sesji</h2>
+            <div className="room-setting"><span>Limit graczy</span><strong>{room?.max_players ?? "—"}</strong></div>
+            <div className="room-setting"><span>Liczba drużyn</span><strong>{room?.team_count ?? "—"}</strong></div>
+            <div className="room-setting"><span>Prowadzący</span><strong>{room?.host_mode === "pan-presja" ? "Pan Presja" : "Człowiek"}</strong></div>
+            {room?.host_mode === "pan-presja" && (
+              <div className="room-setting"><span>Osobowość</span><strong>{room.host_persona}</strong></div>
+            )}
+          </div>
+
+          <div className="connection-card">
+            <div className="connection-icon">⌁</div>
+            <div>
+              <strong>Synchronizacja na żywo</strong>
+              <p>Lista graczy, przydziały i status sesji są pobierane z Supabase Realtime. Prywatne dane graczy nie trafiają do publicznego rosteru.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <p className="status-message room-status-message" role="status">{notice}</p>
+    </main>
+  );
+}
