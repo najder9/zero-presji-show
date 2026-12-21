@@ -53,7 +53,8 @@ The domain layer is now paired with a PostgreSQL persistence layer:
 - `competition_definitions` is a private allow-list of enabled, verified definitions. It is empty for real competitions;
 - `list_launchable_competitions` is a host-only RPC; the Control Room uses it to show only enabled entries with non-empty verification metadata, without direct table access;
 - the Merlin, Monro card pipeline uses the server-side OpenAI Responses API with Structured Outputs; PostgreSQL stores normalized primary names and aliases per room, rejects repeats across the full session, rate-limits generation and writes the answer/three taboo words only to the selected describer's private player state;
-- `merlin_turns` stores a server-authoritative pair from one team, a shared timer snapshot and revision; host transitions are row-locked and card adjudication plus score update happen atomically;
+- `merlin_turns` stores a server-authoritative pair from one team, a shared 60-second default timer snapshot and revision; host transitions are row-locked and card adjudication plus score update happen atomically;
+- `correct` currently awards +1, while `foul` and `skip` subtract 1 as a provisional implementation; every score and card-resolution event is idempotency-protected by the turn revision;
 - active Merlin turns are safely aborted on player departure while preserving the original participant name snapshots and public event history;
 - `create_competition_run` checks the allow-list, current room and participant membership before creating a run;
 - `transition_competition_run` serializes actions with a row lock and requires the expected revision;
