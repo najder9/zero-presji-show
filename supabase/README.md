@@ -6,6 +6,7 @@ Apply the SQL migrations in chronological order:
 2. `migrations/20261221000200_scoreboard.sql` — public team scores, score event log, host-only score corrections and reversible adjustments.
 3. `migrations/20261221000300_player_room_management.sql` — host removal, voluntary leave and roster event history.
 4. `migrations/20261221000400_room_event_journal.sql` — automatic event records for joins, team changes, configuration and room status.
+5. `migrations/20261221000500_competition_run_persistence.sql` — verified-definition allow-list and persisted, revision-checked competition run transitions.
 
 The GitHub Actions database job applies both migrations to a clean PostgreSQL 17 service and runs `tests/room_lobby_smoke.sql`.
 
