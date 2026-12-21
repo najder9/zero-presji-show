@@ -21,6 +21,7 @@ Run both SQL files in chronological order in the Supabase SQL Editor:
 1. `supabase/migrations/20261221000100_room_lobby_foundation.sql`
 2. `supabase/migrations/20261221000200_scoreboard.sql`
 3. `supabase/migrations/20261221000300_player_room_management.sql`
+4. `supabase/migrations/20261221000400_room_event_journal.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
@@ -30,7 +31,7 @@ The migration creates:
 - public team and player roster records;
 - a private membership table connecting Supabase users to a room and role;
 - private player state for roles, secret words and hidden prompts;
-- public event history for safe, non-secret events;
+- public event history for safe, non-secret events, populated automatically for player joins, team assignment, room status and configuration changes;
 - a public team scoreboard with host-only point adjustments and reversible correction events;
 - guarded RPC functions for room creation, joining, Studio authorization, team assignment/randomization, configuration, status transitions, host removal, voluntary leave, private state, public events and score correction.
 
