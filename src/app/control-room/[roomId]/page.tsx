@@ -339,6 +339,10 @@ export default function ControlRoomPage() {
 
   async function drawMerlinCard() {
     if (!activeMerlinTurn) return;
+    if (!activeMerlinTurn.describer_player_id) {
+      setNotice("Opisujący opuścił pokój. Przygotuj nową turę.");
+      return;
+    }
     setPending(true);
     setNotice("AI wymyśla nową postać i trzy zakazane słowa...");
     try {
