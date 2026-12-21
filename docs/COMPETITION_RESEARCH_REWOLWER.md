@@ -1,26 +1,54 @@
 # Research note: Rewolwer
 
 **Research date:** 21 December 2026  
-**Status:** researching — mechanics not yet confirmed  
+**Status:** partially understood — core turn structure confirmed; scoring and edge cases remain open  
 **Catalog key:** `rewolwer`
 
-## Known appearances
+## Sources examined
 
-- Zero Presji Show S5E14 — chapter list includes Rewolwer.
-- Zero Presji Show S4E12 — episode description lists Rewolwer.
+1. **Zero Presji Show #7 — Ruciński, Sikora, Piasecka, Domagała**  
+   Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-piasecka-domagala-termos/  
+   Rules explained around 25:54–26:18.
+2. **Zero Presji Show S5E9 — Szumowski, Przybysz**  
+   Transcript: https://sozai.app/transcript/zero-presji-show-s5e9-szumowski-przybysz-rucinski-sik/  
+   Rules explained around 30:13–30:36.
+3. **Zero Presji Show S5E14 — Beat Us!**  
+   Official episode: https://www.youtube.com/watch?v=0OHs5POvCy0  
+   Chapter list places Rewolwer at 52:34.
 
-## What is not yet established
+## Core mechanic supported by sources and user confirmation
 
-The title alone does not establish the rules. Before implementation, inspect the original gameplay and confirm:
+- There is one shared secret word for both teams in a round.
+- Each team has one clue-giver for that round; each clue-giver knows the same word.
+- The clue-giver gives their own teammate a clue consisting of exactly one word.
+- After one guess/attempt, the right to guess passes to the other team; teams alternate.
+- A point goes to the team that guesses the word.
+- After a round, clue-givers change for the next round.
 
-- objective and win condition;
-- player count and team/individual format;
-- what the revolver represents in the game;
-- turn sequence and what triggers a turn ending;
-- timer or randomization mechanics, if any;
-- scoring, penalties and tie handling;
-- whether any information must remain secret.
+The transcript confirms the shared word, one-word clues, alternating guesses and point awarded to the team that solves it. The user confirms that each team fields one clue-giver per round, the clue-giver changes for the next round, and both teams receive the same word.
+
+## User-confirmed rules
+
+- Each team has one clue-giver in a round.
+- The clue-giver changes in the following round.
+- Both teams have the same secret word in that round.
+
+## Unresolved rules — confirm before implementation
+
+1. What exactly counts as one attempt: one guess by the receiving teammate, or can the team discuss before answering?
+2. Can the clue-giver repeat or change the one-word clue on their team's next attempt?
+3. Are clues limited to one word per turn, and can the same clue be repeated?
+4. What happens if a team gives an invalid/multiple-word clue or guesses incorrectly?
+5. Does the first team to guess score exactly one point, and how many rounds are played?
+6. Does every player need to be clue-giver before anyone repeats, or is the next clue-giver selected freely?
+7. Are there time limits for the whole game or each guess?
+
+## Digital adaptation considerations (not official rules)
+
+- Deliver the same secret word privately to both clue-givers, not to guessers, the Studio TV or host if the original format requires secrecy from them.
+- Alternate guess opportunities between teams and record each attempt.
+- Keep clue-giver rotation configurable until the exact rotation rule is confirmed.
 
 ## Implementation gate
 
-Do not implement or mark verified until the gameplay has been checked against the original episode recording and the rules have been confirmed.
+Do not mark this competition verified yet. The basic mechanic is clear, but attempt timing, invalid clues, scoring details and role rotation order still need confirmation.
