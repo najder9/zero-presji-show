@@ -723,3 +723,15 @@ a { color: inherit; text-decoration: none; }
   .room-roster-actions { align-items: flex-end; flex-direction: column-reverse; gap: 7px; }
   .room-roster-actions .button { font-size: 9px; }
 }
+
+
+.online-lobby-note {
+  margin: -4px 0 12px;
+  padding: 10px 11px;
+  color: #d3daa9;
+  border: 1px solid rgba(215,255,84,.14);
+  border-radius: 6px;
+  background: rgba(215,255,84,.035);
+  font-size: 10px;
+  line-height: 1.5;
+}
