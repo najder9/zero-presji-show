@@ -16,9 +16,10 @@ An anonymous identity is tied to its browser/device session. Clearing site data 
 
 ## 3. Apply the migration
 
-Run this SQL file in the Supabase SQL Editor:
+Run both SQL files in chronological order in the Supabase SQL Editor:
 
-`supabase/migrations/20261221000100_room_lobby_foundation.sql`
+1. `supabase/migrations/20261221000100_room_lobby_foundation.sql`
+2. `supabase/migrations/20261221000200_scoreboard.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
@@ -29,7 +30,8 @@ The migration creates:
 - a private membership table connecting Supabase users to a room and role;
 - private player state for roles, secret words and hidden prompts;
 - public event history for safe, non-secret events;
-- guarded RPC functions for room creation, joining, Studio authorization, team assignment, configuration, status transitions, leaving, private state and public events.
+- a public team scoreboard with host-only point adjustments and reversible correction events;
+- guarded RPC functions for room creation, joining, Studio authorization, team assignment/randomization, configuration, status transitions, leaving, private state, public events and score correction.
 
 The CI workflow applies this migration to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, and privacy separation between host, player and Studio TV.
 
@@ -57,9 +59,10 @@ Do not put a Supabase service-role key or any secret key in a `NEXT_PUBLIC_*` va
 2. Select **Stwórz pokój online**. The browser signs in anonymously and creates the room.
 3. The host is redirected to `/control-room/[roomId]`. The join PIN is shown once to the room creator and is kept in that browser tab's session storage.
 4. The Control Room displays a QR code and shareable join link. Guests open `/join` or scan the QR code, enter a nickname and join.
-5. The host assigns players to teams. The roster updates through Supabase Realtime.
+5. The host assigns players to teams manually or uses **Losuj drużyny** for a balanced random split. The roster updates through Supabase Realtime.
 6. Open the separate **Studio TV** link on the television browser. It contains a one-time Studio access key in the URL fragment. The TV exchanges this key for a restricted `studio` membership, then reads only the public room state and roster.
 7. Players are redirected to `/player/[roomId]`. This screen reads their own private state only when a host assigns a role or prompt.
+8. The Control Room provides a generic scoreboard. Point adjustments require a reason and are added to the event history. The host can reverse an earlier adjustment without deleting the original event.
 
 The Studio link is a bearer credential: share it only with the intended TV. The PIN is a separate credential and only permits joining while the room is in the lobby.
 
@@ -71,7 +74,8 @@ The Studio link is a bearer credential: share it only with the intended TV. The 
 - Public lobby state is stored separately in `room_public_state`, without PIN hash, Studio key hash or host user ID.
 - `room_memberships` is private and is not directly readable by clients.
 - The public player roster contains only player ID, nickname, team assignment and join time. It does not expose Supabase user IDs.
-- The TV uses a restricted `studio` membership. It can read public room data but cannot read `private_player_state`.
+- The TV uses a restricted `studio` membership. It can read public room data and the scoreboard but cannot read `private_player_state`.
+- Score changes are host-only. Each adjustment and reversal is stored as a public `score_adjusted` event with a reason; the current total is kept in `game_scores`.
 - A player can read only their own row in `private_player_state`; the room host can read private state for the room. Keep hidden game content out of `game_events.public_payload`.
 - Direct browser writes are revoked. Mutations go through authenticated RPCs that verify host/player permissions.
 - The join RPC has a basic per-anonymous-user failed-attempt limit (8 failures in 10 minutes). This is not a substitute for IP/device rate limiting at the edge; add that before exposing room creation/joining to the public internet.
