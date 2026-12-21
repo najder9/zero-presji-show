@@ -6,7 +6,7 @@ Cyfrowa wersja domówkowego show: telewizor jest ekranem programu, telefony ucze
 
 **Fundament lobby online jest zaimplementowany w repozytorium i przechodzi testy CI.** Aplikacja zawiera konfigurację pokoju, PIN/QR, ekran prowadzącego, Studio TV, ekran gracza, synchronizację publicznego rosteru przez Supabase Realtime oraz odseparowany prywatny stan graczy.
 
-Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie dziesięć migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
+Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie jedenaście migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Zasady konkurencji muszą zostać odtworzone z materiałów źródłowych przed ich implementacją. Nie wolno wyprowadzać reguł z samych nazw gier.
 
@@ -44,7 +44,7 @@ Bez konfiguracji Supabase strona główna działa w trybie lokalnego podglądu. 
 6. Gracz trafia na `/player/[roomId]` i widzi wyłącznie swój prywatny stan.
 7. Control Room pozwala prowadzącemu poprawiać wynik z podaniem powodu i cofać błędne korekty; Studio TV i telefony widzą tablicę na żywo.
 8. Gdy w bazie będzie dostępna zweryfikowana konkurencja, Control Room steruje jej przebiegiem. TV i telefony pokazują aktywną turę i wspólny zegar synchronizowany z PostgreSQL.
-9. Control Room generuje przy każdym kliknięciu nową kartę Merlin, Monro przez OpenAI, pilnuje powtórek również po aliasach i wysyła postać oraz trzy tabu na prywatny ekran opisującego. To jeszcze nie odblokowuje pełnej konkurencji ani jej punktacji.
+9. Control Room generuje przez OpenAI nową kartę Merlin, Monro przy każdym kliknięciu. Drużyna dostaje minutową turę z opisującym i zgadującym, a prowadzący rozlicza poprawną odpowiedź, tabu lub pas. Odpowiedź i trzy tabu pozostają prywatne dla opisującego; punktacja jest robocza do potwierdzenia na nagraniach.
 
 Szczegóły konfiguracji i ograniczenia są opisane w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
@@ -88,7 +88,7 @@ GitHub Actions sprawdza:
 - kontrolę TypeScript;
 - build produkcyjny Next.js;
 - testy jednostkowe neutralnego silnika konkurencji;
-- zastosowanie dziesięciu migracji do czystego PostgreSQL 17;
+- zastosowanie jedenastu migracji do czystego PostgreSQL 17;
 - serwerowy cykl run start/turn/pause/resume/complete na syntetycznej definicji testowej;
 - obliczanie widocznego czasu z zapisanego znacznika startu i zachowanego czasu pauzy;
 - tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
@@ -98,6 +98,7 @@ GitHub Actions sprawdza:
 - neutralny model silnika oraz serwerowe przechowywanie zweryfikowanych przebiegów konkurencji; prowadzący ma sterowanie przebiegiem, a TV i telefony widzą wspólny zegar (brak dopuszczonych realnych gier);
 - separację danych prywatnych gracza od publicznego ekranu TV;
 - generowanie kart Merlin, Monro przez AI, trwałe wykrywanie powtórek po nazwie/aliasach i prywatną dostawę karty tylko na ekran opisującego;
+- serwerowy cykl tury Merlin, publiczne role i timer na TV/telefonach oraz atomiczne zapisy wyników (punktacja robocza);
 - prywatność definicji konkurencji i host-only RPC zwracające wyłącznie włączone, zweryfikowane wpisy;
 - generowanie kart Merlin, Monro przez OpenAI, prywatne dostarczanie i trwałe blokowanie powtórek po nazwie oraz aliasach;
 - walidację kart AI, ochronę przed powtórkami i limity kosztowe po stronie bazy.
@@ -109,7 +110,7 @@ GitHub Actions sprawdza:
 - Nie ma jeszcze produkcyjnego projektu Supabase ani wdrożenia aplikacji.
 - Do startu online wymagane jest ręczne skonfigurowanie Supabase i zastosowanie migracji.
 - Brakuje pełnego odzyskiwania sesji po wyczyszczeniu danych przeglądarki oraz limitowania prób PIN po IP.
-- Jest ogólna tablica wyników i dziennik korekt oraz serwerowo utrwalany, neutralny model rund, faz, tur i zegara, ale nie ma jeszcze reguł, ról ani punktacji konkretnej konkurencji.
+- Merlin, Monro ma prototypowy przebieg tury i punktację +1 za poprawną odpowiedź / −1 za tabu lub pas; szczegóły pozostają robocze i nie odblokowują konkurencji, dopóki nie zostaną potwierdzone na nagraniach.
 - Pan Presja nie ma jeszcze TTS ani komentarzy kontekstowych.
 
 ## Research konkurencji
