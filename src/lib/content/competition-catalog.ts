@@ -100,8 +100,8 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
   },
   {
     key: "merlin-monroe",
-    title: "Merlin Monroe",
-    aliases: ["Marilyn Monroe"],
+    title: "Merlin, Monro",
+    aliases: ["Merlin Monroe", "Marilyn Monroe"],
     researchStatus: "partially-understood",
     summary: "Gra w odgadywanie prawdziwych lub fikcyjnych postaci na podstawie opisu współgracza, z trzema zakazanymi słowami przypisanymi do każdej karty.",
     knownMechanics: [
