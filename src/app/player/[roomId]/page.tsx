@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { Team } from "@/lib/domain/lobby";
 import {
@@ -9,6 +9,7 @@ import {
   getRoomPublicState,
   getRoomRoster,
   getRoomScores,
+  leaveRoom,
   subscribeToPrivatePlayerState,
   subscribeToRoom,
   type PrivatePlayerState,
@@ -18,6 +19,7 @@ import { ensureAnonymousSession } from "@/lib/supabase/auth";
 
 export default function PlayerRoomPage() {
   const params = useParams<{ roomId: string }>();
+  const router = useRouter();
   const roomId = params.roomId;
 
   const [room, setRoom] = useState<RoomPublicState | null>(null);
@@ -29,6 +31,7 @@ export default function PlayerRoomPage() {
   const [privateState, setPrivateState] = useState<PrivatePlayerState | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [leaving, setLeaving] = useState(false);
 
   const refresh = useCallback(async (currentPlayerId: string) => {
     const [nextRoom, roster, nextPrivateState, nextScores] = await Promise.all([
@@ -37,6 +40,9 @@ export default function PlayerRoomPage() {
       getPrivatePlayerState(currentPlayerId),
       getRoomScores(roomId)
     ]);
+    if (!roster.players.some((player) => player.id === currentPlayerId)) {
+      throw new Error("Nie należysz już do tego pokoju. Prowadzący mógł usunąć Cię z lobby.");
+    }
     setRoom(nextRoom);
     setPlayers(roster.players);
     setTeams(roster.teams);
@@ -94,6 +100,21 @@ export default function PlayerRoomPage() {
       unsubscribePrivate?.();
     };
   }, [refresh, roomId]);
+
+  async function handleLeaveRoom() {
+    if (!window.confirm("Opuścić ten pokój?")) return;
+
+    setLeaving(true);
+    try {
+      await leaveRoom(roomId);
+      sessionStorage.removeItem(`zp-player-id:${roomId}`);
+      sessionStorage.removeItem(`zp-player-name:${roomId}`);
+      router.push("/join");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Nie udało się opuścić pokoju.");
+      setLeaving(false);
+    }
+  }
 
   const currentPlayer = players.find((player) => player.id === playerId);
   const currentTeam = teams.find((team) => team.id === currentPlayer?.team_id);
@@ -164,6 +185,12 @@ export default function PlayerRoomPage() {
                 <p>Prowadzący wyświetli tu Twoją rolę, hasło lub instrukcję, gdy konkurencja będzie tego wymagać.</p>
               )}
             </section>
+            <button
+              className="player-leave-button"
+              type="button"
+              disabled={leaving}
+              onClick={() => void handleLeaveRoom()}
+            >{leaving ? "Opuszczanie pokoju..." : "Opuść pokój"}</button>
           </>
         )}
       </section>
