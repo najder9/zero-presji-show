@@ -50,6 +50,54 @@ where room_id = :'room_id'::uuid \gset
   \quit 1
 \endif
 
+-- Scores are initialized for new teams and every correction is event-backed.
+select team_id as score_team_id
+from public.room_players
+where room_id = :'room_id'::uuid and nickname = 'Ada' \gset
+
+select score = 0 as initial_score_is_zero
+from public.game_scores
+where room_id = :'room_id'::uuid and team_id = :'score_team_id'::uuid \gset
+\if :initial_score_is_zero
+\else
+  \echo 'FAIL: new team did not receive an initial zero score'
+  \quit 1
+\endif
+
+select public.adjust_team_score(
+  :'room_id'::uuid, :'score_team_id'::uuid, 3, 'Testowa korekta'
+) as score_event_id \gset
+
+select score = 3 as points_were_awarded
+from public.game_scores
+where room_id = :'room_id'::uuid and team_id = :'score_team_id'::uuid \gset
+\if :points_were_awarded
+\else
+  \echo 'FAIL: score adjustment did not update the scoreboard'
+  \quit 1
+\endif
+
+select public.adjust_team_score(
+  :'room_id'::uuid,
+  :'score_team_id'::uuid,
+  -3,
+  'Cofnięcie błędnej korekty',
+  :'score_event_id'::bigint
+) as score_reversal_event_id \gset
+
+select score = 0 as score_event_was_reversed
+from public.game_scores
+where room_id = :'room_id'::uuid and team_id = :'score_team_id'::uuid \gset
+\if :score_event_was_reversed
+\else
+  \echo 'FAIL: score reversal did not restore the previous total'
+  \quit 1
+\endif
+
+select public.adjust_team_score(
+  :'room_id'::uuid, :'score_team_id'::uuid, 2, 'Punkty do testu tablicy'
+) as final_score_event_id \gset
+
 -- Changing host mode/capacity must preserve assignments if team count is unchanged.
 select public.update_room_configuration(
   :'room_id'::uuid, 10, 2, 'pan-presja', 'gentleman'
@@ -140,6 +188,15 @@ where room_id = :'room_id'::uuid \gset
 \if :studio_can_read_roster
 \else
   \echo 'FAIL: Studio TV cannot read the public roster'
+  \quit 1
+\endif
+
+select count(*) = 2 as studio_can_read_scoreboard
+from public.game_scores
+where room_id = :'room_id'::uuid \gset
+\if :studio_can_read_scoreboard
+\else
+  \echo 'FAIL: Studio TV cannot read the public scoreboard'
   \quit 1
 \endif
 
