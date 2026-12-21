@@ -111,7 +111,8 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
       "W odcinkach #2 i #9 tura jest ograniczona do około jednej minuty; celem jest odgadnięcie jak największej liczby postaci.",
       "Drużyny grają naprzemiennie; w #2 kolejna osoba rozpoczyna nową turę po zakończeniu poprzedniej.",
       "Dialog o punktach w #2 jest zgodny z hipotezą +1 za poprawnie odgadniętą kartę, ale wymaga sprawdzenia na nagraniu.",
-      "W materiałach pojawiają się postaci prawdziwe i fikcyjne."
+      "W materiałach pojawiają się postaci prawdziwe i fikcyjne.",
+      "Cyfrowy prototyp może losować z prywatnej talii bez powtórek aż do wyczerpania puli; to decyzja implementacyjna, nie potwierdzona zasada telewizyjnego wydania."
     ],
     openQuestions: [
       "Potwierdzić na nagraniu, że poprawna odpowiedź zawsze daje dokładnie +1 punkt; transkrypcja #2 jedynie mocno to sugeruje.",
