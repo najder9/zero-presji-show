@@ -9,16 +9,19 @@
 ## Sources examined
 
 1. **Zero Presji Show #9 — Ruciński, Sikora, Van Bendler, Kadziewicz, Termos**  
+   Original recording (Kanał Komediowy): https://www.youtube.com/watch?v=sDFErYT-wkI  
    Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-bendler-kadziewicz-termos/  
    The transcript introduces “Merlin, Monro” around 01:54. It states the basic roles, three forbidden words, a negative point for using a forbidden word or discarding a card, a one-minute turn and cards containing real or fictional characters. It also shows an apparent foul for saying a forbidden word and subsequent score counting. The transcript is automatically generated, so the exact wording and arithmetic require video verification.
 2. **Zero Presji Show #2 — Ruciński, Sikora, Walaszczyk, Chałupka, Termos (Rewanż)**  
+   Original recording (Kanał Komediowy): https://www.youtube.com/watch?v=pvI6HldhGV4  
    Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-rewanz-3/  
    Most useful passage: 03:13–03:56. It independently repeats the roles, the three forbidden words, the negative point for a taboo word or skipping a card, and the warning sound for a foul. At 04:52 the end of the first one-minute turn is called; the next turn begins around 05:16 and another round is introduced around 06:40. Around 06:55 the team score is counted. Around 07:59 a host awards an additional point for a particular clue path, so it is not safe to assume that every scoring event is purely automatic.
 3. **Zero Presji Show #7 — Ruciński, Sikora, Piasecka, Domagała, Termos**  
+   Original recording (Kanał Komediowy): https://www.youtube.com/watch?v=MBW5K1gIztU  
    Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-piasecka-domagala-termos/  
    The transcript's chapter summary identifies “Merlin Monroe” and describes guessing characters while avoiding forbidden words. The gameplay excerpts show further timed turns and rounds. Its automated transcription is noisy, and its chapter timestamps should not be treated as a substitute for checking the recording.
 
-The same basic format is independently described in three episode transcripts (#2, #7 and #9). This is a stronger signal than a single transcript, but all three are automated speech-to-text outputs. They are supporting evidence, not primary rules documents.
+The #2 and #9 transcripts give the clearest rule-level evidence; #7 independently identifies the same game and supports its recurring presence. The original recordings are linked above for the required next verification pass. The same basic format is independently described in three episode transcripts (#2, #7 and #9). This is a stronger signal than a single transcript, but all three are automated speech-to-text outputs. They are supporting evidence, not primary rules documents.
 
 ## Mechanics supported so far
 
