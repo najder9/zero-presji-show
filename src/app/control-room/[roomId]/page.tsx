@@ -13,6 +13,7 @@ import {
   getRoomPublicState,
   getRoomRoster,
   getRoomScores,
+  removeRoomPlayer,
   setRoomStatus,
   subscribeToRoom,
   updateRoomConfiguration,
@@ -106,6 +107,24 @@ export default function ControlRoomPage() {
       setNotice("Przydział drużyny zapisany.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Nie udało się zmienić drużyny.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function removePlayer(player: RoomPlayer) {
+    const confirmed = window.confirm(
+      `Usunąć gracza „${player.nickname}” z tego pokoju?`
+    );
+    if (!confirmed) return;
+
+    setPending(true);
+    try {
+      await removeRoomPlayer(roomId, player.id, "Usunięty przez prowadzącego");
+      await refresh();
+      setNotice(`${player.nickname} został usunięty z pokoju.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się usunąć gracza.");
     } finally {
       setPending(false);
     }
@@ -356,6 +375,14 @@ export default function ControlRoomPage() {
                         <option key={team.id} value={team.id}>{team.name}</option>
                       ))}
                     </select>
+                    <button
+                      className="room-remove-player"
+                      type="button"
+                      disabled={pending}
+                      onClick={() => void removePlayer(player)}
+                      aria-label={`Usuń gracza ${player.nickname}`}
+                      title="Usuń uczestnika"
+                    >×</button>
                   </div>
                 ))}
               </div>
