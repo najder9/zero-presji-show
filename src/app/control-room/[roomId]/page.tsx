@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { Team } from "@/lib/domain/lobby";
 import {
@@ -122,7 +123,11 @@ export default function ControlRoomPage() {
   const unassignedCount = players.filter((player) => !player.team_id).length;
   const canStart = players.length >= 2 && unassignedCount === 0;
   const joinUrl = typeof window !== "undefined" ? `${window.location.origin}/join` : "/join";
+  const joinUrlWithPin = pin ? `${joinUrl}?pin=${encodeURIComponent(pin)}` : joinUrl;
   const studioUrl = `/studio/${roomId}${studioKey ? `#${studioKey}` : ""}`;
+  const studioUrlAbsolute = typeof window !== "undefined"
+    ? `${window.location.origin}${studioUrl}`
+    : studioUrl;
 
   return (
     <main className="room-app">
@@ -138,6 +143,9 @@ export default function ControlRoomPage() {
           <a className="button button-secondary" href={studioUrl} target="_blank" rel="noreferrer">
             Otwórz Studio TV ↗
           </a>
+          <button className="button button-secondary" type="button" onClick={() => void copyText(studioUrlAbsolute, "Link do ekranu TV skopiowany.")}>
+            Kopiuj link TV
+          </button>
           <span className="live-indicator"><i /> ONLINE</span>
         </div>
       </header>
@@ -177,9 +185,31 @@ export default function ControlRoomPage() {
                 PIN jest pokazywany tylko po utworzeniu pokoju w tej karcie przeglądarki. Baza przechowuje wyłącznie jego skrót.
               </p>
             )}
+            {pin && (
+              <div className="room-qr-row">
+                <div className="room-qr-code">
+                  <QRCodeSVG
+                    value={joinUrlWithPin}
+                    size={132}
+                    bgColor="#ffffff"
+                    fgColor="#10110c"
+                    level="M"
+                    marginSize={3}
+                    title="Kod QR do dołączenia do Zero Presji Show"
+                  />
+                </div>
+                <div className="room-qr-copy">
+                  <strong>Zeskanuj i dołącz</strong>
+                  <p>Kod QR otworzy stronę dołączania z automatycznie wpisanym PIN-em.</p>
+                  <button className="text-button" type="button" onClick={() => void copyText(joinUrlWithPin, "Link z PIN-em skopiowany.")}>
+                    Kopiuj link z PIN-em
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="room-invite-row">
               <span>Adres dołączenia: <strong>{joinUrl}</strong></span>
-              <button className="text-button" type="button" onClick={() => void copyText(joinUrl, "Link dołączania skopiowany.")}>
+              <button className="text-button" type="button" onClick={() => void copyText(joinUrlWithPin, "Link dołączania skopiowany.")}>
                 Kopiuj link
               </button>
             </div>
