@@ -213,6 +213,108 @@ export async function recordPublicEvent(
   return data as number;
 }
 
+export type PersistedCompetitionRun = {
+  id: string;
+  room_id: string;
+  competition_key: string;
+  rules_version: string;
+  implementation_key: string;
+  status: "ready" | "running" | "paused" | "completed" | "aborted";
+  phase_key: string;
+  phase_label: string;
+  round_number: number;
+  turn_order: string[];
+  active_turn_index: number | null;
+  timer_duration_ms: number | null;
+  timer_remaining_ms: number | null;
+  timer_started_at: string | null;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CompetitionRunAction =
+  | "start"
+  | "pause"
+  | "resume"
+  | "complete"
+  | "abort"
+  | "advance_turn";
+
+export type PersistedCompetitionRunResult = {
+  ok: true;
+  run_id: string;
+  status: PersistedCompetitionRun["status"];
+  revision: number;
+  round_number?: number;
+  active_turn_index?: number | null;
+  timer_remaining_ms?: number | null;
+  event_id: number;
+};
+
+export async function createPersistedCompetitionRun(
+  roomId: string,
+  competitionKey: string,
+  turnOrder: string[] = [],
+  timerDurationMs: number | null = null,
+  phaseKey = "main"
+): Promise<{ ok: true; run_id: string; status: "ready"; revision: 0; event_id: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_competition_run", {
+    p_room_id: roomId,
+    p_competition_key: competitionKey,
+    p_turn_order: turnOrder,
+    p_timer_duration_ms: timerDurationMs,
+    p_phase_key: phaseKey
+  });
+
+  if (error) throw error;
+  return data as {
+    ok: true;
+    run_id: string;
+    status: "ready";
+    revision: 0;
+    event_id: number;
+  };
+}
+
+export async function transitionPersistedCompetitionRun(
+  runId: string,
+  action: CompetitionRunAction,
+  expectedRevision: number,
+  reason?: string
+): Promise<PersistedCompetitionRunResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("transition_competition_run", {
+    p_run_id: runId,
+    p_action: action,
+    p_expected_revision: expectedRevision,
+    p_reason: reason ?? null
+  });
+
+  if (error) throw error;
+  return data as PersistedCompetitionRunResult;
+}
+
+export async function getActiveCompetitionRun(
+  roomId: string
+): Promise<PersistedCompetitionRun | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("competition_runs")
+    .select(
+      "id,room_id,competition_key,rules_version,implementation_key,status,phase_key,phase_label,round_number,turn_order,active_turn_index,timer_duration_ms,timer_remaining_ms,timer_started_at,revision,created_at,updated_at"
+    )
+    .eq("room_id", roomId)
+    .in("status", ["ready", "running", "paused"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as PersistedCompetitionRun | null;
+}
+
 export type RoomEvent = {
   id: number;
   event_type: string;
@@ -396,6 +498,16 @@ export function subscribeToRoom(
         event: "*",
         schema: "public",
         table: "game_scores",
+        filter: `room_id=eq.${roomId}`
+      },
+      onChange
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "competition_runs",
         filter: `room_id=eq.${roomId}`
       },
       onChange
