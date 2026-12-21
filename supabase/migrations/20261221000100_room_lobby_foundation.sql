@@ -361,16 +361,6 @@ begin
     return jsonb_build_object('ok', false, 'code', 'INVALID_NICKNAME');
   end if;
 
-  select count(*) into v_failed_attempts
-  from public.room_join_attempts a
-  where a.user_id = v_user_id
-    and a.successful = false
-    and a.attempted_at > now() - interval '10 minutes';
-
-  if v_failed_attempts >= 8 then
-    return jsonb_build_object('ok', false, 'code', 'RATE_LIMITED');
-  end if;
-
   select * into v_room
   from public.rooms r
   where r.pin_hash = encode(
@@ -380,6 +370,16 @@ begin
   for update;
 
   if not found or v_room.expires_at <= now() then
+    select count(*) into v_failed_attempts
+    from public.room_join_attempts a
+    where a.user_id = v_user_id
+      and a.successful = false
+      and a.attempted_at > now() - interval '10 minutes';
+
+    if v_failed_attempts >= 8 then
+      return jsonb_build_object('ok', false, 'code', 'RATE_LIMITED');
+    end if;
+
     insert into public.room_join_attempts (user_id, successful)
     values (v_user_id, false);
     return jsonb_build_object('ok', false, 'code', 'ROOM_NOT_AVAILABLE');
@@ -406,6 +406,18 @@ begin
     end if;
 
     return jsonb_build_object('ok', false, 'code', 'ALREADY_MEMBER');
+  end if;
+
+  -- Reconnection is checked before throttling so a player who lost the network
+  -- can re-enter their existing room after a previous typo or failed attempt.
+  select count(*) into v_failed_attempts
+  from public.room_join_attempts a
+  where a.user_id = v_user_id
+    and a.successful = false
+    and a.attempted_at > now() - interval '10 minutes';
+
+  if v_failed_attempts >= 8 then
+    return jsonb_build_object('ok', false, 'code', 'RATE_LIMITED');
   end if;
 
   -- Existing players may reconnect after the host has started or paused the show.
@@ -463,7 +475,7 @@ language plpgsql
 security definer
 set search_path = public, extensions, pg_temp
 set row_security = off
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
   v_existing public.room_memberships%rowtype;
@@ -502,7 +514,7 @@ begin
 
   return jsonb_build_object('ok', true, 'already_authorized', false);
 end;
-$;
+$$;
 
 create or replace function public.assign_player_team(
   p_room_id uuid,
