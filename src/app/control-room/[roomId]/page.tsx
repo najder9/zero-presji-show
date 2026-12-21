@@ -29,6 +29,7 @@ export default function ControlRoomPage() {
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [pin, setPin] = useState<string | null>(null);
+  const [studioKey, setStudioKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("Łączenie z pokojem...");
@@ -48,6 +49,7 @@ export default function ControlRoomPage() {
     let unsubscribe: (() => void) | undefined;
 
     setPin(sessionStorage.getItem(`zp-host-pin:${roomId}`));
+    setStudioKey(sessionStorage.getItem(`zp-studio-key:${roomId}`));
 
     async function connect() {
       try {
@@ -120,6 +122,7 @@ export default function ControlRoomPage() {
   const unassignedCount = players.filter((player) => !player.team_id).length;
   const canStart = players.length >= 2 && unassignedCount === 0;
   const joinUrl = typeof window !== "undefined" ? `${window.location.origin}/join` : "/join";
+  const studioUrl = `/studio/${roomId}${studioKey ? `#${studioKey}` : ""}`;
 
   return (
     <main className="room-app">
@@ -132,7 +135,7 @@ export default function ControlRoomPage() {
           </span>
         </a>
         <div className="room-top-actions">
-          <a className="button button-secondary" href={`/studio/${roomId}`} target="_blank" rel="noreferrer">
+          <a className="button button-secondary" href={studioUrl} target="_blank" rel="noreferrer">
             Otwórz Studio TV ↗
           </a>
           <span className="live-indicator"><i /> ONLINE</span>
