@@ -88,11 +88,12 @@ GitHub Actions sprawdza:
 - testy jednostkowe neutralnego silnika konkurencji;
 - zastosowanie pięciu migracji do czystego PostgreSQL 17;
 - serwerowy cykl run start/turn/pause/resume/complete na syntetycznej definicji testowej;
+- obliczanie widocznego czasu z zapisanego znacznika startu i zachowanego czasu pauzy;
 - tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
 - możliwość ponownego połączenia gracza, usunięcia go przez prowadzącego i dobrowolnego wyjścia;
 - korekty wyniku, cofanie korekt i odczyt tablicy przez TV;
 - dziennik dołączeń, przydziałów drużyn oraz zmian konfiguracji/statusu;
-- neutralny model silnika oraz serwerowe przechowywanie zweryfikowanych przebiegów konkurencji (brak dopuszczonych realnych gier);
+- neutralny model silnika oraz serwerowe przechowywanie zweryfikowanych przebiegów konkurencji; prowadzący ma sterowanie przebiegiem, a TV i telefony widzą wspólny zegar (brak dopuszczonych realnych gier);
 - separację danych prywatnych gracza od publicznego ekranu TV.
 
 [Historia testów CI](https://github.com/najder9/zero-presji-show/actions).
