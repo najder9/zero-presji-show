@@ -10,6 +10,6 @@ Apply the SQL migrations in chronological order:
 6. `migrations/20261221000600_active_run_player_departure.sql` — removes a departed player from active run turn orders without losing the timer.
 7. `migrations/20261221000700_server_clock.sql` — exposes a read-only authenticated PostgreSQL clock for TV/player timer alignment.
 
-The GitHub Actions database job applies both migrations to a clean PostgreSQL 17 service and runs `tests/room_lobby_smoke.sql`.
+The GitHub Actions database job applies all seven migrations to a clean PostgreSQL 17 service and runs `tests/room_lobby_smoke.sql`.
 
 See [docs/SUPABASE_SETUP.md](../docs/SUPABASE_SETUP.md) for dashboard setup, environment variables, security boundaries and the current integration status.
