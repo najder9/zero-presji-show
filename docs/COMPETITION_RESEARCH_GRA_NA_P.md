@@ -33,8 +33,8 @@
 
 ## User-confirmed rules
 
-- Every player on the team takes part; the game is not limited to one fixed clue-giver/guesser pair.
-- **Every player gets their own full minute.**
+- Every player on the team takes a turn as clue-giver; the rest of their team guesses together.
+- **Every player gets their own full minute** as clue-giver.
 - If the clue-giver uses a word that does not begin with P, the current target word is forfeited and replaced with a new target. This is not a point deduction.
 
 ## Unresolved rules — confirm before implementation
@@ -45,8 +45,7 @@
 4. Can the guesser pass/skip a word? Is there a penalty?
 5. Are target answers always single words? Can proper names or multiword expressions appear?
 6. Is each correct answer worth exactly one point?
-7. Does each player give clues while a teammate guesses, and does the guesser rotate as well?
-8. Who validates the answer and decides ambiguous cases?
+7. Who validates the answer and decides ambiguous cases?
 
 ## Digital adaptation considerations (not official rules)
 
@@ -58,4 +57,4 @@
 
 ## Implementation gate
 
-Do not mark this competition verified yet. The central mechanic is consistent across several episode explanations, but clue exceptions, exact scoring and role rotation need confirmation from the user and original recordings.
+Do not mark this competition verified yet. The central mechanic is consistent across several episode explanations, but clue exceptions, exact scoring and answer-validation procedure need confirmation from the user and original recordings.
