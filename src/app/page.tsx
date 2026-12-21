@@ -9,6 +9,9 @@ import {
   type HostPersona,
   type Player
 } from "@/lib/domain/lobby";
+import { hasSupabasePublicEnvironment } from "@/lib/supabase/env";
+import { ensureAnonymousSession } from "@/lib/supabase/auth";
+import { createRoom } from "@/lib/supabase/room-api";
 
 const MAX_PLAYERS = 32;
 const PERSONAS: { id: HostPersona; label: string; detail: string }[] = [
@@ -22,11 +25,14 @@ export default function Home() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [nickname, setNickname] = useState("");
   const [teamCount, setTeamCount] = useState(2);
+  const [maxPlayers, setMaxPlayers] = useState(8);
   const [hostMode, setHostMode] = useState<HostMode>("human");
+  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [persona, setPersona] = useState<HostPersona>("showman");
   const [notice, setNotice] = useState("Dodaj uczestników, aby zbudować lobby.");
   const [showReady, setShowReady] = useState(false);
 
+  const supabaseConfigured = hasSupabasePublicEnvironment();
   const teams = useMemo(() => createTeams(teamCount), [teamCount]);
   const teamCounts = useMemo(
     () => countPlayersByTeam(players, teams),
@@ -39,8 +45,8 @@ export default function Home() {
       setNotice("Wpisz pseudonim uczestnika.");
       return;
     }
-    if (players.length >= MAX_PLAYERS) {
-      setNotice(`Prototyp obsługuje maksymalnie ${MAX_PLAYERS} uczestników.`);
+    if (players.length >= maxPlayers) {
+      setNotice(`Osiągnięto limit ${maxPlayers} uczestników tego lobby.`);
       return;
     }
     if (players.some((player) => player.nickname.toLowerCase() === cleanName.toLowerCase())) {
@@ -85,9 +91,37 @@ export default function Home() {
     setNotice("Przydziały drużyn zostały wyczyszczone.");
   }
 
-  function startPreview() {
+  async function startShow() {
+    if (supabaseConfigured) {
+      setIsCreatingRoom(true);
+      setNotice("Tworzę pokój i przygotowuję połączenie...");
+      try {
+        await ensureAnonymousSession();
+        const result = await createRoom({
+          maxPlayers,
+          teamCount,
+          hostMode,
+          hostPersona: persona
+        });
+
+        if (!result.ok) {
+          throw new Error(result.code);
+        }
+
+        // The unhashed join PIN is returned once to the creator. Keep it in
+        // this browser tab so the host page can display it after navigation.
+        sessionStorage.setItem(`zp-host-pin:${result.room_id}`, result.pin);
+        window.location.assign(`/control-room/${result.room_id}`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "UNKNOWN_ERROR";
+        setNotice(`Nie udało się utworzyć pokoju: ${message}`);
+        setIsCreatingRoom(false);
+      }
+      return;
+    }
+
     if (players.length < 2) {
-      setNotice("Dodaj co najmniej 2 osoby, aby uruchomić podgląd show.");
+      setNotice("Dodaj co najmniej 2 osoby, aby uruchomić lokalny podgląd.");
       return;
     }
     const unassigned = players.some((player) => !player.teamId);
@@ -96,7 +130,7 @@ export default function Home() {
       return;
     }
     setShowReady(true);
-    setNotice("Lobby gotowe. To nadal lokalny podgląd, bez synchronizacji urządzeń.");
+    setNotice("Podgląd lokalny gotowy. Do pokoju online potrzebne są dane Supabase.");
   }
 
   const unassignedCount = players.filter((player) => !player.teamId).length;
@@ -149,7 +183,7 @@ export default function Home() {
                 <h3>Ekipa</h3>
                 <p>Kto dzisiaj gra?</p>
               </div>
-              <span className="panel-counter">{players.length.toString().padStart(2, "0")} / {MAX_PLAYERS}</span>
+              <span className="panel-counter">{players.length.toString().padStart(2, "0")} / {maxPlayers}</span>
             </div>
 
             <form
@@ -251,6 +285,33 @@ export default function Home() {
                 >+</button>
               </div>
             </div>
+            <div className="field-row capacity-row">
+              <div>
+                <label htmlFor="max-players">Limit uczestników</label>
+                <small>Domyślnie 8, maksymalnie 32 osoby.</small>
+              </div>
+              <div className="stepper">
+                <button
+                  type="button"
+                  aria-label="Zmniejsz limit uczestników"
+                  disabled={maxPlayers <= Math.max(2, players.length)}
+                  onClick={() => {
+                    setMaxPlayers((count) => Math.max(Math.max(2, players.length), count - 1));
+                    setShowReady(false);
+                  }}
+                >−</button>
+                <output id="max-players">{maxPlayers}</output>
+                <button
+                  type="button"
+                  aria-label="Zwiększ limit uczestników"
+                  disabled={maxPlayers >= MAX_PLAYERS}
+                  onClick={() => {
+                    setMaxPlayers((count) => Math.min(MAX_PLAYERS, count + 1));
+                    setShowReady(false);
+                  }}
+                >+</button>
+              </div>
+            </div>
             <div className="team-summary">
               {teams.map((team, index) => (
                 <div className="team-card" key={team.id}>
@@ -323,12 +384,17 @@ export default function Home() {
           <div className="launch-area">
             <div className="launch-note">
               <span className="launch-note-icon">✳</span>
-              <span>Gotowi? Najpierw sprawdź podgląd studia.</span>
+              <span>{supabaseConfigured ? "Gotowi? Utwórz pokój i zaproś ekipę." : "Gotowi? Najpierw sprawdź podgląd studia."}</span>
             </div>
-            <button type="button" className="button button-launch" onClick={startPreview}>
-              Przygotuj lobby <span>→</span>
+            <button type="button" className="button button-launch" onClick={startShow} disabled={isCreatingRoom}>
+              {isCreatingRoom ? "Tworzenie pokoju..." : supabaseConfigured ? "Stwórz pokój online" : "Przygotuj podgląd"}
+              <span>→</span>
             </button>
-            <p className="launch-disclaimer">Uruchomienie prawdziwego pokoju online pojawi się w kolejnym etapie.</p>
+            <p className="launch-disclaimer">
+              {supabaseConfigured
+                ? "Pokój użyje skonfigurowanego projektu Supabase."
+                : "Tryb lokalny. Skonfiguruj Supabase, aby połączyć telefony i TV."}
+            </p>
           </div>
           <p className="status-message" role="status">{notice}</p>
         </section>
