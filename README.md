@@ -42,6 +42,7 @@ Bez konfiguracji Supabase strona główna działa w trybie lokalnego podglądu. 
 4. Prowadzący ręcznie przydziela graczy do drużyn albo losuje zrównoważone składy.
 5. Studio TV otwierane jest osobnym linkiem dostępowym; ma dostęp do publicznego stanu, ale nie do prywatnych haseł i ról.
 6. Gracz trafia na `/player/[roomId]` i widzi wyłącznie swój prywatny stan.
+7. Control Room pozwala prowadzącemu poprawiać wynik z podaniem powodu i cofać błędne korekty; Studio TV i telefony widzą tablicę na żywo.
 
 Szczegóły konfiguracji i ograniczenia są opisane w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
@@ -58,7 +59,7 @@ src/
     domain/                 # Modele domenowe lobby i pokoju
     supabase/               # Klient, auth, RPC i realtime
 supabase/
-  migrations/               # Schemat, RLS i RPC
+  migrations/               # Schemat lobby i scoreboard, RLS oraz RPC
   tests/                    # Testy migracji i izolacji danych
 docs/
   PRODUCT_SPEC.md
@@ -81,8 +82,9 @@ GitHub Actions sprawdza:
 - kontrolę TypeScript;
 - build produkcyjny Next.js;
 - zastosowanie migracji do czystego PostgreSQL 17;
-- tworzenie pokoju, dołączanie uczestników, przydziały drużyn i zmianę konfiguracji;
+- tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
 - możliwość ponownego połączenia gracza;
+- korekty wyniku, cofanie korekt i odczyt tablicy przez TV;
 - separację danych prywatnych gracza od publicznego ekranu TV.
 
 [Historia testów CI](https://github.com/najder9/zero-presji-show/actions).
@@ -92,7 +94,7 @@ GitHub Actions sprawdza:
 - Nie ma jeszcze produkcyjnego projektu Supabase ani wdrożenia aplikacji.
 - Do startu online wymagane jest ręczne skonfigurowanie Supabase i zastosowanie migracji.
 - Brakuje pełnego odzyskiwania sesji po wyczyszczeniu danych przeglądarki oraz limitowania prób PIN po IP.
-- Nie ma jeszcze silnika konkretnych konkurencji, zegarów rund, autorytatywnej punktacji ani interfejsu cofania zdarzeń.
+- Jest ogólna tablica wyników i dziennik korekt, ale nie ma jeszcze reguł punktacji, faz, tur ani zegarów konkretnych konkurencji.
 - Pan Presja nie ma jeszcze TTS ani komentarzy kontekstowych.
 
 Nie commitujemy sekretów, service-role key ani pliku `.env.local`.
