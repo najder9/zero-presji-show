@@ -12,6 +12,8 @@ export type CompetitionCatalogItem = {
   openQuestions: readonly string[];
   rulesVersion: string | null;
   implementationKey: string | null;
+  verificationReference: string | null;
+  verifiedAt: string | null;
 };
 
 const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
@@ -31,7 +33,9 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
       "Warunki zwycięstwa oraz pełna punktacja."
     ],
     rulesVersion: null,
-    implementationKey: null
+    implementationKey: null,
+    verificationReference: null,
+    verifiedAt: null
   },
   {
     key: "gra-na-p",
@@ -134,7 +138,9 @@ const needsResearch: readonly CompetitionCatalogItem[] = needsResearchTitles.map
       "Ustalić warianty, kolejność, warunki zakończenia i punktację."
     ],
     rulesVersion: null,
-    implementationKey: null
+    implementationKey: null,
+    verificationReference: null,
+    verifiedAt: null
   })
 );
 
@@ -149,7 +155,11 @@ export function canLaunchCompetition(
   return (
     item.researchStatus === "verified" &&
     item.rulesVersion !== null &&
-    item.implementationKey !== null
+    item.implementationKey !== null &&
+    item.verificationReference !== null &&
+    item.verificationReference.trim().length > 0 &&
+    item.verifiedAt !== null &&
+    item.verifiedAt.trim().length > 0
   );
 }
 
