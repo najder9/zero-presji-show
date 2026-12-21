@@ -230,6 +230,41 @@ export async function getServerClockOffsetMs(): Promise<number> {
   return serverTimeMs - clientMidpoint;
 }
 
+export type MerlinAIGenerationResult = {
+  ok: true;
+  recipient_nickname: string;
+  generated_count: number;
+};
+
+export async function generateMerlinCard(
+  roomId: string,
+  playerId: string
+): Promise<MerlinAIGenerationResult> {
+  const response = await fetch("/api/merlin/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ roomId, playerId })
+  });
+
+  const result = await response.json() as {
+    ok?: boolean;
+    recipient_nickname?: string;
+    generated_count?: number;
+    error?: string;
+  };
+
+  if (!response.ok || !result.ok) {
+    throw new Error(result.error ?? "Nie udało się wygenerować karty przez AI.");
+  }
+
+  return {
+    ok: true,
+    recipient_nickname: result.recipient_nickname ?? "Opisujący",
+    generated_count: result.generated_count ?? 0
+  };
+}
+
 export type MerlinCardDealResult = {
   ok: true;
   recipient_player_id: string;
