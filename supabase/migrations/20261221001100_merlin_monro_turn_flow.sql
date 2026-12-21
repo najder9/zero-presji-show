@@ -1,0 +1,572 @@
+-- Merlin, Monro round/turn lifecycle.
+-- Timer and card adjudication are server-authoritative. Provisional scoring remains explicitly unverified.
+
+create table public.merlin_turns (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references public.rooms(id) on delete cascade,
+  team_id uuid not null references public.teams(id) on delete cascade,
+  describer_player_id uuid not null references public.room_players(id) on delete restrict,
+  guesser_player_id uuid not null references public.room_players(id) on delete restrict,
+  status text not null default 'ready'
+    check (status in ('ready', 'running', 'paused', 'completed', 'aborted')),
+  timer_duration_ms integer not null default 60000
+    check (timer_duration_ms between 10000 and 300000),
+  timer_remaining_ms integer not null default 60000
+    check (timer_remaining_ms between 0 and 300000),
+  timer_started_at timestamptz,
+  current_card_id uuid,
+  revision integer not null default 0 check (revision >= 0),
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (describer_player_id <> guesser_player_id),
+  check (
+    (status = 'running' and timer_started_at is not null)
+    or (status <> 'running' and timer_started_at is null)
+  )
+);
+
+create index merlin_turns_room_created
+  on public.merlin_turns (room_id, created_at desc);
+
+create unique index merlin_turns_one_active_per_room
+  on public.merlin_turns (room_id)
+  where status in ('ready', 'running', 'paused');
+
+alter table public.merlin_ai_cards
+  add column turn_id uuid references public.merlin_turns(id) on delete set null,
+  add column resolved_at timestamptz,
+  add column resolution varchar(16)
+    check (resolution in ('correct', 'foul', 'skip')),
+  add column score_delta smallint
+    check (score_delta in (-1, 1)),
+  add column resolution_event_id bigint references public.game_events(id) on delete set null;
+
+create index merlin_ai_cards_turn
+  on public.merlin_ai_cards (turn_id, created_at desc)
+  where turn_id is not null;
+
+alter table public.game_scores
+  drop constraint if exists game_scores_score_check;
+
+alter table public.game_scores
+  add constraint game_scores_score_range_check
+  check (score between -999999 and 999999);
+
+alter table public.merlin_turns enable row level security;
+
+create policy "Room members can read Merlin turns"
+  on public.merlin_turns for select
+  to authenticated
+  using (public.is_room_member(room_id));
+
+revoke all on public.merlin_turns from public, anon, authenticated;
+grant select on public.merlin_turns to authenticated;
+
+create or replace function public.create_merlin_turn(
+  p_room_id uuid,
+  p_team_id uuid,
+  p_describer_player_id uuid,
+  p_guesser_player_id uuid,
+  p_timer_duration_ms integer default 60000
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_room_status text;
+  v_describer record;
+  v_guesser record;
+  v_turn public.merlin_turns%rowtype;
+begin
+  if v_user_id is null then
+    raise exception 'AUTH_REQUIRED';
+  end if;
+  if not public.is_room_host(p_room_id) then
+    raise exception 'HOST_ONLY';
+  end if;
+  select status into v_room_status
+  from public.rooms
+  where id = p_room_id
+  for update;
+  if not found then
+    raise exception 'ROOM_NOT_FOUND';
+  end if;
+  if v_room_status <> 'in_progress' then
+    raise exception 'ROOM_NOT_RUNNING';
+  end if;
+  if p_timer_duration_ms is null or p_timer_duration_ms not between 10000 and 300000 then
+    raise exception 'INVALID_MERLIN_TIMER';
+  end if;
+
+  select p.id, p.nickname, p.team_id
+  into v_describer
+  from public.room_players p
+  where p.id = p_describer_player_id
+    and p.room_id = p_room_id
+  for update;
+  if not found then
+    raise exception 'DESCRIBER_NOT_IN_ROOM';
+  end if;
+
+  select p.id, p.nickname, p.team_id
+  into v_guesser
+  from public.room_players p
+  where p.id = p_guesser_player_id
+    and p.room_id = p_room_id
+  for update;
+  if not found then
+    raise exception 'GUESSER_NOT_IN_ROOM';
+  end if;
+
+  if p_describer_player_id = p_guesser_player_id then
+    raise exception 'MERLIN_PLAYERS_MUST_DIFFER';
+  end if;
+  if v_describer.team_id is null or v_guesser.team_id is null
+    or v_describer.team_id <> p_team_id
+    or v_guesser.team_id <> p_team_id then
+    raise exception 'MERLIN_PLAYERS_MUST_SHARE_TEAM';
+  end if;
+
+  insert into public.merlin_turns (
+    room_id, team_id, describer_player_id, guesser_player_id,
+    status, timer_duration_ms, timer_remaining_ms, created_by
+  )
+  values (
+    p_room_id, p_team_id, p_describer_player_id, p_guesser_player_id,
+    'ready', p_timer_duration_ms, p_timer_duration_ms, v_user_id
+  )
+  returning * into v_turn;
+
+  insert into public.game_events (room_id, event_type, public_payload)
+  values (
+    p_room_id,
+    'merlin_turn_created',
+    jsonb_build_object(
+      'turn_id', v_turn.id,
+      'team_id', p_team_id,
+      'describer_player_id', p_describer_player_id,
+      'describer_nickname', v_describer.nickname,
+      'guesser_player_id', p_guesser_player_id,
+      'guesser_nickname', v_guesser.nickname,
+      'timer_duration_ms', p_timer_duration_ms
+    )
+  );
+
+  return jsonb_build_object(
+    'ok', true,
+    'turn_id', v_turn.id,
+    'status', v_turn.status,
+    'revision', v_turn.revision,
+    'timer_duration_ms', v_turn.timer_duration_ms
+  );
+exception
+  when unique_violation then
+    raise exception 'MERLIN_TURN_ALREADY_ACTIVE';
+end;
+$$;
+
+create or replace function public.transition_merlin_turn(
+  p_turn_id uuid,
+  p_action text,
+  p_expected_revision integer,
+  p_reason text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $$
+declare
+  v_turn public.merlin_turns%rowtype;
+  v_now timestamptz;
+  v_remaining integer;
+  v_event_type text;
+  v_event_payload jsonb;
+begin
+  select * into v_turn
+  from public.merlin_turns
+  where id = p_turn_id
+  for update;
+  if not found then
+    raise exception 'MERLIN_TURN_NOT_FOUND';
+  end if;
+  if not public.is_room_host(v_turn.room_id) then
+    raise exception 'HOST_ONLY';
+  end if;
+  if p_expected_revision is null or p_expected_revision <> v_turn.revision then
+    raise exception 'REVISION_CONFLICT';
+  end if;
+
+  v_now := clock_timestamp();
+  v_remaining := v_turn.timer_remaining_ms;
+  if v_turn.status = 'running' then
+    v_remaining := greatest(
+      0,
+      v_turn.timer_remaining_ms
+      - floor(extract(epoch from (v_now - v_turn.timer_started_at)) * 1000)::integer
+    );
+  end if;
+
+  case p_action
+    when 'start' then
+      if v_turn.status <> 'ready' then raise exception 'INVALID_MERLIN_TURN_TRANSITION'; end if;
+      v_turn.status := 'running';
+      v_turn.timer_remaining_ms := v_turn.timer_duration_ms;
+      v_turn.timer_started_at := v_now;
+      v_event_type := 'merlin_turn_started';
+
+    when 'pause' then
+      if v_turn.status <> 'running' then raise exception 'INVALID_MERLIN_TURN_TRANSITION'; end if;
+      if v_remaining <= 0 then raise exception 'TIMER_EXPIRED'; end if;
+      v_turn.status := 'paused';
+      v_turn.timer_remaining_ms := v_remaining;
+      v_turn.timer_started_at := null;
+      v_event_type := 'merlin_turn_paused';
+
+    when 'resume' then
+      if v_turn.status <> 'paused' then raise exception 'INVALID_MERLIN_TURN_TRANSITION'; end if;
+      if v_turn.timer_remaining_ms <= 0 then raise exception 'TIMER_EXPIRED'; end if;
+      v_turn.status := 'running';
+      v_turn.timer_started_at := v_now;
+      v_event_type := 'merlin_turn_resumed';
+
+    when 'complete' then
+      if v_turn.status not in ('ready', 'running', 'paused') then
+        raise exception 'INVALID_MERLIN_TURN_TRANSITION';
+      end if;
+      v_turn.status := 'completed';
+      v_turn.timer_remaining_ms := v_remaining;
+      v_turn.timer_started_at := null;
+      v_event_type := 'merlin_turn_completed';
+
+    when 'abort' then
+      if v_turn.status not in ('ready', 'running', 'paused') then
+        raise exception 'INVALID_MERLIN_TURN_TRANSITION';
+      end if;
+      if char_length(btrim(coalesce(p_reason, ''))) not between 1 and 160 then
+        raise exception 'INVALID_MERLIN_ABORT_REASON';
+      end if;
+      v_turn.status := 'aborted';
+      v_turn.timer_remaining_ms := v_remaining;
+      v_turn.timer_started_at := null;
+      v_event_type := 'merlin_turn_aborted';
+
+    else
+      raise exception 'INVALID_MERLIN_TURN_ACTION';
+  end case;
+
+  v_turn.revision := v_turn.revision + 1;
+  v_turn.updated_at := v_now;
+  v_event_payload := jsonb_build_object(
+    'turn_id', v_turn.id,
+    'status', v_turn.status,
+    'revision', v_turn.revision,
+    'timer_remaining_ms', v_turn.timer_remaining_ms
+  );
+  if p_action = 'abort' then
+    v_event_payload := v_event_payload || jsonb_build_object('reason', btrim(p_reason));
+  end if;
+
+  update public.merlin_turns
+  set status = v_turn.status,
+      timer_remaining_ms = v_turn.timer_remaining_ms,
+      timer_started_at = v_turn.timer_started_at,
+      revision = v_turn.revision,
+      updated_at = v_turn.updated_at
+  where id = v_turn.id;
+
+  insert into public.game_events (room_id, event_type, public_payload)
+  values (v_turn.room_id, v_event_type, v_event_payload);
+
+  return jsonb_build_object(
+    'ok', true,
+    'turn_id', v_turn.id,
+    'status', v_turn.status,
+    'revision', v_turn.revision,
+    'timer_remaining_ms', v_turn.timer_remaining_ms,
+    'timer_started_at', v_turn.timer_started_at
+  );
+end;
+$$;
+
+create or replace function public.begin_merlin_ai_turn_generation(
+  p_room_id uuid,
+  p_turn_id uuid,
+  p_player_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $$
+declare
+  v_turn public.merlin_turns%rowtype;
+  v_now timestamptz;
+  v_context jsonb;
+begin
+  if not public.is_room_host(p_room_id) then
+    raise exception 'HOST_ONLY';
+  end if;
+
+  perform 1 from public.rooms where id = p_room_id for update;
+  if not found then raise exception 'ROOM_NOT_FOUND'; end if;
+
+  select * into v_turn
+  from public.merlin_turns
+  where id = p_turn_id and room_id = p_room_id
+  for update;
+  if not found then raise exception 'MERLIN_TURN_NOT_FOUND'; end if;
+  if v_turn.status <> 'running' then raise exception 'MERLIN_TURN_NOT_RUNNING'; end if;
+  if v_turn.describer_player_id <> p_player_id then
+    raise exception 'MERLIN_PLAYER_IS_NOT_DESCRIBER';
+  end if;
+  if v_turn.current_card_id is not null then
+    raise exception 'MERLIN_CARD_ALREADY_ACTIVE';
+  end if;
+
+  v_now := clock_timestamp();
+  if greatest(
+    0,
+    v_turn.timer_remaining_ms
+      - floor(extract(epoch from (v_now - v_turn.timer_started_at)) * 1000)::integer
+  ) <= 0 then
+    raise exception 'TIMER_EXPIRED';
+  end if;
+
+  v_context := public.begin_merlin_ai_generation(p_room_id);
+  return v_context || jsonb_build_object('turn_id', v_turn.id);
+end;
+$$;
+
+create or replace function public.save_merlin_ai_turn_card(
+  p_room_id uuid,
+  p_turn_id uuid,
+  p_player_id uuid,
+  p_character_name text,
+  p_category text,
+  p_aliases text[],
+  p_forbidden_words text[]
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $$
+declare
+  v_turn public.merlin_turns%rowtype;
+  v_now timestamptz;
+  v_card jsonb;
+  v_card_id uuid;
+begin
+  if not public.is_room_host(p_room_id) then raise exception 'HOST_ONLY'; end if;
+  perform 1 from public.rooms where id = p_room_id for update;
+  if not found then raise exception 'ROOM_NOT_FOUND'; end if;
+
+  select * into v_turn
+  from public.merlin_turns
+  where id = p_turn_id and room_id = p_room_id
+  for update;
+  if not found then raise exception 'MERLIN_TURN_NOT_FOUND'; end if;
+  if v_turn.status <> 'running' then raise exception 'MERLIN_TURN_NOT_RUNNING'; end if;
+  if v_turn.describer_player_id <> p_player_id then
+    raise exception 'MERLIN_PLAYER_IS_NOT_DESCRIBER';
+  end if;
+  if v_turn.current_card_id is not null then
+    raise exception 'MERLIN_CARD_ALREADY_ACTIVE';
+  end if;
+
+  v_now := clock_timestamp();
+  if greatest(
+    0,
+    v_turn.timer_remaining_ms
+      - floor(extract(epoch from (v_now - v_turn.timer_started_at)) * 1000)::integer
+  ) <= 0 then
+    raise exception 'TIMER_EXPIRED';
+  end if;
+
+  v_card := public.save_merlin_ai_generated_card(
+    p_room_id, p_player_id, p_character_name, p_category, p_aliases, p_forbidden_words
+  );
+  v_card_id := (v_card ->> 'card_id')::uuid;
+
+  update public.merlin_ai_cards
+  set turn_id = p_turn_id
+  where id = v_card_id and room_id = p_room_id;
+
+  update public.merlin_turns
+  set current_card_id = v_card_id,
+      revision = revision + 1,
+      updated_at = v_now
+  where id = p_turn_id;
+
+  return v_card || jsonb_build_object(
+    'turn_id', p_turn_id,
+    'turn_revision', v_turn.revision + 1
+  );
+end;
+$$;
+
+create or replace function public.resolve_merlin_current_card(
+  p_turn_id uuid,
+  p_expected_revision integer,
+  p_outcome text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $$
+declare
+  v_turn public.merlin_turns%rowtype;
+  v_card public.merlin_ai_cards%rowtype;
+  v_now timestamptz;
+  v_remaining integer;
+  v_delta integer;
+  v_score integer;
+  v_score_event_id bigint;
+  v_resolution text;
+begin
+  select * into v_turn
+  from public.merlin_turns
+  where id = p_turn_id
+  for update;
+  if not found then raise exception 'MERLIN_TURN_NOT_FOUND'; end if;
+  if not public.is_room_host(v_turn.room_id) then raise exception 'HOST_ONLY'; end if;
+  if p_expected_revision is null or p_expected_revision <> v_turn.revision then
+    raise exception 'REVISION_CONFLICT';
+  end if;
+  if v_turn.status <> 'running' then raise exception 'MERLIN_TURN_NOT_RUNNING'; end if;
+  if v_turn.current_card_id is null then raise exception 'MERLIN_NO_ACTIVE_CARD'; end if;
+
+  v_now := clock_timestamp();
+  v_remaining := greatest(
+    0,
+    v_turn.timer_remaining_ms
+      - floor(extract(epoch from (v_now - v_turn.timer_started_at)) * 1000)::integer
+  );
+  if v_remaining <= 0 then raise exception 'TIMER_EXPIRED'; end if;
+
+  select * into v_card
+  from public.merlin_ai_cards
+  where id = v_turn.current_card_id
+    and turn_id = v_turn.id
+    and room_id = v_turn.room_id
+  for update;
+  if not found then raise exception 'MERLIN_CARD_NOT_FOUND'; end if;
+  if v_card.resolved_at is not null then raise exception 'MERLIN_CARD_ALREADY_RESOLVED'; end if;
+
+  case p_outcome
+    when 'correct' then v_delta := 1; v_resolution := 'correct';
+    when 'foul' then v_delta := -1; v_resolution := 'foul';
+    when 'skip' then v_delta := -1; v_resolution := 'skip';
+    else raise exception 'INVALID_MERLIN_OUTCOME';
+  end case;
+
+  update public.game_scores
+  set score = score + v_delta, updated_at = v_now
+  where room_id = v_turn.room_id
+    and team_id = v_turn.team_id
+    and score + v_delta between -999999 and 999999
+  returning score into v_score;
+  if not found then raise exception 'MERLIN_SCORE_LIMIT_EXCEEDED'; end if;
+
+  insert into public.game_events (room_id, event_type, public_payload)
+  values (
+    v_turn.room_id,
+    'score_adjusted',
+    jsonb_build_object(
+      'team_id', v_turn.team_id,
+      'delta', v_delta,
+      'reason', case v_resolution
+        when 'correct' then 'Merlin, Monro — poprawna odpowiedź (punktacja robocza)'
+        when 'foul' then 'Merlin, Monro — zakazane słowo (punktacja robocza)'
+        else 'Merlin, Monro — pas (punktacja robocza)'
+      end,
+      'merlin_turn_id', v_turn.id,
+      'merlin_card_id', v_card.id
+    )
+  )
+  returning id into v_score_event_id;
+
+  update public.merlin_ai_cards
+  set resolved_at = v_now,
+      resolution = v_resolution,
+      score_delta = v_delta,
+      resolution_event_id = v_score_event_id
+  where id = v_card.id;
+
+  update public.merlin_turns
+  set current_card_id = null,
+      revision = revision + 1,
+      updated_at = v_now
+  where id = v_turn.id;
+
+  insert into public.game_events (room_id, event_type, public_payload)
+  values (
+    v_turn.room_id,
+    'merlin_card_resolved',
+    jsonb_build_object(
+      'turn_id', v_turn.id,
+      'team_id', v_turn.team_id,
+      'outcome', v_resolution,
+      'delta', v_delta,
+      'score', v_score,
+      'revision', v_turn.revision + 1
+    )
+  );
+
+  return jsonb_build_object(
+    'ok', true,
+    'turn_id', v_turn.id,
+    'outcome', v_resolution,
+    'delta', v_delta,
+    'score', v_score,
+    'revision', v_turn.revision + 1
+  );
+end;
+$$;
+
+revoke all on function public.create_merlin_turn(uuid, uuid, uuid, uuid, integer)
+  from public, anon;
+revoke all on function public.transition_merlin_turn(uuid, text, integer, text)
+  from public, anon;
+revoke all on function public.begin_merlin_ai_turn_generation(uuid, uuid, uuid)
+  from public, anon;
+revoke all on function public.save_merlin_ai_turn_card(uuid, uuid, uuid, text, text, text[], text[])
+  from public, anon;
+revoke all on function public.resolve_merlin_current_card(uuid, integer, text)
+  from public, anon;
+
+grant execute on function public.create_merlin_turn(uuid, uuid, uuid, uuid, integer)
+  to authenticated;
+grant execute on function public.transition_merlin_turn(uuid, text, integer, text)
+  to authenticated;
+grant execute on function public.begin_merlin_ai_turn_generation(uuid, uuid, uuid)
+  to authenticated;
+grant execute on function public.save_merlin_ai_turn_card(uuid, uuid, uuid, text, text, text[], text[])
+  to authenticated;
+grant execute on function public.resolve_merlin_current_card(uuid, integer, text)
+  to authenticated;
+
+alter table public.merlin_turns replica identity full;
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    begin
+      alter publication supabase_realtime add table public.merlin_turns;
+    exception when duplicate_object then
+      null;
+    end;
+  end if;
+end;
+$$;
