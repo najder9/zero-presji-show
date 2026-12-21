@@ -26,16 +26,16 @@ values (
   true
 );
 
+-- Host creates a room. PIN and TV key are returned once; only hashes are stored.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+
 select public.get_server_time() is not null as postgres_clock_available \gset
 \if :postgres_clock_available
 \else
   \echo 'FAIL: authenticated PostgreSQL server clock RPC returned no timestamp'
   \quit 1
 \endif
-
--- Host creates a room. PIN and TV key are returned once; only hashes are stored.
-set role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 select public.create_room(8, 2, 'human', 'showman') as created \gset
 select (:'created'::jsonb ->> 'room_id') as room_id \gset
 select (:'created'::jsonb ->> 'pin') as pin \gset
