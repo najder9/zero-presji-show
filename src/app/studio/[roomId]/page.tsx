@@ -1,0 +1,145 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
+import type { Team } from "@/lib/domain/lobby";
+import { getRoomPublicState, getRoomRoster, subscribeToRoom } from "@/lib/supabase/room-api";
+
+const STATUS_LABELS: Record<RoomPublicState["status"], string> = {
+  lobby: "OCZEKIWANIE NA GRACZY",
+  in_progress: "SHOW W TRAKCIE",
+  paused: "CHWILA PRZERWY",
+  finished: "KONIEC WIECZORU"
+};
+
+export default function StudioPage() {
+  const params = useParams<{ roomId: string }>();
+  const roomId = params.roomId;
+
+  const [room, setRoom] = useState<RoomPublicState | null>(null);
+  const [players, setPlayers] = useState<RoomPlayer[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    const [nextRoom, roster] = await Promise.all([
+      getRoomPublicState(roomId),
+      getRoomRoster(roomId)
+    ]);
+    setRoom(nextRoom);
+    setPlayers(roster.players);
+    setTeams(roster.teams);
+  }, [roomId]);
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    async function connect() {
+      try {
+        await refresh();
+        if (!active) return;
+
+        setLoading(false);
+        unsubscribe = subscribeToRoom(roomId, () => {
+          void refresh().catch((cause: unknown) => {
+            if (active) setError(cause instanceof Error ? cause.message : "Utracono połączenie z pokojem.");
+          });
+        });
+      } catch (cause) {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : "Nie udało się odczytać pokoju.");
+          setLoading(false);
+        }
+      }
+    }
+
+    void connect();
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [refresh, roomId]);
+
+  if (error && !room) {
+    return (
+      <main className="tv-studio-page">
+        <div className="tv-studio-error">
+          <span className="brand-mark">ZP</span>
+          <h1>Studio chwilowo niedostępne.</h1>
+          <p>{error}</p>
+          <a href="/">Wróć do strony głównej</a>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="tv-studio-page">
+      <header className="tv-studio-header">
+        <div className="tv-brand">
+          <span className="brand-mark">ZP</span>
+          <span>ZERO PRESJI <b>SHOW</b></span>
+        </div>
+        <div className="tv-live">
+          <i /> {room ? STATUS_LABELS[room.status] : "ŁĄCZENIE ZE STUDIEM"}
+        </div>
+      </header>
+
+      <section className="tv-studio-main">
+        <div className="tv-studio-eyebrow">HOME EDITION / WIECZÓR GRY</div>
+        <h1>ZERO<br /><em>PRESJI</em></h1>
+        <div className="tv-studio-divider" />
+        <p className="tv-studio-subtitle">
+          {loading
+            ? "Przygotowujemy studio..."
+            : room?.status === "lobby"
+              ? "ZBIERAMY EKIPĘ. ZA CHWILĘ ZACZYNAMY."
+              : room?.status === "in_progress"
+                ? "CZAS NA GRĘ. ZERO TARYFY ULGOWEJ."
+                : room?.status === "paused"
+                  ? "ODDYCHAJCIE. ZARAZ WRACAMY."
+                  : "DZIĘKUJEMY ZA WSPÓLNĄ GRĘ."}
+        </p>
+      </section>
+
+      <section className="tv-studio-roster">
+        <div className="tv-roster-topline">
+          <span>UCZESTNICY PROGRAMU</span>
+          <strong>{players.length.toString().padStart(2, "0")} / {room?.max_players ?? "—"}</strong>
+        </div>
+        <div className="tv-team-grid">
+          {teams.map((team, index) => {
+            const members = players.filter((player) => player.team_id === team.id);
+            return (
+              <div className="tv-team-card" key={team.id}>
+                <div className="tv-team-name">
+                  <i className={`team-dot team-dot-${index + 1}`} />
+                  <strong>{team.name}</strong>
+                  <span>{members.length}</span>
+                </div>
+                {members.length ? (
+                  <div className="tv-team-players">
+                    {members.map((player) => <span key={player.id}>{player.nickname}</span>)}
+                  </div>
+                ) : (
+                  <p>W oczekiwaniu na graczy...</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <footer className="tv-studio-footer">
+        <span>PROWADZĄCY: {room?.host_mode === "pan-presja" ? "PAN PRESJA" : "CZŁOWIEK"}</span>
+        <span>{room?.host_mode === "pan-presja" ? room.host_persona.toUpperCase() : "LIVE STUDIO"}</span>
+      </footer>
+
+      {error && <p className="tv-studio-connection-warning">{error}</p>}
+    </main>
+  );
+}
