@@ -53,7 +53,9 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
       "Dokładne warunki punktowania."
     ],
     rulesVersion: null,
-    implementationKey: null
+    implementationKey: null,
+    verificationReference: null,
+    verifiedAt: null
   },
   {
     key: "rewolwer",
@@ -71,7 +73,9 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
       "Co następuje po wyczerpaniu prób."
     ],
     rulesVersion: null,
-    implementationKey: null
+    implementationKey: null,
+    verificationReference: null,
+    verifiedAt: null
   },
   {
     key: "zero-presji-final-bomb",
@@ -89,7 +93,9 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
       "Warunki rozstrzygania oraz punktacja wariantów."
     ],
     rulesVersion: null,
-    implementationKey: null
+    implementationKey: null,
+    verificationReference: null,
+    verifiedAt: null
   },
   {
     key: "jopek",
@@ -107,7 +113,9 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
       "Jak obsługiwać remisy lub gry bez punktów."
     ],
     rulesVersion: null,
-    implementationKey: null
+    implementationKey: null,
+    verificationReference: null,
+    verifiedAt: null
   }
 ];
 
