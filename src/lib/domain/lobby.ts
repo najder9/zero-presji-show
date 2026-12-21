@@ -18,25 +18,42 @@ export type Player = {
 };
 
 export function createTeams(count: number): Team[] {
-  const safeCount = Math.max(2, Math.floor(count));
+  const requested = Number.isFinite(count) ? Math.floor(count) : 2;
+  const safeCount = Math.min(4, Math.max(2, requested));
 
   return Array.from({ length: safeCount }, (_, index) => ({
     id: `team-${index + 1}`,
-    name: `Druzyna ${index + 1}`
+    name: `Drużyna ${index + 1}`
   }));
 }
 
 /**
- * Balances participants across teams in their current order.
+ * Shuffles participants and then distributes them as evenly as possible.
+ * The optional random function makes the result deterministic in tests.
  * This is a lobby utility, not a rule of any competition.
  */
 export function distributePlayers(
   players: Player[],
-  teams: Team[]
+  teams: Team[],
+  random: () => number = Math.random
 ): Player[] {
   if (teams.length === 0) return players;
 
-  return players.map((player, index) => ({
+  const shuffled = [...players];
+
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const sample = random();
+    const safeSample = Number.isFinite(sample)
+      ? Math.min(0.999999999999, Math.max(0, sample))
+      : 0;
+    const swapIndex = Math.floor(safeSample * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [
+      shuffled[swapIndex],
+      shuffled[index]
+    ];
+  }
+
+  return shuffled.map((player, index) => ({
     ...player,
     teamId: teams[index % teams.length].id
   }));
