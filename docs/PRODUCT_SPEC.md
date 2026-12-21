@@ -55,9 +55,22 @@ The game engine owns authoritative state, timers, turn order, validation and sco
 6. Display a synchronized lobby on the TV and in Control Room.
 7. Make reconnecting and removing a participant safe.
 
-## Current prototype boundary
+## Implementation status — 21 December 2026
 
-The first committed UI is a local browser prototype. It is not yet a multi-device session. It does not issue real PINs/QR codes, persist rooms, authenticate players, synchronize state or protect private player data on a backend. Those capabilities require the server/realtime milestone.
+The repository now contains the first online lobby foundation:
+- configurable participant capacity (2–32) and 2–4 teams;
+- anonymous room creation/joining with a PIN and QR invite;
+- separate Control Room, Studio TV and Player routes;
+- manual and balanced random team assignment;
+- human/Pan Presja configuration with four persona choices;
+- public lobby state synchronized through Supabase Realtime;
+- private player state protected by role-based RLS;
+- a TV-only Studio membership that can read public room data but not private roles or prompts;
+- a generic scoreboard with reasoned, event-backed score corrections and reversals.
+
+The application has not yet been connected to a live Supabase project. Applying the migrations and adding the project URL/publishable key are required before the online flow can be used by a real group.
+
+The scoreboard is deliberately generic. No game-specific scoring rule, phase, turn order or timer has been implemented. Those require verified competition definitions.
 
 ## Competition research status
 
