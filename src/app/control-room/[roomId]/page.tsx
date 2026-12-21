@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { competitionCatalog, canLaunchCompetition } from "@/lib/content/competition-catalog";
 import { QRCodeSVG } from "qrcode.react";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { HostMode, HostPersona, Team } from "@/lib/domain/lobby";
@@ -9,6 +10,7 @@ import {
   adjustTeamScore,
   assignPlayerTeam,
   autoAssignRoomPlayers,
+  getActiveCompetitionRun,
   getRecentRoomEvents,
   getRecentScoreEvents,
   getRoomPublicState,
@@ -18,6 +20,7 @@ import {
   setRoomStatus,
   subscribeToRoom,
   updateRoomConfiguration,
+  type PersistedCompetitionRun,
   type RoomEvent,
   type ScoreEvent,
   type TeamScore
@@ -49,6 +52,7 @@ export default function ControlRoomPage() {
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
+  const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
   const [roomEvents, setRoomEvents] = useState<RoomEvent[]>([]);
   const [scoreEvents, setScoreEvents] = useState<ScoreEvent[]>([]);
   const [scoreReason, setScoreReason] = useState("Korekta prowadzącego");
@@ -59,12 +63,13 @@ export default function ControlRoomPage() {
   const [notice, setNotice] = useState("Łączenie z pokojem...");
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
       getRecentScoreEvents(roomId),
-      getRecentRoomEvents(roomId)
+      getRecentRoomEvents(roomId),
+      getActiveCompetitionRun(roomId)
     ]);
     setRoom(nextRoom);
     setPlayers(roster.players);
@@ -72,6 +77,7 @@ export default function ControlRoomPage() {
     setScores(nextScores);
     setScoreEvents(nextScoreEvents);
     setRoomEvents(nextRoomEvents);
+    setActiveRun(nextRun);
   }, [roomId]);
 
   useEffect(() => {
@@ -518,6 +524,57 @@ export default function ControlRoomPage() {
                 })
               )}
             </div>
+          </div>
+
+          <div className="panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">GAME ENGINE / STAN GRY</p>
+                <h2>Aktywna konkurencja</h2>
+              </div>
+              <span className="panel-counter">
+                {canLaunchCompetition ? "READY" : "RESEARCH"}
+              </span>
+            </div>
+            {activeRun ? (
+              <>
+                <div className="engine-run-heading">
+                  <strong>{activeRun.phase_label}</strong>
+                  <span>{activeRun.status.toUpperCase()}</span>
+                </div>
+                <div className="room-setting"><span>Wersja zasad</span><strong>{activeRun.rules_version}</strong></div>
+                <div className="room-setting"><span>Runda</span><strong>{activeRun.round_number}</strong></div>
+                <div className="room-setting"><span>Faza</span><strong>{activeRun.phase_key}</strong></div>
+                <div className="room-setting"><span>Rewizja stanu</span><strong>{activeRun.revision}</strong></div>
+                {activeRun.active_turn_index !== null && (
+                  <div className="room-setting">
+                    <span>Aktualna kolej</span>
+                    <strong>
+                      {players.find((player) => player.id === activeRun.turn_order[activeRun.active_turn_index!])?.nickname ?? "Uczestnik"}
+                    </strong>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="room-hint">
+                  Nie ma aktywnej konkurencji. Silnik nie uruchamia gier, dopóki zasady i implementacja nie zostaną zatwierdzone.
+                </p>
+                <div className="engine-research-summary">
+                  <strong>{competitionCatalog.filter(canLaunchCompetition).length} / {competitionCatalog.length}</strong>
+                  <span>konkurencji dopuszczonych do gry</span>
+                </div>
+                <div className="engine-locked-games">
+                  {competitionCatalog.slice(0, 5).map((item) => (
+                    <div className="engine-locked-game" key={item.key}>
+                      <span>{item.title}</span>
+                      <small>{item.researchStatus === "partially-understood" ? "CZĘŚCIOWO ROZPOZNANA" : "DO ZBADANIA"}</small>
+                    </div>
+                  ))}
+                  <p>Pełny katalog i pytania badawcze znajdują się w kodzie projektu.</p>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="panel">
