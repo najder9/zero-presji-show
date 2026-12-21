@@ -21,6 +21,7 @@ export default function PlayerRoomPage() {
   const [room, setRoom] = useState<RoomPublicState | null>(null);
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [scores, setScores] = useState<TeamScore[]>([]);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [playerName, setPlayerName] = useState("");
   const [privateState, setPrivateState] = useState<PrivatePlayerState | null>(null);
@@ -28,15 +29,17 @@ export default function PlayerRoomPage() {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async (currentPlayerId: string) => {
-    const [nextRoom, roster, nextPrivateState] = await Promise.all([
+    const [nextRoom, roster, nextPrivateState, nextScores] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
-      getPrivatePlayerState(currentPlayerId)
+      getPrivatePlayerState(currentPlayerId),
+      getRoomScores(roomId)
     ]);
     setRoom(nextRoom);
     setPlayers(roster.players);
     setTeams(roster.teams);
     setPrivateState(nextPrivateState);
+    setScores(nextScores);
   }, [roomId]);
 
   useEffect(() => {
@@ -129,6 +132,19 @@ export default function PlayerRoomPage() {
               <strong>{currentTeam?.name ?? "Jeszcze nieprzypisana"}</strong>
               <span>{room.status === "lobby" ? "Czekaj na rozpoczęcie show." : room.status === "paused" ? "Prowadzący wstrzymał grę." : room.status === "finished" ? "Dzięki za udział!" : "Show trwa. Patrz na ekran TV."}</span>
             </div>
+
+            <section className="player-scoreboard-card">
+              <p className="eyebrow">WYNIK WIECZORU</p>
+              <div className="player-score-list">
+                {teams.map((team, index) => (
+                  <div className="player-score-line" key={team.id}>
+                    <span className={`team-dot team-dot-${index + 1}`} />
+                    <strong>{team.name}</strong>
+                    <output>{scores.find((score) => score.team_id === team.id)?.score ?? 0}</output>
+                  </div>
+                ))}
+              </div>
+            </section>
 
             <section className="player-private-card">
               <p className="eyebrow">TYLKO DLA CIEBIE</p>
