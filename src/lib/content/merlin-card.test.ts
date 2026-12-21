@@ -26,7 +26,7 @@ describe("Merlin AI card validation", () => {
       category: "fictional_character",
       aliases: [],
       forbidden_words: ["jeden", "dwa"]
-    })).toThrow("INVALID_MERLIN_CARD_ARRAY");
+    })).toThrow("MERLIN_REQUIRES_THREE_FORBIDDEN_WORDS");
   });
 
   it("rejects duplicate taboo words after normalization", () => {
