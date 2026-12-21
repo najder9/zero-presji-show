@@ -11,7 +11,7 @@
 |---|---|---|
 | **Szpieg** | S5E8, S5E14; S4/S3 transcripts | Partially understood — [research note](COMPETITION_RESEARCH_SZPIEG.md) |
 | **Gra na P** | S4E12, S4E14, S5E14 | Do rozpracowania |
-| **Bomba / Tykająca Bomba** | S4E12, S4E14, S5E8; S5E6 | Do rozpracowania |
+| **Bomba / Tykająca Bomba** | S4E12, S4E14, S5E8; S5E6; S3E3; S5E13 | Partially understood — [research note](COMPETITION_RESEARCH_BOMBA.md) |
 | **9,5 sekundy** | S5E8, S5E6 | Do rozpracowania |
 | **Rewolwer** | S5E14; S4E12 jako „Rewolwer” | Do rozpracowania |
 | **Cicho tam! / Quiet there!** | S5E14 (nazwa w rozdziałach: „Quiet there!”) | Potwierdzić polską nazwę i zasady |
