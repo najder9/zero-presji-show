@@ -533,7 +533,7 @@ export default function ControlRoomPage() {
                 <h2>Aktywna konkurencja</h2>
               </div>
               <span className="panel-counter">
-                {canLaunchCompetition ? "READY" : "RESEARCH"}
+                {competitionCatalog.some(canLaunchCompetition) ? "READY" : "RESEARCH"}
               </span>
             </div>
             {activeRun ? (
