@@ -25,7 +25,7 @@ insert into public.merlin_card_bank (card_key, character_name, category, forbidd
 values
   ('albert-einstein', 'Albert Einstein', 'real_person', array['fizyk', 'względność', 'E=mc²']),
   ('maria-sklodowska-curie', 'Maria Skłodowska-Curie', 'real_person', array['Nobel', 'rad', 'Warszawa']),
-  ('mik o laj-kopernik', 'Mikołaj Kopernik', 'real_person', array['astronom', 'heliocentryzm', 'Toruń']),
+  ('mikolaj-kopernik', 'Mikołaj Kopernik', 'real_person', array['astronom', 'heliocentryzm', 'Toruń']),
   ('freddie-mercury', 'Freddie Mercury', 'real_person', array['Queen', 'wokalista', 'Bohemian Rhapsody']),
   ('michael-jackson', 'Michael Jackson', 'real_person', array['moonwalk', 'Thriller', 'Jackson 5']),
   ('pablo-picasso', 'Pablo Picasso', 'real_person', array['malarz', 'kubizm', 'Guernica']),
