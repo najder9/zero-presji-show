@@ -1,10 +1,12 @@
 # Zero Presji Show
 
-Cyfrowa wersja domówkowego show, w której telewizor jest ekranem programu, telefony uczestników są kontrolerami, a prowadzącym może być człowiek albo autorska postać Pan Presja.
+Cyfrowa wersja domówkowego show: telewizor jest ekranem programu, telefony uczestników są kontrolerami, a prowadzącym może być człowiek albo autorska postać Pan Presja.
 
-## Status
+## Status projektu
 
-Projekt startuje od fundamentu technicznego i prototypu lobby. Obecny ekran lobby działa lokalnie w przeglądarce — **nie tworzy jeszcze prawdziwego pokoju, kodu QR ani synchronizacji między urządzeniami**.
+**Fundament lobby online jest zaimplementowany w repozytorium i przechodzi testy CI.** Aplikacja zawiera konfigurację pokoju, PIN/QR, ekran prowadzącego, Studio TV, ekran gracza, synchronizację publicznego rosteru przez Supabase Realtime oraz odseparowany prywatny stan graczy.
+
+Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować migrację opisaną w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Zasady konkurencji muszą zostać odtworzone z materiałów źródłowych przed ich implementacją. Nie wolno wyprowadzać reguł z samych nazw gier.
 
@@ -13,47 +15,84 @@ Zasady konkurencji muszą zostać odtworzone z materiałów źródłowych przed 
 - Next.js 16 (App Router)
 - React 19
 - TypeScript
-- CSS bez dodatkowego frameworka na etapie pierwszego prototypu
-- Supabase (planowane: baza sesji, prywatne dane graczy i realtime)
+- Supabase Auth (anonymous sign-in), Postgres, RLS i Realtime
+- `@supabase/ssr` do obsługi sesji przeglądarki
+- `qrcode.react` do kodów QR
 
-## Uruchomienie
+## Uruchomienie lokalne
 
 Wymagany Node.js: 20.9 lub nowszy.
 
 ```bash
 npm install
+cp .env.example .env.local
+# Uzupełnij URL projektu i publishable key Supabase
 npm run dev
 ```
 
 Otwórz http://localhost:3000.
 
+Bez konfiguracji Supabase strona główna działa w trybie lokalnego podglądu. Po skonfigurowaniu Supabase można utworzyć rzeczywisty pokój.
+
+## Pierwszy przepływ online
+
+1. Strona `/` tworzy pokój i przekierowuje prowadzącego do `/control-room/[roomId]`.
+2. Control Room pokazuje PIN, QR i link do dołączenia.
+3. Uczestnicy skanują QR lub wchodzą na `/join`, wpisują pseudonim i dołączają z telefonu.
+4. Prowadzący ręcznie przydziela graczy do drużyn albo losuje zrównoważone składy.
+5. Studio TV otwierane jest osobnym linkiem dostępowym; ma dostęp do publicznego stanu, ale nie do prywatnych haseł i ról.
+6. Gracz trafia na `/player/[roomId]` i widzi wyłącznie swój prywatny stan.
+
+Szczegóły konfiguracji i ograniczenia są opisane w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
+
 ## Struktura
 
 ```text
 src/
-  app/                 # Studio / aplikacja webowa
+  app/
+    control-room/[roomId]/  # Panel prowadzącego
+    join/                   # Dołączanie przez PIN
+    player/[roomId]/        # Prywatny ekran gracza
+    studio/[roomId]/        # Ekran TV
   lib/
-    domain/            # Niezależna od UI logika domenowa
+    domain/                 # Modele domenowe lobby i pokoju
+    supabase/               # Klient, auth, RPC i realtime
+supabase/
+  migrations/               # Schemat, RLS i RPC
+  tests/                    # Testy migracji i izolacji danych
 docs/
-  PRODUCT_SPEC.md      # Założenia produktu i reguły bezpieczeństwa
+  PRODUCT_SPEC.md
+  SUPABASE_SETUP.md
 ```
 
 ## Zasady architektoniczne
 
-1. Liczba graczy jest konfigurowalna. Preset 8 osób nie jest limitem.
+1. Liczba graczy jest konfigurowalna (2–32); preset 8 osób nie jest limitem.
 2. Widoki Studio, Player i Control Room mają różne uprawnienia i zakres widocznych danych.
 3. Prywatne role i hasła nie mogą być publikowane w stanie widocznym dla wszystkich.
 4. Reguły konkurencji, kolejność i punktacja należą do silnika gry, a nie do Pana Presji.
 5. Zmiany stanu powinny być zapisywane jako zdarzenia i umożliwiać korektę przez prowadzącego.
 6. Utrata połączenia jednego telefonu nie może przerywać całej sesji.
+7. Każda konkurencja musi mieć zweryfikowaną definicję zasad i jawnie oznaczone cyfrowe uproszczenia.
 
-## Kolejne kroki
+## CI / jakość
 
-- [ ] Dokończyć lokalne lobby i sprawdzić je na Macu.
-- [ ] Dodać backend sesji, autoryzację ról i realtime.
-- [ ] Zbudować osobne widoki Studio, Player i Control Room.
-- [ ] Dodać silnik konkurencji z walidacją i historią zdarzeń.
-- [ ] Implementować wyłącznie konkurencje z potwierdzonymi zasadami.
-- [ ] Dodać Pana Presję: teksty, osobowości i później TTS.
+GitHub Actions sprawdza:
+- kontrolę TypeScript;
+- build produkcyjny Next.js;
+- zastosowanie migracji do czystego PostgreSQL 17;
+- tworzenie pokoju, dołączanie uczestników, przydziały drużyn i zmianę konfiguracji;
+- możliwość ponownego połączenia gracza;
+- separację danych prywatnych gracza od publicznego ekranu TV.
 
-Nie commitujemy sekretów, kluczy API ani pliku `.env`.
+[Historia testów CI](https://github.com/najder9/zero-presji-show/actions).
+
+## Ważne ograniczenia bieżącego etapu
+
+- Nie ma jeszcze produkcyjnego projektu Supabase ani wdrożenia aplikacji.
+- Do startu online wymagane jest ręczne skonfigurowanie Supabase i zastosowanie migracji.
+- Brakuje pełnego odzyskiwania sesji po wyczyszczeniu danych przeglądarki oraz limitowania prób PIN po IP.
+- Nie ma jeszcze silnika konkretnych konkurencji, zegarów rund, autorytatywnej punktacji ani interfejsu cofania zdarzeń.
+- Pan Presja nie ma jeszcze TTS ani komentarzy kontekstowych.
+
+Nie commitujemy sekretów, service-role key ani pliku `.env.local`.
