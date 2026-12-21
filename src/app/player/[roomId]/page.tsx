@@ -8,9 +8,11 @@ import {
   getPrivatePlayerState,
   getRoomPublicState,
   getRoomRoster,
+  getRoomScores,
   subscribeToPrivatePlayerState,
   subscribeToRoom,
-  type PrivatePlayerState
+  type PrivatePlayerState,
+  type TeamScore
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 
