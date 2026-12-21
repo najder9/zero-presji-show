@@ -117,6 +117,8 @@ do $hostgate$
 declare
   host_gate_worked boolean := false;
   merlin_gate_worked boolean := false;
+  merlin_ai_context_gate_worked boolean := false;
+  merlin_ai_save_gate_worked boolean := false;
 begin
   begin
     perform 1
@@ -137,6 +139,26 @@ begin
   end if;
   if not merlin_gate_worked then
     raise exception 'FAIL: non-host was not rejected by Merlin card dealing';
+  end if;
+  begin
+    perform public.begin_merlin_ai_generation(current_setting('test.room_id')::uuid);
+  exception when others then
+    merlin_ai_context_gate_worked := sqlerrm = 'HOST_ONLY';
+  end;
+  begin
+    perform public.save_merlin_ai_generated_card(
+      current_setting('test.room_id')::uuid,
+      current_setting('test.player_id')::uuid,
+      'Nieautoryzowana postać',
+      'fictional_character',
+      array[]::text[],
+      array['tabu alpha', 'tabu beta', 'tabu gamma']
+    );
+  exception when others then
+    merlin_ai_save_gate_worked := sqlerrm = 'HOST_ONLY';
+  end;
+  if not merlin_ai_context_gate_worked or not merlin_ai_save_gate_worked then
+    raise exception 'FAIL: a non-host could begin or save AI-generated cards';
   end if;
 end;
 $hostgate$;
