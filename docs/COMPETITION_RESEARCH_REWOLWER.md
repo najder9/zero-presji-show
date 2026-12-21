@@ -25,14 +25,15 @@
 - On each return to its turn, a clue-giver provides a new one-word association, rather than repeating the previous clue.
 - The clue-giver's aim is to lead their own teammate to the answer while misleading the opposing team, which hears the clue too.
 - A point goes to the team that guesses the word.
-- After a round, clue-givers change for the next round.
+- After a round, a new secret word is drawn and new clue-givers are selected for the next round.
 
-The transcript confirms the shared word, one-word clues, alternating guesses and point awarded to the team that solves it. The user confirms that each team fields one clue-giver per round, the clue-giver changes for the next round, both teams receive the same word, and the rest of the clue-giver's team guess together.
+The transcript confirms the shared word, one-word clues, alternating guesses and point awarded to the team that solves it. The user confirms that each team fields one clue-giver per round, new clue-givers and a new secret word are drawn for each round, both teams receive the same word, and the rest of the clue-giver's team guess together.
 
 ## User-confirmed rules
 
 - Each team has one clue-giver in a round; the rest of that team guess together.
-- The clue-giver changes in the following round.
+- New clue-givers are randomly selected for each new round (the previous clue-giver is not automatically retained).
+- A new secret word is drawn after the previous word is guessed, and the next round begins with the newly selected clue-givers.
 - Both teams have the same secret word in that round.
 - Each time their team gets another attempt, the clue-giver gives a new one-word association, trying to guide their teammate to the answer while misleading the opposing team.
 - The clue-giver must not say the secret answer itself.
@@ -47,7 +48,7 @@ The transcript confirms the shared word, one-word clues, alternating guesses and
 2. Are clues limited to exactly one word on every turn, and what happens if a clue is invalid?
 3. What happens if a team gives an invalid/multiple-word clue or guesses incorrectly?
 4. Does the first team to guess score exactly one point, and how many rounds are played?
-5. Does every player need to be clue-giver before anyone repeats, or is the next clue-giver selected freely?
+5. Are clue-givers selected randomly from the full team roster, with repeats allowed, or must everyone take a turn before someone repeats?
 6. Is there a rule for how many rounds are played, or does the competition continue for a fixed number of secret words?
 
 ## Digital adaptation considerations (not official rules)
@@ -58,4 +59,4 @@ The transcript confirms the shared word, one-word clues, alternating guesses and
 
 ## Implementation gate
 
-Do not mark this competition verified yet. The basic mechanic and no-time-limit round flow are clear. Invalid clues, exact scoring totals/round count and finer turn details still need confirmation.
+Do not mark this competition verified yet. The basic mechanic, no-time-limit round flow, and new word/new clue-giver selection per round are confirmed. Invalid clues, exact scoring totals/round count and finer turn details still need confirmation.
