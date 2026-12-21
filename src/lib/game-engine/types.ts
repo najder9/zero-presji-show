@@ -70,6 +70,19 @@ export type CompetitionEngineEvent =
       roundNumber: number;
     };
 
+export type CompetitionEngineEventDraft =
+  | { type: "run_started"; timerDurationMs: number | null }
+  | { type: "run_paused"; timerRemainingMs: number | null }
+  | { type: "run_resumed"; timerRemainingMs: number | null }
+  | { type: "run_completed"; timerRemainingMs: number | null }
+  | { type: "run_aborted"; reason: string }
+  | {
+      type: "turn_advanced";
+      fromPlayerId: string;
+      toPlayerId: string;
+      roundNumber: number;
+    };
+
 export type EngineTransition = {
   run: CompetitionRun;
   event: CompetitionEngineEvent;
