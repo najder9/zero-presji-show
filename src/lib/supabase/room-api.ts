@@ -213,6 +213,23 @@ export async function recordPublicEvent(
   return data as number;
 }
 
+export async function getServerClockOffsetMs(): Promise<number> {
+  const requestStartedAt = Date.now();
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_server_time");
+  const responseReceivedAt = Date.now();
+
+  if (error) throw error;
+
+  const serverTimeMs = Date.parse(String(data));
+  if (!Number.isFinite(serverTimeMs)) {
+    throw new Error("INVALID_SERVER_TIME");
+  }
+
+  const clientMidpoint = (requestStartedAt + responseReceivedAt) / 2;
+  return serverTimeMs - clientMidpoint;
+}
+
 export type PersistedCompetitionRun = {
   id: string;
   room_id: string;
