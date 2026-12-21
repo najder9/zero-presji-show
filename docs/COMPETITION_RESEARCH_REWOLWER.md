@@ -37,6 +37,7 @@ The transcript confirms the shared word, one-word clues, alternating guesses and
 - Each time their team gets another attempt, the clue-giver gives a new one-word association, trying to guide their teammate to the answer while misleading the opposing team.
 - The clue-giver must not say the secret answer itself.
 - The secret answer is always a single word.
+- There is no time limit; the round continues with teams alternating attempts until one team guesses the secret word.
 - The clue-giver must not say the secret answer itself or a derivative/inflected form of that word (e.g. with the answer „piasek”, „piaskowy” is forbidden).
 - Unrelated words that merely share a sequence of letters are allowed (e.g. with „kotlet”, „kot” is not forbidden solely because those letters appear at the start).
 
@@ -47,7 +48,7 @@ The transcript confirms the shared word, one-word clues, alternating guesses and
 3. What happens if a team gives an invalid/multiple-word clue or guesses incorrectly?
 4. Does the first team to guess score exactly one point, and how many rounds are played?
 5. Does every player need to be clue-giver before anyone repeats, or is the next clue-giver selected freely?
-6. Are there time limits for the whole game or each guess?
+6. Is there a rule for how many rounds are played, or does the competition continue for a fixed number of secret words?
 
 ## Digital adaptation considerations (not official rules)
 
@@ -57,4 +58,4 @@ The transcript confirms the shared word, one-word clues, alternating guesses and
 
 ## Implementation gate
 
-Do not mark this competition verified yet. The basic mechanic is clear, but invalid clues, scoring details, role rotation order and timing still need confirmation.
+Do not mark this competition verified yet. The basic mechanic and no-time-limit round flow are clear. Invalid clues, exact scoring totals/round count and finer turn details still need confirmation.
