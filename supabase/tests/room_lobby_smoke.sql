@@ -629,13 +629,7 @@ end;
 $merlingate$;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 
-select public.transition_merlin_turn(:'merlin_turn_id'::uuid, 'start', 0) as merlin_started \gset
-select (:'merlin_started'::jsonb ->> 'revision')::integer as merlin_revision \gset
-select public.transition_merlin_turn(:'merlin_turn_id'::uuid, 'pause', :merlin_revision) as merlin_paused \gset
-select (:'merlin_paused'::jsonb ->> 'revision')::integer as merlin_revision \gset
-select public.transition_merlin_turn(:'merlin_turn_id'::uuid, 'resume', :merlin_revision) as merlin_resumed \gset
-select (:'merlin_resumed'::jsonb ->> 'revision')::integer as merlin_revision \gset
-
+-- Generate and deliver the first card before the timer starts.
 select public.begin_merlin_ai_turn_generation(
   :'room_id'::uuid, :'merlin_turn_id'::uuid, :'player_one_id'::uuid
 ) as turn_generation_context_1;
@@ -650,6 +644,19 @@ select public.save_merlin_ai_turn_card(
   array['zakaz poprawna 1', 'zakaz poprawna 2', 'zakaz poprawna 3']
 ) as merlin_turn_card_1 \gset
 select (:'merlin_turn_card_1'::jsonb ->> 'turn_revision')::integer as merlin_revision \gset
+
+select public.transition_merlin_turn(
+  :'merlin_turn_id'::uuid, 'start', :merlin_revision
+) as merlin_started \gset
+select (:'merlin_started'::jsonb ->> 'revision')::integer as merlin_revision \gset
+select public.transition_merlin_turn(
+  :'merlin_turn_id'::uuid, 'pause', :merlin_revision
+) as merlin_paused \gset
+select (:'merlin_paused'::jsonb ->> 'revision')::integer as merlin_revision \gset
+select public.transition_merlin_turn(
+  :'merlin_turn_id'::uuid, 'resume', :merlin_revision
+) as merlin_resumed \gset
+select (:'merlin_resumed'::jsonb ->> 'revision')::integer as merlin_revision \gset
 
 select public.resolve_merlin_current_card(
   :'merlin_turn_id'::uuid, :merlin_revision, 'correct'
