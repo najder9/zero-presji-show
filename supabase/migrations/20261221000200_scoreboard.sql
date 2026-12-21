@@ -28,6 +28,28 @@ create policy "Room members can read scoreboard"
   to authenticated
   using (public.is_room_member(room_id));
 
+create or replace function public.ensure_team_score_row()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $
+begin
+  insert into public.game_scores (room_id, team_id, score)
+  values (new.room_id, new.id, 0)
+  on conflict (room_id, team_id) do nothing;
+  return new;
+end;
+$;
+
+revoke all on function public.ensure_team_score_row() from public, anon, authenticated;
+
+create trigger teams_create_score_row
+  after insert on public.teams
+  for each row
+  execute function public.ensure_team_score_row();
+
 revoke all on public.game_scores from anon, authenticated;
 grant select on public.game_scores to authenticated;
 
