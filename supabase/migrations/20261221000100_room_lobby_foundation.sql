@@ -843,7 +843,7 @@ alter table public.room_players replica identity full;
 alter table public.game_events replica identity full;
 alter table public.private_player_state replica identity full;
 
-do $
+do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
     begin
