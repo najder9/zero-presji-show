@@ -1,7 +1,7 @@
 # Research note: Cicho tam!
 
 **Research date:** 21 December 2026  
-**Status:** researching — basic format identified, exact clue-giving restriction needs confirmation  
+**Status:** partially understood — silent clue-giver confirmed; clue methods and scoring remain open  
 **Catalog key:** `cicho-tam`
 
 ## Sources examined
@@ -20,12 +20,13 @@
 
 - The competition is presented as a variant of ordinary charades.
 - The active team tries to guess a phrase/answer from clues given by a teammate.
+- The clue-giver does not speak (user-confirmed).
 - At least one observed round uses drawing as a clue method.
 - A one-minute limit is mentioned in the #16 transcript.
 
 ## Unresolved rules — confirm before implementation
 
-1. What exactly does “Cicho tam” prohibit: speaking by the clue-giver, speaking by the guessing team, or something else?
+1. Confirmed by the user: the clue-giver must remain silent. The exact scope of the silence rule (e.g. whether any vocal sounds are also forbidden) is not yet confirmed.
 2. Is drawing always allowed, or are clues normally acted out?
 3. Does the clue-giver change after each word/card or only between rounds?
 4. Is the target always a multiword saying/phrase, or can it be a single word?
@@ -34,7 +35,7 @@
 
 ## Digital adaptation considerations (not official rules)
 
-- Do not implement until the silent/clue restriction is confirmed.
+- Do not implement until clue methods, scoring, and turn structure are confirmed.
 - If drawing is part of the actual rules, provide a private drawing canvas for the clue-giver and expose it only to the guessing team; otherwise a public canvas may reveal information to the other team.
 
 ## Implementation gate
