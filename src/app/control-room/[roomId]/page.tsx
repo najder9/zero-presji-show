@@ -9,6 +9,7 @@ import {
   adjustTeamScore,
   assignPlayerTeam,
   autoAssignRoomPlayers,
+  getRecentRoomEvents,
   getRecentScoreEvents,
   getRoomPublicState,
   getRoomRoster,
@@ -17,10 +18,21 @@ import {
   setRoomStatus,
   subscribeToRoom,
   updateRoomConfiguration,
+  type RoomEvent,
   type ScoreEvent,
   type TeamScore
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
+
+const EVENT_LABELS: Record<string, string> = {
+  player_joined: "Gracz dołączył",
+  player_removed: "Gracz usunięty",
+  player_left: "Gracz opuścił pokój",
+  player_team_changed: "Zmiana drużyny",
+  room_status_changed: "Zmiana statusu",
+  room_configuration_changed: "Zmiana konfiguracji",
+  score_adjusted: "Korekta wyniku"
+};
 
 const STATUS_LABELS: Record<RoomPublicState["status"], string> = {
   lobby: "Lobby",
@@ -37,6 +49,7 @@ export default function ControlRoomPage() {
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
+  const [roomEvents, setRoomEvents] = useState<RoomEvent[]>([]);
   const [scoreEvents, setScoreEvents] = useState<ScoreEvent[]>([]);
   const [scoreReason, setScoreReason] = useState("Korekta prowadzącego");
   const [pin, setPin] = useState<string | null>(null);
@@ -46,17 +59,19 @@ export default function ControlRoomPage() {
   const [notice, setNotice] = useState("Łączenie z pokojem...");
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
-      getRecentScoreEvents(roomId)
+      getRecentScoreEvents(roomId),
+      getRecentRoomEvents(roomId)
     ]);
     setRoom(nextRoom);
     setPlayers(roster.players);
     setTeams(roster.teams);
     setScores(nextScores);
     setScoreEvents(nextScoreEvents);
+    setRoomEvents(nextRoomEvents);
   }, [roomId]);
 
   useEffect(() => {
@@ -227,6 +242,30 @@ export default function ControlRoomPage() {
     } finally {
       setPending(false);
     }
+  }
+
+  function describeRoomEvent(event: RoomEvent): string {
+    const payload = event.public_payload;
+    const nickname = typeof payload.nickname === "string" ? payload.nickname : "Uczestnik";
+
+    if (event.event_type === "player_joined") return `${nickname} dołączył do pokoju.`;
+    if (event.event_type === "player_removed") return `${nickname} został usunięty przez prowadzącego.`;
+    if (event.event_type === "player_left") return `${nickname} opuścił pokój.`;
+    if (event.event_type === "player_team_changed") {
+      const team = teams.find((item) => item.id === payload.team_id);
+      return team ? `${nickname} → ${team.name}.` : `${nickname}: zmiana przydziału drużyny.`;
+    }
+    if (event.event_type === "room_status_changed") {
+      const status = typeof payload.status === "string" ? payload.status : "zmieniony";
+      return `Status pokoju: ${STATUS_LABELS[status as keyof typeof STATUS_LABELS] ?? status}.`;
+    }
+    if (event.event_type === "room_configuration_changed") return "Zaktualizowano ustawienia wieczoru.";
+    if (event.event_type === "score_adjusted") {
+      const delta = typeof payload.delta === "number" ? payload.delta : 0;
+      const team = teams.find((item) => item.id === payload.team_id);
+      return `${team?.name ?? "Drużyna"}: ${delta > 0 ? "+" : ""}${delta} pkt.`;
+    }
+    return EVENT_LABELS[event.event_type] ?? "Zdarzenie w pokoju.";
   }
 
   async function copyText(value: string, successMessage: string) {
@@ -479,6 +518,32 @@ export default function ControlRoomPage() {
                 })
               )}
             </div>
+          </div>
+
+          <div className="panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">HISTORIA / OŚ CZASU</p>
+                <h2>Dziennik wieczoru</h2>
+              </div>
+              <span className="panel-counter">OSTATNIE {roomEvents.length}</span>
+            </div>
+            {roomEvents.length === 0 ? (
+              <p className="room-hint">Zdarzenia pojawią się tutaj, gdy gracze zaczną dołączać i zmieniać ustawienia.</p>
+            ) : (
+              <div className="room-event-timeline">
+                {roomEvents.map((event) => (
+                  <div className="room-event-item" key={event.id}>
+                    <span className="room-event-dot" />
+                    <div className="room-event-content">
+                      <strong>{EVENT_LABELS[event.event_type] ?? "Zdarzenie"}</strong>
+                      <p>{describeRoomEvent(event)}</p>
+                      <small>{new Date(event.created_at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</small>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="panel">
