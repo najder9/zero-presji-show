@@ -272,8 +272,10 @@ export type PersistedMerlinTurn = {
   id: string;
   room_id: string;
   team_id: string;
-  describer_player_id: string;
-  guesser_player_id: string;
+  describer_player_id: string | null;
+  describer_nickname: string;
+  guesser_player_id: string | null;
+  guesser_nickname: string;
   status: MerlinTurnStatus;
   timer_duration_ms: number;
   timer_remaining_ms: number;
@@ -291,7 +293,7 @@ export async function getActiveMerlinTurn(roomId: string): Promise<PersistedMerl
   const supabase = createClient();
   const { data, error } = await supabase
     .from("merlin_turns")
-    .select("id,room_id,team_id,describer_player_id,guesser_player_id,status,timer_duration_ms,timer_remaining_ms,timer_started_at,current_card_id,revision,created_at,updated_at")
+    .select("id,room_id,team_id,describer_player_id,describer_nickname,guesser_player_id,guesser_nickname,status,timer_duration_ms,timer_remaining_ms,timer_started_at,current_card_id,revision,created_at,updated_at")
     .eq("room_id", roomId)
     .in("status", ["ready", "running", "paused"])
     .order("created_at", { ascending: false })
