@@ -4,14 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
-import type { Team } from "@/lib/domain/lobby";
+import type { HostMode, HostPersona, Team } from "@/lib/domain/lobby";
 import {
   assignPlayerTeam,
+  autoAssignRoomPlayers,
   getRoomPublicState,
   getRoomRoster,
-  leaveRoom,
   setRoomStatus,
-  subscribeToRoom
+  subscribeToRoom,
+  updateRoomConfiguration
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 
@@ -93,6 +94,52 @@ export default function ControlRoomPage() {
       setNotice("Przydział drużyny zapisany.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Nie udało się zmienić drużyny.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function randomizeTeams() {
+    setPending(true);
+    try {
+      await autoAssignRoomPlayers(roomId);
+      await refresh();
+      setNotice("Drużyny rozlosowane. Skład jest możliwie równy.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się rozlosować drużyn.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function changeConfiguration(
+    patch: Partial<{
+      maxPlayers: number;
+      teamCount: number;
+      hostMode: HostMode;
+      hostPersona: HostPersona;
+    }>
+  ) {
+    if (!room) return;
+
+    const configuration = {
+      maxPlayers: patch.maxPlayers ?? room.max_players,
+      teamCount: patch.teamCount ?? room.team_count,
+      hostMode: patch.hostMode ?? room.host_mode,
+      hostPersona: patch.hostPersona ?? room.host_persona
+    };
+
+    setPending(true);
+    try {
+      await updateRoomConfiguration(roomId, configuration);
+      await refresh();
+      setNotice(
+        patch.teamCount !== undefined && patch.teamCount !== room.team_count
+          ? "Zmieniono liczbę drużyn. Przypisz lub rozlosuj graczy ponownie."
+          : "Ustawienia wieczoru zapisane."
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się zapisać ustawień.");
     } finally {
       setPending(false);
     }
@@ -221,7 +268,15 @@ export default function ControlRoomPage() {
                 <p className="eyebrow">LISTA UCZESTNIKÓW</p>
                 <h2>Gracze i drużyny</h2>
               </div>
-              <span className="panel-counter">{players.length.toString().padStart(2, "0")} / {room?.max_players ?? "—"}</span>
+              <div className="room-roster-actions">
+                <span className="panel-counter">{players.length.toString().padStart(2, "0")} / {room?.max_players ?? "—"}</span>
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  disabled={pending || players.length === 0 || room?.status !== "lobby"}
+                  onClick={() => void randomizeTeams()}
+                >⤨ Losuj drużyny</button>
+              </div>
             </div>
 
             {loading ? (
@@ -324,11 +379,79 @@ export default function ControlRoomPage() {
           <div className="panel">
             <p className="eyebrow">USTAWIENIA WIECZORU</p>
             <h2>Format sesji</h2>
-            <div className="room-setting"><span>Limit graczy</span><strong>{room?.max_players ?? "—"}</strong></div>
-            <div className="room-setting"><span>Liczba drużyn</span><strong>{room?.team_count ?? "—"}</strong></div>
-            <div className="room-setting"><span>Prowadzący</span><strong>{room?.host_mode === "pan-presja" ? "Pan Presja" : "Człowiek"}</strong></div>
-            {room?.host_mode === "pan-presja" && (
-              <div className="room-setting"><span>Osobowość</span><strong>{room.host_persona}</strong></div>
+            {room ? (
+              <>
+                <div className="room-config-row">
+                  <div><strong>Limit uczestników</strong><small>2–32 osoby, nie mniej niż aktualna liczba graczy.</small></div>
+                  <div className="stepper">
+                    <button
+                      type="button"
+                      aria-label="Zmniejsz limit uczestników"
+                      disabled={pending || room.status !== "lobby" || room.max_players <= Math.max(2, players.length)}
+                      onClick={() => void changeConfiguration({ maxPlayers: room.max_players - 1 })}
+                    >−</button>
+                    <output>{room.max_players}</output>
+                    <button
+                      type="button"
+                      aria-label="Zwiększ limit uczestników"
+                      disabled={pending || room.status !== "lobby" || room.max_players >= 32}
+                      onClick={() => void changeConfiguration({ maxPlayers: room.max_players + 1 })}
+                    >+</button>
+                  </div>
+                </div>
+
+                <div className="room-config-row">
+                  <div><strong>Liczba drużyn</strong><small>Zmiana liczby drużyn czyści dotychczasowe przydziały.</small></div>
+                  <div className="stepper">
+                    <button
+                      type="button"
+                      aria-label="Zmniejsz liczbę drużyn"
+                      disabled={pending || room.status !== "lobby" || room.team_count <= 2}
+                      onClick={() => void changeConfiguration({ teamCount: room.team_count - 1 })}
+                    >−</button>
+                    <output>{room.team_count}</output>
+                    <button
+                      type="button"
+                      aria-label="Zwiększ liczbę drużyn"
+                      disabled={pending || room.status !== "lobby" || room.team_count >= 4}
+                      onClick={() => void changeConfiguration({ teamCount: room.team_count + 1 })}
+                    >+</button>
+                  </div>
+                </div>
+
+                <div className="room-config-select">
+                  <label htmlFor="room-host-mode">Prowadzący</label>
+                  <select
+                    id="room-host-mode"
+                    value={room.host_mode}
+                    disabled={pending || room.status !== "lobby"}
+                    onChange={(event) => void changeConfiguration({ hostMode: event.target.value as HostMode })}
+                  >
+                    <option value="human">Człowiek</option>
+                    <option value="pan-presja">Pan Presja</option>
+                  </select>
+                </div>
+
+                {room.host_mode === "pan-presja" && (
+                  <div className="room-config-select">
+                    <label htmlFor="room-host-persona">Osobowość Pana Presji</label>
+                    <select
+                      id="room-host-persona"
+                      value={room.host_persona}
+                      disabled={pending || room.status !== "lobby"}
+                      onChange={(event) => void changeConfiguration({ hostPersona: event.target.value as HostPersona })}
+                    >
+                      <option value="showman">Showman</option>
+                      <option value="sarkasta">Sarkasta</option>
+                      <option value="gentleman">Gentleman</option>
+                      <option value="bez-litosci">Bez litości</option>
+                    </select>
+                  </div>
+                )}
+                {room.status !== "lobby" && <p className="room-hint">Konfiguracja jest zablokowana po rozpoczęciu show.</p>}
+              </>
+            ) : (
+              <p className="room-hint">Ładowanie ustawień...</p>
             )}
           </div>
 
