@@ -95,7 +95,7 @@ select (:'second_join'::jsonb ->> 'player_id') as player_two_id \gset
 
 -- Authenticated players have execute access to the RPC but fail its host-role check.
 select set_config('test.room_id', :'room_id', true);
-do $
+do $hostgate$
 declare
   host_gate_worked boolean := false;
 begin
@@ -109,7 +109,7 @@ begin
     raise exception 'FAIL: non-host was not rejected by competition discovery';
   end if;
 end;
-$;
+$hostgate$;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 
 select count(*) = 2 as player_joins_are_journaled
