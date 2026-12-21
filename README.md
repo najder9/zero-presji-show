@@ -115,6 +115,6 @@ GitHub Actions sprawdza:
 
 ## Research konkurencji
 
-Pierwsza notatka porównawcza: [Merlin, Monro](docs/COMPETITION_RESEARCH.md). Ta konkurencja pozostaje częściowo rozpoznana i zablokowana do czasu sprawdzenia oryginalnych nagrań.
+Wstępny katalog gier: [Katalog konkurencji](docs/COMPETITION_CATALOG.md). Pierwsza notatka badawcza: [Merlin, Monro](docs/COMPETITION_RESEARCH.md). Wszystkie pozostałe gry są na razie kandydatami do researchu — ich zasad nie wolno zgadywać na podstawie nazw.
 
 Nie commitujemy sekretów, service-role key, `OPENAI_API_KEY` ani pliku `.env.local`. Klucz AI musi być ustawiony wyłącznie w środowisku serwera.
