@@ -35,6 +35,8 @@ The transcript confirms the shared word, one-word clues, alternating guesses and
 - The clue-giver changes in the following round.
 - Both teams have the same secret word in that round.
 - Each time their team gets another attempt, the clue-giver gives a new one-word association, trying to guide their teammate to the answer while misleading the opposing team.
+- The clue-giver must not say the secret answer itself.
+- The clue-giver must not say any word that is contained within the secret answer (a component/part of the answer).
 
 ## Unresolved rules — confirm before implementation
 
