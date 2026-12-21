@@ -18,6 +18,7 @@ import {
   type TeamScore
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
+import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
 
 export default function PlayerRoomPage() {
   const params = useParams<{ roomId: string }>();
@@ -29,6 +30,7 @@ export default function PlayerRoomPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [playerName, setPlayerName] = useState("");
   const [privateState, setPrivateState] = useState<PrivatePlayerState | null>(null);
@@ -59,6 +61,11 @@ export default function PlayerRoomPage() {
     setScores(nextScores);
     setActiveRun(nextRun);
   }, [roomId]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setClockNow(Date.now()), 250);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -173,6 +180,10 @@ export default function PlayerRoomPage() {
                 <div className="player-run-meta">
                   <span>RUNDA {activeRun.round_number}</span>
                   <span>STAN: {activeRun.status.toUpperCase()}</span>
+                </div>
+                <div className="player-run-timer">
+                  <small>POZOSTAŁY CZAS</small>
+                  <strong>{formatRemainingTime(getPersistedRemainingMs(activeRun, clockNow))}</strong>
                 </div>
                 {activeRun.active_turn_index !== null && (
                   <strong className="player-turn-callout">
