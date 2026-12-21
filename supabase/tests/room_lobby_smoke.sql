@@ -41,6 +41,14 @@ values (
   false
 );
 
+select count(*) >= 50 as seeded_merlin_bank_has_variety
+from public.merlin_card_bank \gset
+\if :seeded_merlin_bank_has_variety
+\else
+  \echo 'FAIL: production Merlin card bank should include at least 50 original prompts'
+  \quit 1
+\endif
+
 -- Use a tiny synthetic card bank to verify no-repeat draws and automatic deck cycling.
 -- The migration's real curated cards are restored in production; this fixture rolls back with this test.
 delete from public.merlin_card_bank;
@@ -609,6 +617,22 @@ select not has_table_privilege(current_user, 'public.room_players', 'INSERT')
 \if :roster_writes_require_rpc
 \else
   \echo 'FAIL: authenticated role can write directly to the player roster'
+  \quit 1
+\endif
+
+-- Removing the player who received cards must not free those cards for reuse in the same cycle.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select public.remove_room_player(
+  :'room_id'::uuid, :'player_one_id'::uuid, 'Test zachowania historii kart'
+);
+select count(*) = 4
+  and count(*) filter (where recipient_player_id is null) = 4
+  as merlin_history_survives_recipient_departure
+from public.merlin_room_card_draws
+where room_id = :'room_id'::uuid \gset
+\if :merlin_history_survives_recipient_departure
+\else
+  \echo 'FAIL: player departure removed Merlin card no-repeat history'
   \quit 1
 \endif
 
