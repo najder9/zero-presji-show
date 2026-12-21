@@ -1,7 +1,7 @@
 import {
   canLaunchCompetition,
   type CompetitionCatalogItem
-} from "@/lib/content/competition-catalog";
+} from "../content/competition-catalog";
 import type {
   CompetitionEngineEvent,
   CompetitionEngineEventDraft,
