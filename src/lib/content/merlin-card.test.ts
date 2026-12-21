@@ -34,7 +34,7 @@ describe("Merlin AI card validation", () => {
       character_name: "Postać",
       category: "fictional_character",
       aliases: [],
-      forbidden_words: ["Książę", "ksiazek", "Inne"]
+      forbidden_words: ["Książę", "ksiaze", "Inne"]
     })).toThrow("MERLIN_FORBIDDEN_WORDS_MUST_BE_DISTINCT");
   });
 
