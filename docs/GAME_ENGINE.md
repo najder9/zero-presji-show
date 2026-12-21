@@ -62,7 +62,7 @@ The persisted run API is now exposed in the Control Room and reflected on both P
 - the host can start, pause, resume, advance a turn, complete or abort an active run;
 - stale commands are rejected by expected-revision checks and the Control Room refreshes on conflict;
 - TV and Player show the run phase, current player and a countdown derived from the database timer snapshot;
-- the countdown is a display clock; PostgreSQL remains authoritative for accepted transitions;
+- the countdown is a display clock; clients estimate clock offset against an authenticated PostgreSQL timestamp RPC and PostgreSQL remains authoritative for accepted transitions;
 - removing or losing a participant automatically removes that player from active run turn orders, adjusts the active index and increments the run revision without resetting the timer.
 
 Still outstanding:
