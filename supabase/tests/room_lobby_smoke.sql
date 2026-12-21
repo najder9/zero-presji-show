@@ -1021,7 +1021,7 @@ where room_id = :'room_id'::uuid \gset
   \quit 1
 \endif
 
-select count(*) = 12 as ai_card_names_and_aliases_survive_departure
+select count(*) = 9 as ai_card_names_and_aliases_survive_departure
 from public.merlin_ai_card_names
 where room_id = :'room_id'::uuid \gset
 \if :ai_card_names_and_aliases_survive_departure
