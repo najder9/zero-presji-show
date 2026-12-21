@@ -1,0 +1,78 @@
+# Research note: Szpieg
+
+**Research date:** 21 December 2026  
+**Status:** partially understood — do not implement or enable yet  
+**Catalog key:** `szpieg`
+
+## Sources examined
+
+1. **Zero Presji Show #11 — Ruciński, Sikora, Krzan, Szumowski, Termos**  
+   Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-krzan-szumowski-termos/  
+   The rules are explained around 30:22–30:48. Further details around 31:00–31:38, 34:04–36:19 and 44:34–46:30. This transcript contains the clearest explanation of the two opposing objectives and the flow of questions/guesses.
+2. **Zero Presji Show #15 — Ruciński, Sikora, Leja, Chmiel, Termos**  
+   Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-leja-chmiel-termos/  
+   Rules explained around 34:47–35:09; gameplay and scoring around 35:29–39:08.
+3. **Zero Presji Show #9 — Ruciński, Sikora, Krajewski, Wójcik, Termos**  
+   Transcript: https://sozai.app/transcript/zero-presji-show-s4e9-rucinski-sikora-krajewski-wojcik-termos/  
+   Rules introduced around 29:32–29:56; examples of questions around 30:09–31:10; end of the game and score around 43:14.
+4. **Zero Presji Show #7 — Ruciński, Sikora, Piasecka, Domagała, Termos**  
+   Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-piasecka-domagala-termos/  
+   Further gameplay around 57:17–59:13 and later reveal.
+
+All transcripts are automatic speech-to-text and may contain errors. They support a preliminary model, not final verification against the original recordings.
+
+## Mechanics supported by the transcripts
+
+| Element | Preliminary finding | Confidence |
+|---|---|---|
+| Secret information | At the start, every participant draws a card. Most cards show the same location; one card says “Szpieg”. | High |
+| Two objectives | The spy tries to identify the secret location. The players who know the location try to identify the spy. | High |
+| Questioning | The game master asks participants questions about the location. Questions can be general or increasingly specific. | High |
+| Answering | Participants answer in turn. The answers must be plausible for someone who knows the location, without making it too obvious to the spy. | High |
+| Guessing | Participants can call a guess during the questioning, rather than necessarily waiting until all questions have been asked. | High |
+| Spy's guess | The spy may try to name the location. | High |
+| Team scoring | In the examples, a correct guess is worth points; one transcript explicitly says five points for a successful guess. A failed guess by a team also awards five points to the opposing side in one example. | Medium |
+| End of game | The game ends after the relevant guess/reveal and the score is recorded. Some episodes appear to have multiple question/guess opportunities or rounds. | Medium |
+| Question order | At least one episode describes alternating which side is asked first in successive rounds. | Medium |
+
+## Important details visible in the examples
+
+- The hidden location is common to all non-spy players.
+- The spy's card identifies the role, not the location.
+- The host's questions are asked aloud and everyone hears the answers.
+- Questions can concern temperature, how many people are there, materials, sounds, smells, what people do there, or other contextual properties.
+- The location players are allowed to guess who the spy is; the spy can guess the location.
+- A guess can interrupt the normal question sequence.
+- In one episode, the host explains that a guess may be made at any time. In another, a player who guesses incorrectly gives the other side points. The exact timing and consequence of a failed guess may differ between versions.
+- The transcript of episode #11 describes five points for a successful guess. Another episode reports a round score of 6:0, so we should not assume the same number of participants or the same scoring breakdown without reviewing the full round.
+
+## Unresolved rules — ask/verify before implementation
+
+1. How many spies are there for a given player count? Always exactly one, or does it scale?
+2. Are players divided into two teams, or are all location-holders one side against the spy? In the show, the overall competition has two teams, so the spy may belong to either team.
+3. Does the game master choose the location and deal roles, or are both randomized from a deck?
+4. Is there one shared location for all non-spies across both teams?
+5. Does every player answer one question per round? What is the exact rotation order?
+6. Can a player guess the spy at any time? Does a wrong guess immediately end the game, award points to the other side, or merely remove that player's chance?
+7. Can the spy guess the location at any time? Does a wrong location guess end the game?
+8. Can more than one person make a guess in the same round?
+9. What exactly earns points: identifying the spy, identifying the location, surviving/avoiding detection, or some combination?
+10. Is five points the standard reward, or does it vary by episode/round/number of players?
+11. Does each game contain one location only, or multiple independent location rounds?
+12. How are ties and a round with no correct guess resolved?
+13. Are there restrictions on answer length, saying “I don't know”, repeating answers, or asking follow-up questions?
+14. Can the spy lie freely, or should they try to blend in with plausible answers?
+15. How does the optional “Jopek” multiplier interact with this game's score? Treat it as a show-wide meta-rule, not a built-in Szpieg rule, until separately specified.
+
+## Digital adaptation considerations (not official rules)
+
+- Role and location must be delivered privately to each player's phone. The TV and other players must never receive the secret role/location.
+- Host Control Room can show public progress and collect guesses, but should not leak hidden role/location to a human host if the original format expects the host to know it? This needs an explicit product decision.
+- The app needs an explicit “guess now” action with a clear target: spy or location.
+- A wrong guess must not be assigned a penalty until the exact source rule is confirmed.
+- The game master question flow could support a free-form question and answer, but the app should not auto-score answers unless an objective scoring mechanism is confirmed.
+- A party can play this with variable player counts only after confirming the minimum number of players and how the role/teams scale.
+
+## Implementation gate
+
+**Do not implement or enable this competition yet.** The rules are partially understood, but role count, scoring, failed guesses, team assignment and the exact round structure remain unresolved. Review the original videos and confirm these points before writing a deterministic game definition and tests.
