@@ -230,6 +230,27 @@ export async function getServerClockOffsetMs(): Promise<number> {
   return serverTimeMs - clientMidpoint;
 }
 
+export type LaunchableCompetitionDefinition = {
+  key: string;
+  title: string;
+  rules_version: string;
+  implementation_key: string;
+  verification_reference: string;
+  verified_at: string;
+};
+
+export async function getLaunchableCompetitions(
+  roomId: string
+): Promise<LaunchableCompetitionDefinition[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("list_launchable_competitions", {
+    p_room_id: roomId
+  });
+
+  if (error) throw error;
+  return (data ?? []) as LaunchableCompetitionDefinition[];
+}
+
 export type PersistedCompetitionRun = {
   id: string;
   room_id: string;
