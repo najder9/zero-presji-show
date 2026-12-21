@@ -334,7 +334,9 @@ begin
   where id = p_turn_id and room_id = p_room_id
   for update;
   if not found then raise exception 'MERLIN_TURN_NOT_FOUND'; end if;
-  if v_turn.status <> 'running' then raise exception 'MERLIN_TURN_NOT_RUNNING'; end if;
+  if v_turn.status not in ('ready', 'running') then
+    raise exception 'MERLIN_TURN_NOT_ACTIVE';
+  end if;
   if v_turn.describer_player_id <> p_player_id then
     raise exception 'MERLIN_PLAYER_IS_NOT_DESCRIBER';
   end if;
@@ -343,7 +345,7 @@ begin
   end if;
 
   v_now := clock_timestamp();
-  if greatest(
+  if v_turn.status = 'running' and greatest(
     0,
     v_turn.timer_remaining_ms
       - floor(extract(epoch from (v_now - v_turn.timer_started_at)) * 1000)::integer
@@ -386,7 +388,9 @@ begin
   where id = p_turn_id and room_id = p_room_id
   for update;
   if not found then raise exception 'MERLIN_TURN_NOT_FOUND'; end if;
-  if v_turn.status <> 'running' then raise exception 'MERLIN_TURN_NOT_RUNNING'; end if;
+  if v_turn.status not in ('ready', 'running') then
+    raise exception 'MERLIN_TURN_NOT_ACTIVE';
+  end if;
   if v_turn.describer_player_id <> p_player_id then
     raise exception 'MERLIN_PLAYER_IS_NOT_DESCRIBER';
   end if;
@@ -395,7 +399,7 @@ begin
   end if;
 
   v_now := clock_timestamp();
-  if greatest(
+  if v_turn.status = 'running' and greatest(
     0,
     v_turn.timer_remaining_ms
       - floor(extract(epoch from (v_now - v_turn.timer_started_at)) * 1000)::integer
