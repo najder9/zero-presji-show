@@ -64,6 +64,19 @@ These are product decisions, not established show rules. Do not silently turn th
 - Every card needs a server-side status (unseen, active, guessed, skipped/fouled) and event history, with reuse only if the original format permits it.
 - A digital warning sound can notify of a host-confirmed foul, but the app must not infer a foul solely from the transcript or voice recognition in the MVP.
 
+## Digital card-deck prototype — 21 December 2026
+
+A first technical slice is now implemented without changing the research gate above:
+
+- A curated prototype bank contains real and fictional characters, each with three original taboo prompts selected for this adaptation. It is not a copy of the show's physical card pack.
+- The host selects the describer in Control Room and deals a random card to that player's private screen.
+- The answer and forbidden words are stored in the existing private player-state table. The other participants and Studio TV do not receive the card in their public data.
+- The database records each card drawn per room and cycle. It serializes concurrent draws by locking the room row, so simultaneous host clicks cannot issue the same card twice.
+- A card cannot repeat in the same room until every enabled card has been drawn. Only the next draw after exhaustion opens a new cycle. Draw history remains even if the player who received a card leaves the room.
+- Public event history records the recipient and remaining deck count, but never stores the character or forbidden words.
+
+This is a card-delivery prototype, **not a verified or complete implementation of Merlin, Monro**. The game remains blocked in the competition catalogue. The round timer, exact correct-answer score, foul adjudication, skip handling, role rotation and end-of-round logic still need final approval from the original recordings. The timer and score must not be inferred solely from the current AI transcripts.
+
 ## Implementation gate
 
 **Do not implement or enable this competition yet.**
