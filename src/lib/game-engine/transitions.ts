@@ -4,6 +4,7 @@ import {
 } from "@/lib/content/competition-catalog";
 import type {
   CompetitionEngineEvent,
+  CompetitionEngineEventDraft,
   CompetitionRun,
   CreateCompetitionRunInput,
   EngineTransition
@@ -38,7 +39,7 @@ function transition(
   run: CompetitionRun,
   timestamp: number,
   patch: Partial<CompetitionRun>,
-  event: Omit<CompetitionEngineEvent, "runId" | "at" | "revision">
+  event: CompetitionEngineEventDraft
 ): EngineTransition {
   const nextRun = createNextRun(run, timestamp, patch);
   return {
