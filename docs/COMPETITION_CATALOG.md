@@ -16,7 +16,7 @@
 | **Rewolwer** | S5E14; S4E12; S5E7, S5E11, S5E13 | Researching — [research note](COMPETITION_RESEARCH_REWOLWER.md) |
 | **Cicho tam! / Quiet there!** | S5E14, #15, #16 | Researching — [research note](COMPETITION_RESEARCH_CICHO_TAM.md) |
 | **Strzał w oponę / Tire Shot** | S5E8 | Potwierdzić nazwę i zasady |
-| **Usta Usta** | S4E6, S4E12, S4E14 | Partially understood — [research note](COMPETITION_RESEARCH_USTA_USTA.md); słuchawki + pokazywanie gestami |
+| **Usta Usta** | S4E6, S4E12, S4E14 | Partially understood — [research note](COMPETITION_RESEARCH_USTA_USTA.md); cisza, czytanie z ruchu ust, bez gestów; jedno słowo = 1 pkt |
 | **Gra Nerda / Zegar Nerda** | S4E10, S4E14; S5E15; #7 | Partially understood — [research note](COMPETITION_RESEARCH_ZEGAR_NERDA.md); wygląda na dwa różne formaty |
 | **Dylematy** | S4E15 | Do rozpracowania |
 | **Ankietowani** | S4E12 Rewanż; S4E15 ma segment Small Talk dla par i singli — nie utożsamiać automatycznie | Do rozpracowania |
