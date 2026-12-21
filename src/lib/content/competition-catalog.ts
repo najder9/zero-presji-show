@@ -12,6 +12,7 @@ export type CompetitionCatalogItem = {
   openQuestions: readonly string[];
   rulesVersion: string | null;
   implementationKey: string | null;
+  aliases?: readonly string[];
   verificationReference: string | null;
   verifiedAt: string | null;
 };
@@ -98,6 +99,32 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
     verifiedAt: null
   },
   {
+    key: "merlin-monroe",
+    title: "Merlin Monroe",
+    aliases: ["Marilyn Monroe"],
+    researchStatus: "partially-understood",
+    summary: "Gra w odgadywanie prawdziwych lub fikcyjnych postaci na podstawie opisu współgracza, z trzema zakazanymi słowami przypisanymi do każdej karty.",
+    knownMechanics: [
+      "Jedna osoba opisuje postać, a druga osoba z jej drużyny ją odgaduje.",
+      "Karta zawiera trzy zakazane słowa przypisane do postaci.",
+      "Użycie zakazanego słowa lub odrzucenie karty skutkuje punktem ujemnym według opisu w odcinku #9.",
+      "W odcinku #9 opisana tura trwa minutę i celem jest odgadnięcie jak największej liczby postaci.",
+      "W materiałach pojawiają się postaci prawdziwe i fikcyjne."
+    ],
+    openQuestions: [
+      "Czy poprawne odgadnięcie zawsze daje dokładnie +1 punkt i czy istnieją inne kary lub bonusy.",
+      "Czy drużyny grają naprzemiennie pełnymi minutowymi turami oraz jak dokładnie zmieniają się role opisującego i zgadującego.",
+      "Czy można wrócić do wcześniej odrzuconej karty lub hasła.",
+      "Jak rozstrzygać nazwiska, pseudonimy, warianty odpowiedzi i częściowo poprawne odpowiedzi.",
+      "Kto widzi trzy zakazane słowa: wyłącznie opisujący czy również prowadzący.",
+      "Czy w każdym odcinku obowiązuje identyczny limit czasu i punktacja."
+    ],
+    rulesVersion: null,
+    implementationKey: null,
+    verificationReference: null,
+    verifiedAt: null
+  },
+  {
     key: "jopek",
     title: "Jopek",
     researchStatus: "partially-understood",
@@ -120,7 +147,6 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
 ];
 
 const needsResearchTitles = [
-  ["marilyn-monroe", "Marilyn Monroe"],
   ["bomba", "Bomba"],
   ["dylematy", "Dylematy"],
   ["small-talk", "Small Talk"],
