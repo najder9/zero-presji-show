@@ -243,69 +243,6 @@ where room_id = :'room_id'::uuid
   \quit 1
 \endif
 
--- The persisted generic engine is tested with a synthetic definition only.
-select public.create_competition_run(
-  :'room_id'::uuid,
-  'test-only',
-  array[:'player_one_id'::uuid, :'player_two_id'::uuid],
-  60000,
-  'main'
-) as created_run \gset
-select (:'created_run'::jsonb ->> 'run_id') as competition_run_id \gset
-
-select public.transition_competition_run(
-  :'competition_run_id'::uuid, 'start', 0, null
-) as run_started \gset
-select (:'run_started'::jsonb ->> 'revision')::integer as run_revision \gset
-
-select public.transition_competition_run(
-  :'competition_run_id'::uuid, 'advance_turn', :run_revision, null
-) as turn_advanced \gset
-select (:'turn_advanced'::jsonb ->> 'revision')::integer as run_revision \gset
-
-select (:'turn_advanced'::jsonb ->> 'active_turn_index')::integer = 1
-  as persisted_turn_advanced \gset
-\if :persisted_turn_advanced
-\else
-  \echo 'FAIL: competition run did not advance to the next player'
-  \quit 1
-\endif
-
-select public.transition_competition_run(
-  :'competition_run_id'::uuid, 'pause', :run_revision, null
-) as run_paused \gset
-select (:'run_paused'::jsonb ->> 'revision')::integer as run_revision \gset
-
-select public.transition_competition_run(
-  :'competition_run_id'::uuid, 'resume', :run_revision, null
-) as run_resumed \gset
-select (:'run_resumed'::jsonb ->> 'revision')::integer as run_revision \gset
-
-select public.transition_competition_run(
-  :'competition_run_id'::uuid, 'complete', :run_revision, null
-) as run_completed \gset
-
-select (
-  select status = 'completed' and revision = 5
-    and active_turn_index = 1 and round_number = 1
-  from public.competition_runs
-  where id = :'competition_run_id'::uuid
-) as competition_run_persisted \gset
-\if :competition_run_persisted
-\else
-  \echo 'FAIL: persisted competition run state/revision did not match transitions'
-  \quit 1
-\endif
-
-select count(*) = 6 as competition_run_events_recorded
-from public.game_events
-where run_id = :'competition_run_id'::uuid \gset
-\if :competition_run_events_recorded
-\else
-  \echo 'FAIL: competition run creation/transitions were not event-journaled'
-  \quit 1
-\endif
-
 -- A disconnected player can reconnect after the host starts the show.
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
 select public.join_room(:'pin', 'InnyPseudonim') as rejoin \gset
@@ -340,6 +277,95 @@ where player_id = :'player_two_id'::uuid \gset
   \quit 1
 \endif
 
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+
+-- The persisted generic engine is tested with a synthetic definition only.
+select public.create_competition_run(
+  :'room_id'::uuid,
+  'test-only',
+  array[:'player_one_id'::uuid, :'player_two_id'::uuid],
+  60000,
+  'main'
+) as created_run \gset
+select (:'created_run'::jsonb ->> 'run_id') as competition_run_id \gset
+
+select public.transition_competition_run(
+  :'competition_run_id'::uuid, 'start', 0, null
+) as run_started \gset
+select (:'run_started'::jsonb ->> 'revision')::integer as run_revision \gset
+
+select public.transition_competition_run(
+  :'competition_run_id'::uuid, 'advance_turn', :run_revision, null
+) as turn_advanced \gset
+select (:'turn_advanced'::jsonb ->> 'revision')::integer as run_revision \gset
+
+select (:'turn_advanced'::jsonb ->> 'active_turn_index')::integer = 1
+  as persisted_turn_advanced \gset
+\if :persisted_turn_advanced
+\else
+  \echo 'FAIL: competition run did not advance to the next player'
+  \quit 1
+\endif
+
+-- Removing the player whose turn is active must keep the remaining turn order valid.
+select public.remove_room_player(
+  :'room_id'::uuid, :'player_two_id'::uuid, 'Usunięty w trakcie konkurencji'
+);
+
+select (
+  select cardinality(turn_order) = 1
+    and turn_order[1] = :'player_one_id'::uuid
+    and active_turn_index = 0
+    and revision = 3
+  from public.competition_runs
+  where id = :'competition_run_id'::uuid
+) as turn_order_repaired_after_removal \gset
+\if :turn_order_repaired_after_removal
+\else
+  \echo 'FAIL: removing the active player did not repair the active turn order'
+  \quit 1
+\endif
+
+select revision as run_revision
+from public.competition_runs
+where id = :'competition_run_id'::uuid \gset
+
+select public.transition_competition_run(
+  :'competition_run_id'::uuid, 'pause', :run_revision, null
+) as run_paused \gset
+select (:'run_paused'::jsonb ->> 'revision')::integer as run_revision \gset
+
+select public.transition_competition_run(
+  :'competition_run_id'::uuid, 'resume', :run_revision, null
+) as run_resumed \gset
+select (:'run_resumed'::jsonb ->> 'revision')::integer as run_revision \gset
+
+select public.transition_competition_run(
+  :'competition_run_id'::uuid, 'complete', :run_revision, null
+) as run_completed \gset
+
+select (
+  select status = 'completed' and revision = 6
+    and active_turn_index = 0 and round_number = 1
+  from public.competition_runs
+  where id = :'competition_run_id'::uuid
+) as competition_run_persisted \gset
+\if :competition_run_persisted
+\else
+  \echo 'FAIL: persisted competition run state/revision did not match transitions'
+  \quit 1
+\endif
+
+select count(*) = 7 as competition_run_events_recorded
+from public.game_events
+where run_id = :'competition_run_id'::uuid \gset
+\if :competition_run_events_recorded
+\else
+  \echo 'FAIL: competition run creation/transitions were not event-journaled'
+  \quit 1
+\endif
+
+
 -- A separate TV device exchanges the one-time studio key for a read-only role.
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', true);
 select (public.authorize_studio(:'room_id'::uuid, :'studio_key')->>'ok')::boolean
@@ -350,7 +376,7 @@ select (public.authorize_studio(:'room_id'::uuid, :'studio_key')->>'ok')::boolea
   \quit 1
 \endif
 
-select count(*) = 2 as studio_can_read_roster
+select count(*) = 1 as studio_can_read_roster
 from public.room_players
 where room_id = :'room_id'::uuid \gset
 \if :studio_can_read_roster
