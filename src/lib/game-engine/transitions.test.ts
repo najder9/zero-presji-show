@@ -19,7 +19,9 @@ const verifiedDefinition: CompetitionCatalogItem = {
   knownMechanics: ["Mechanika jest testowa."],
   openQuestions: [],
   rulesVersion: "1.0.0",
-  implementationKey: "test-competition-v1"
+  implementationKey: "test-competition-v1",
+  verificationReference: "CI fixture only",
+  verifiedAt: "2026-12-21T00:00:00.000Z"
 };
 
 function createRun(timerDurationMs: number | null = 60_000) {
@@ -37,7 +39,9 @@ describe("competition run creation", () => {
       ...verifiedDefinition,
       researchStatus: "partially-understood" as const,
       rulesVersion: null,
-      implementationKey: null
+      implementationKey: null,
+      verificationReference: null,
+      verifiedAt: null
     };
 
     expect(() =>
