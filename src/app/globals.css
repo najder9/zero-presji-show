@@ -998,3 +998,68 @@ a { color: inherit; text-decoration: none; }
   .engine-abort-controls { align-items: stretch; flex-direction: column; }
   .engine-abort-controls input, .engine-abort-controls .button-danger { width: 100%; }
 }
+
+
+/* Merlin, Monro private card delivery */
+.merlin-deck-panel { border-color: rgba(215,255,84,.2); }
+.merlin-deal-controls { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 8px; }
+.merlin-deal-controls select {
+  min-width: 180px;
+  min-height: 38px;
+  flex: 1;
+  padding: 0 11px;
+  color: var(--text);
+  background: #0c0e12;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  outline: none;
+  font-size: 10px;
+}
+.merlin-deal-controls select:focus { border-color: rgba(215,255,84,.45); }
+.merlin-deal-controls .button { min-height: 38px; }
+.merlin-deck-status {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 13px;
+  padding: 10px 12px;
+  border: 1px solid rgba(215,255,84,.15);
+  border-radius: 6px;
+  background: rgba(215,255,84,.035);
+}
+.merlin-deck-status strong { color: var(--accent); font: 600 12px 'Space Grotesk', sans-serif; }
+.merlin-deck-status span { color: var(--muted); font: 9px 'DM Mono', monospace; }
+.merlin-private-card {
+  display: grid;
+  gap: 12px;
+  margin-top: 13px;
+  padding: 18px;
+  border: 1px solid rgba(215,255,84,.2);
+  border-radius: 8px;
+  background: linear-gradient(145deg, rgba(215,255,84,.055), rgba(0,0,0,.2));
+}
+.merlin-private-card > small { color: var(--dim); font: 8px 'DM Mono', monospace; letter-spacing: 1.5px; }
+.merlin-character-name { color: var(--accent); font: 600 clamp(24px, 6vw, 34px) 'Space Grotesk', sans-serif; line-height: 1.08; }
+.merlin-private-card p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.merlin-forbidden-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.merlin-forbidden-list span {
+  display: grid;
+  min-height: 43px;
+  place-items: center;
+  padding: 6px;
+  border: 1px solid rgba(255,98,94,.25);
+  border-radius: 6px;
+  color: #ffaaa7;
+  background: rgba(255,98,94,.07);
+  font: 600 10px 'Space Grotesk', sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.merlin-private-card .merlin-private-warning { color: #ffaaa7; letter-spacing: .5px; }
+@media (max-width: 520px) {
+  .merlin-deal-controls { display: grid; }
+  .merlin-deal-controls select, .merlin-deal-controls .button { width: 100%; }
+  .merlin-forbidden-list { grid-template-columns: 1fr; }
+  .merlin-forbidden-list span { min-height: 36px; }
+}
