@@ -1,58 +1,65 @@
-# Research note: Merlin Monroe
+# Research note: Merlin, Monro
 
 **Research date:** 21 December 2026  
 **Status:** partially understood — implementation remains blocked  
 **Catalog key:** `merlin-monroe`  
-**Name in the available source material:** Merlin Monroe  
-**Alias retained for search:** Marilyn Monroe
+**Title used in source transcripts:** “Merlin, Monro” (also transcribed as “Merlin Monroe”)  
+**Search aliases:** “Merlin Monroe”, “Marilyn Monroe”
 
 ## Sources examined
 
 1. **Zero Presji Show #9 — Ruciński, Sikora, Van Bendler, Kadziewicz, Termos**  
    Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-bendler-kadziewicz-termos/  
-   Most useful passage: approximately 01:54–02:21. The transcript states that one participant guesses a character described by a teammate; the clue-giver must avoid three forbidden words assigned to that character; saying a forbidden word or discarding a card earns a negative point; the described turn lasts one minute and aims to get through as many cards as possible. Around 02:31 it says the cards contain real or fictional characters. Around 11 minutes the transcript signals the next team's turn / another round. Around 03:49 and 05:25 it records scoring discussion, but automated speech recognition makes the exact point arithmetic less reliable.
-2. **Zero Presji Show #7 — Ruciński, Sikora, Piasecka, Domagała, Termos**  
+   The transcript introduces “Merlin, Monro” around 01:54. It states the basic roles, three forbidden words, a negative point for using a forbidden word or discarding a card, a one-minute turn and cards containing real or fictional characters. It also shows an apparent foul for saying a forbidden word and subsequent score counting. The transcript is automatically generated, so the exact wording and arithmetic require video verification.
+2. **Zero Presji Show #2 — Ruciński, Sikora, Walaszczyk, Chałupka, Termos (Rewanż)**  
+   Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-rewanz-3/  
+   Most useful passage: 03:13–03:56. It independently repeats the roles, the three forbidden words, the negative point for a taboo word or skipping a card, and the warning sound for a foul. At 04:52 the end of the first one-minute turn is called; the next turn begins around 05:16 and another round is introduced around 06:40. Around 06:55 the team score is counted. Around 07:59 a host awards an additional point for a particular clue path, so it is not safe to assume that every scoring event is purely automatic.
+3. **Zero Presji Show #7 — Ruciński, Sikora, Piasecka, Domagała, Termos**  
    Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-piasecka-domagala-termos/  
-   Chapter summary identifies the game as Merlin Monroe and describes guessing characters while avoiding forbidden words. The gameplay excerpts around 09:52–14:15 show timed play, further turns and changing clue-giver/guesser roles. The transcript is automatically generated and its word recognition is noisy.
+   The transcript's chapter summary identifies “Merlin Monroe” and describes guessing characters while avoiding forbidden words. The gameplay excerpts show further timed turns and rounds. Its automated transcription is noisy, and its chapter timestamps should not be treated as a substitute for checking the recording.
 
-The two transcripts independently support the same basic mechanic and the title spelling **Merlin Monroe**. Neither transcript is a primary rules document. The original recording must be checked before we label the competition verified.
+The same basic format is independently described in three episode transcripts (#2, #7 and #9). This is a stronger signal than a single transcript, but all three are automated speech-to-text outputs. They are supporting evidence, not primary rules documents.
 
 ## Mechanics supported so far
 
-| Element | Current evidence | Confidence |
+| Element | Evidence across transcripts | Confidence |
 |---|---|---|
-| Objective | Guess as many characters as possible from a teammate's descriptions | High |
-| Content | Cards can contain real or fictional characters | Medium–high |
-| Forbidden words | Three words are attached to each character/card; clue-giver must avoid them | High |
-| Time | One minute is explicitly stated for a turn in episode #9 | High for that episode; cross-episode consistency unconfirmed |
-| Penalty | Saying a forbidden word or discarding/skipping a card incurs a negative point | High for the stated episode; exact arithmetic still to verify |
-| Positive scoring | Transcript references points for successful answers, but the exact universal rule is not cleanly captured | Medium–low |
-| Teams / turns | Teams take turns; episode excerpts show another team's turn and another round | Medium |
-| Role changes | Excerpts suggest clue-giver/guesser roles change between turns or rounds | Medium; exact sequence unconfirmed |
+| Objective | One participant guesses a character described by a teammate | High |
+| Cards | Characters may be real or fictional | High for episode #9 |
+| Forbidden words | Three words are attached to a character/card; the clue-giver must avoid them | High |
+| Time | One minute is explicitly stated in #9; a one-minute turn boundary is also audible in #2 | High |
+| Penalty | A forbidden word or discarding/skipping a card incurs a negative point | High |
+| Correct answer score | The dialogue counts positive points for guessed cards, but the transcript does not provide a complete, unambiguous scoring rule | Medium |
+| Additional points | At least one host appears to award an extra point for a particularly good clue path; unclear whether this is an official rule or a discretionary host decision | Low–medium |
+| Teams and turn sequence | Teams take turns; multiple turns and subsequent rounds are shown | Medium–high |
+| Role rotation | The excerpts suggest different participants take the clue-giver/guesser roles in later turns, but the exact rotation pattern is not stated clearly | Medium |
 
 ## Unresolved rules — must verify against the original video
 
-1. Exact score for a correct answer: +1, or another value?
-2. Does a forbidden word always cost exactly −1? Are multiple forbidden words in a single clue multiple penalties or one foul per card?
-3. Is skipping a card always −1, and is there any limit on skips?
-4. Is the timer always 60 seconds? Does it start on a spoken signal, button press or first clue?
-5. Does each team get one turn per round, and how are the clue-giver and guesser roles rotated?
-6. Who can see the three forbidden words: only the clue-giver, the host, or all players?
-7. Are gestures, sounds, syllables, rhymes, initials, translations, spelling, category clues or proper-name fragments permitted?
-8. How are variants, pseudonyms, alternative spellings and partially correct names judged?
+1. Is a correct answer always exactly +1 point?
+2. Does each forbidden word always cost exactly −1? If several taboo words are said on one card, is there one foul or multiple penalties?
+3. Does skipping always cost −1, and is there a skip limit?
+4. Is the timer always 60 seconds in every version? What exact event starts it?
+5. Does each team get one 60-second turn per round? How are clue-giver and guesser roles rotated?
+6. Who can see the three forbidden words: only the clue-giver, the host, or all participants?
+7. Are gestures, sounds, syllables, rhymes, initials, translations, spelling, category clues or name fragments permitted?
+8. How are aliases, pseudonyms, alternative spellings and partially correct names judged?
 9. Can the clue-giver return to a skipped card or is it permanently discarded?
-10. What happens on a tie, disputed answer, accidental reveal or interrupted turn?
-11. Does the game use the same rules in other seasons/episodes or are there variants?
+10. Who adjudicates a disputed answer or accidental taboo word? Is the warning sound purely informational or does it trigger an automatic penalty?
+11. Are extra points for particularly clever clues a recurring formal rule or a host's discretionary bonus?
+12. What happens on a tie, interrupted turn or technical failure?
+13. Are there episode/season variants to the deck, timer, role rotation or scoring?
 
 ## Digital adaptation questions
 
 These are product decisions, not established show rules. Do not silently turn them into official mechanics.
 
-- The phone should show the clue-giver the character and its three forbidden words privately. The guesser and TV should not see the hidden answer or forbidden-word list.
-- The host/Control Room needs a manual adjudication path for correct answer, foul and skip until automatic rule validation is both lawful and reliable.
+- The clue-giver's phone should privately show the character and its three forbidden words. The guesser and TV must not see the hidden answer or taboo list.
+- The host/Control Room needs a manual adjudication path for correct answer, foul, skip and any discretionary bonus until the exact official rules and host discretion are settled.
 - The TV can show the public timer, team currently playing and score, but not the hidden card.
-- Timer expiry should end the turn deterministically; the exact end-of-turn scoring must follow the verified source rule.
-- The card deck must record whether a card was guessed, skipped or fouled so it cannot be accidentally reused unless the original format permits it.
+- Timer expiry should end the turn deterministically; the resulting scoring must follow the verified source rule.
+- Every card needs a server-side status (unseen, active, guessed, skipped/fouled) and event history, with reuse only if the original format permits it.
+- A digital warning sound can notify of a host-confirmed foul, but the app must not infer a foul solely from the transcript or voice recognition in the MVP.
 
 ## Implementation gate
 
@@ -60,4 +67,4 @@ These are product decisions, not established show rules. Do not silently turn th
 
 The catalogue entry is intentionally `partially-understood`, with `rulesVersion`, `implementationKey`, `verificationReference` and `verifiedAt` unset. The game engine's launch gate must continue to reject it.
 
-The next research task is to inspect the two original recordings at the cited timestamps, compare at least one further episode/season for variants, and resolve the unanswered questions above. Only then should a versioned rules definition and test cases be approved.
+Next step: inspect the original recordings at the cited timestamps, compare one further episode/season directly, and resolve the unanswered questions. Only then should a versioned rules definition, deterministic scoring contract and edge-case tests be approved.
