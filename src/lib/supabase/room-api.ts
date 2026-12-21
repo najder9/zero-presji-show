@@ -87,6 +87,20 @@ export async function getRoomPlayers(roomId: string): Promise<RoomPlayer[]> {
   return (data ?? []) as RoomPlayer[];
 }
 
+export async function authorizeStudio(
+  roomId: string,
+  studioKey: string
+): Promise<{ ok: boolean; code?: string; already_authorized?: boolean }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("authorize_studio", {
+    p_room_id: roomId,
+    p_studio_key: studioKey
+  });
+
+  if (error) throw error;
+  return data as { ok: boolean; code?: string; already_authorized?: boolean };
+}
+
 export async function assignPlayerTeam(
   roomId: string,
   playerId: string,
