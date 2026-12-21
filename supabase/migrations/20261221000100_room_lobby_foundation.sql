@@ -227,6 +227,10 @@ grant select on public.room_players to authenticated;
 grant select on public.private_player_state to authenticated;
 grant select on public.game_events to authenticated;
 
+revoke all on function public.is_room_member(uuid) from public, anon;
+revoke all on function public.is_room_host(uuid) from public, anon;
+revoke all on function public.can_read_private_player_state(uuid) from public, anon;
+
 grant execute on function public.is_room_member(uuid) to authenticated;
 grant execute on function public.is_room_host(uuid) to authenticated;
 grant execute on function public.can_read_private_player_state(uuid) to authenticated;
@@ -327,6 +331,7 @@ declare
   v_room public.rooms%rowtype;
   v_existing public.room_memberships%rowtype;
   v_player_id uuid;
+  v_existing_nickname text;
   v_nickname text := btrim(coalesce(p_nickname, ''));
   v_failed_attempts integer;
 begin
@@ -368,7 +373,8 @@ begin
 
   if found then
     if v_existing.role = 'player' then
-      select p.id into v_player_id
+      select p.id, p.nickname
+      into v_player_id, v_existing_nickname
       from public.room_players p
       where p.id = v_existing.player_id;
 
@@ -376,7 +382,7 @@ begin
         'ok', true,
         'room_id', v_room.id,
         'player_id', v_player_id,
-        'nickname', v_nickname,
+        'nickname', v_existing_nickname,
         'reconnected', true
       );
     end if;
@@ -741,8 +747,9 @@ alter table public.room_public_state replica identity full;
 alter table public.teams replica identity full;
 alter table public.room_players replica identity full;
 alter table public.game_events replica identity full;
+alter table public.private_player_state replica identity full;
 
-do $$
+do $
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
     begin
@@ -750,7 +757,8 @@ begin
         public.room_public_state,
         public.teams,
         public.room_players,
-        public.game_events;
+        public.game_events,
+        public.private_player_state;
     exception when duplicate_object then
       null;
     end;
