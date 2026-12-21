@@ -6,7 +6,9 @@ insert into auth.users (id) values
   ('00000000-0000-4000-8000-000000000001'),
   ('00000000-0000-4000-8000-000000000002'),
   ('00000000-0000-4000-8000-000000000003'),
-  ('00000000-0000-4000-8000-000000000004')
+  ('00000000-0000-4000-8000-000000000004'),
+  ('00000000-0000-4000-8000-000000000005'),
+  ('00000000-0000-4000-8000-000000000006')
 on conflict do nothing;
 
 -- Host creates a room. PIN and TV key are returned once; only hashes are stored.
@@ -37,7 +39,64 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003
 select public.join_room(:'pin', 'Olek') as second_join \gset
 select (:'second_join'::jsonb ->> 'player_id') as player_two_id \gset
 
+-- A host can remove a participant; roster and membership are removed together.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', true);
+select public.join_room(:'pin', 'Usuwany') as removed_join \gset
+select (:'removed_join'::jsonb ->> 'player_id') as removed_player_id \gset
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select public.remove_room_player(
+  :'room_id'::uuid, :'removed_player_id'::uuid, 'Test usunięcia'
+);
+
+select count(*) = 0 as removed_player_absent
+from public.room_players
+where room_id = :'room_id'::uuid and id = :'removed_player_id'::uuid \gset
+\if :removed_player_absent
+\else
+  \echo 'FAIL: host removal left the player in the roster'
+  \quit 1
+\endif
+
+select count(*) = 1 as removal_event_recorded
+from public.game_events
+where room_id = :'room_id'::uuid
+  and event_type = 'player_removed'
+  and public_payload ->> 'nickname' = 'Usuwany' \gset
+\if :removal_event_recorded
+\else
+  \echo 'FAIL: host removal was not recorded in the event history'
+  \quit 1
+\endif
+
+-- A participant can also leave voluntarily and is recorded as a public event.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000006', true);
+select public.join_room(:'pin', 'Wychodzacy') as leaving_join \gset
+select (:'leaving_join'::jsonb ->> 'player_id') as leaving_player_id \gset
+select public.leave_room(:'room_id'::uuid);
+
+select count(*) = 0 as leaving_player_absent
+from public.room_players
+where room_id = :'room_id'::uuid and id = :'leaving_player_id'::uuid \gset
+\if :leaving_player_absent
+\else
+  \echo 'FAIL: voluntary leave left the player in the roster'
+  \quit 1
+\endif
+
+select count(*) = 1 as leave_event_recorded
+from public.game_events
+where room_id = :'room_id'::uuid
+  and event_type = 'player_left'
+  and public_payload ->> 'nickname' = 'Wychodzacy' \gset
+\if :leave_event_recorded
+\else
+  \echo 'FAIL: voluntary leave was not recorded in the event history'
+  \quit 1
+\endif
+
 -- The host can see the public roster and configure it.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 select public.auto_assign_room_players(:'room_id'::uuid);
 
