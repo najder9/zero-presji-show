@@ -167,13 +167,13 @@ export default function StudioPage() {
             <div className="tv-team-card">
               <div className="tv-team-name"><strong>OPISUJE</strong></div>
               <div className="tv-team-players">
-                <span>{players.find((player) => player.id === activeMerlinTurn.describer_player_id)?.nickname ?? "—"}</span>
+                <span>{players.find((player) => player.id === activeMerlinTurn.describer_player_id)?.nickname ?? activeMerlinTurn.describer_nickname}</span>
               </div>
             </div>
             <div className="tv-team-card">
               <div className="tv-team-name"><strong>ZGADUJE</strong></div>
               <div className="tv-team-players">
-                <span>{players.find((player) => player.id === activeMerlinTurn.guesser_player_id)?.nickname ?? "—"}</span>
+                <span>{players.find((player) => player.id === activeMerlinTurn.guesser_player_id)?.nickname ?? activeMerlinTurn.guesser_nickname}</span>
               </div>
             </div>
           </div>
