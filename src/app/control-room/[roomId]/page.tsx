@@ -8,6 +8,7 @@ import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { HostMode, HostPersona, Team } from "@/lib/domain/lobby";
 import {
   adjustTeamScore,
+  dealMerlinCard as dealMerlinCardForPlayer,
   assignPlayerTeam,
   autoAssignRoomPlayers,
   getActiveCompetitionRun,
@@ -42,6 +43,7 @@ const EVENT_LABELS: Record<string, string> = {
   room_configuration_changed: "Zmiana konfiguracji",
   score_adjusted: "Korekta wyniku",
   competition_run_created: "Konkurencja przygotowana",
+  merlin_card_dealt: "Wylosowano kartę Merlin, Monro",
   run_started: "Konkurencja rozpoczęta",
   run_paused: "Pauza konkurencji",
   run_resumed: "Wznowiono konkurencję",
@@ -66,6 +68,8 @@ export default function ControlRoomPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
+  const [merlinRecipientId, setMerlinRecipientId] = useState("");
+  const [lastMerlinDeal, setLastMerlinDeal] = useState<{ cycle: number; remaining: number; total: number } | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -92,6 +96,9 @@ export default function ControlRoomPage() {
     ]);
     setRoom(nextRoom);
     setPlayers(roster.players);
+    setMerlinRecipientId((current) => roster.players.some((player) => player.id === current)
+      ? current
+      : roster.players.find((player) => player.team_id)?.id ?? roster.players[0]?.id ?? "");
     setTeams(roster.teams);
     setScores(nextScores);
     setScoreEvents(nextScoreEvents);
@@ -264,6 +271,31 @@ export default function ControlRoomPage() {
     }
   }
 
+  async function drawMerlinCard() {
+    if (!merlinRecipientId) {
+      setNotice("Najpierw wybierz osobę opisującą.");
+      return;
+    }
+
+    setPending(true);
+    try {
+      const result = await dealMerlinCardForPlayer(roomId, merlinRecipientId);
+      setLastMerlinDeal({
+        cycle: result.cycle_number,
+        remaining: result.cards_remaining,
+        total: result.total_cards
+      });
+      setNotice(
+        `Nowa karta trafiła na prywatny ekran ${result.recipient_nickname}. W tej talii pozostało ${result.cards_remaining} z ${result.total_cards} kart.`
+      );
+      await refresh();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się wylosować karty.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function changeScore(teamId: string, delta: number) {
     setPending(true);
     try {
@@ -337,6 +369,11 @@ export default function ControlRoomPage() {
       const delta = typeof payload.delta === "number" ? payload.delta : 0;
       const team = teams.find((item) => item.id === payload.team_id);
       return `${team?.name ?? "Drużyna"}: ${delta > 0 ? "+" : ""}${delta} pkt.`;
+    }
+    if (event.event_type === "merlin_card_dealt") {
+      const recipient = typeof payload.recipient_nickname === "string" ? payload.recipient_nickname : "Opisujący";
+      const remaining = typeof payload.cards_remaining === "number" ? payload.cards_remaining : 0;
+      return `${recipient} otrzymał prywatną kartę. W bieżącej talii pozostało ${remaining} kart.`;
     }
     if (event.event_type === "competition_run_created") {
       return `Przygotowano ${String(payload.competition_key ?? "konkurencję")} — zasady ${String(payload.rules_version ?? "")}.`;
@@ -720,6 +757,55 @@ export default function ControlRoomPage() {
                 )}
               </>
             )}
+          </div>
+
+          <div className="panel merlin-deck-panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">MERLIN, MONRO / GENERATOR TALII</p>
+                <h2>Losowa karta bez powtórek</h2>
+              </div>
+              <span className="panel-counter">PROTOTYP</span>
+            </div>
+            <p className="room-hint">
+              Karta i trzy zakazane słowa trafiają wyłącznie na prywatny ekran wybranego opisującego. Zgadujący i Studio TV nie dostają odpowiedzi.
+            </p>
+            <label className="score-reason-label" htmlFor="merlin-recipient">Kto opisuje?</label>
+            <div className="merlin-deal-controls">
+              <select
+                id="merlin-recipient"
+                value={merlinRecipientId}
+                disabled={pending || players.filter((player) => player.team_id).length === 0}
+                onChange={(event) => setMerlinRecipientId(event.target.value)}
+              >
+                <option value="">Wybierz osobę opisującą</option>
+                {players.filter((player) => player.team_id).map((player) => (
+                  <option value={player.id} key={player.id}>
+                    {player.nickname} · {teams.find((team) => team.id === player.team_id)?.name ?? "Drużyna"}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="button button-launch"
+                type="button"
+                disabled={pending || room?.status !== "in_progress" || !merlinRecipientId}
+                onClick={() => void drawMerlinCard()}
+              >
+                Losuj i wyślij kartę <span>→</span>
+              </button>
+            </div>
+            {lastMerlinDeal && (
+              <div className="merlin-deck-status">
+                <strong>Cykl {lastMerlinDeal.cycle}</strong>
+                <span>{lastMerlinDeal.remaining} / {lastMerlinDeal.total} kart pozostało</span>
+              </div>
+            )}
+            {room?.status !== "in_progress" && (
+              <p className="room-hint">Losowanie odblokuje się po rozpoczęciu show i przypisaniu graczy do drużyn.</p>
+            )}
+            <p className="room-hint">
+              Powtórki są blokowane w całym pokoju aż do wyczerpania talii. Dopiero następne losowanie rozpoczyna nowy cykl.
+            </p>
           </div>
 
           <div className="panel">
