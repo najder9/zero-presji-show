@@ -21,9 +21,10 @@
 - The clue-giver must remain completely silent.
 - The target is communicated by the movement of the clue-giver's lips; the guesser reads the lips.
 - No gestures or body-language clues are allowed.
-- The target is usually a sentence (not necessarily a single word).
+- The target is usually a sentence.
+- Scoring is per correctly guessed word within the sentence: **1 point for each word guessed correctly**, not one point for the whole sentence.
 - Each round contains exactly **one target phrase/sentence**.
-- A correctly guessed target is worth **1 point**.
+- Each correctly guessed word in the target sentence is worth **1 point**.
 
 The source transcript describes a headphones/music variant with visual clues. The user-confirmed format for this project is stricter and specifically uses lip-reading without gestures. Do not silently substitute the source's gesture mechanic for the confirmed project rule.
 
