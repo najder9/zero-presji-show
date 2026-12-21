@@ -887,9 +887,30 @@ export default function ControlRoomPage() {
                   <small>POZOSTAŁY CZAS · SERWEROWY</small>
                   <strong>{formatRemainingTime(getPersistedRemainingMs(activeMerlinTurn, clockNow + clockOffsetMs))}</strong>
                 </div>
+                {activeMerlinTurn.status === "ready" && !activeMerlinTurn.current_card_id && (
+                  <button
+                    className="button button-launch"
+                    type="button"
+                    disabled={pending}
+                    onClick={() => void drawMerlinCard()}
+                  >
+                    Wygeneruj pierwszą kartę AI <span>→</span>
+                  </button>
+                )}
+                {activeMerlinTurn.status === "ready" && activeMerlinTurn.current_card_id && (
+                  <div className="merlin-adjudication">
+                    <strong>Pierwsza karta jest już na prywatnym ekranie opisującego.</strong>
+                    <p>Minutnik jeszcze nie biegnie. Uruchom go, gdy opisujący i zgadujący będą gotowi.</p>
+                  </div>
+                )}
                 <div className="engine-run-controls">
                   {activeMerlinTurn.status === "ready" && (
-                    <button className="button button-launch" type="button" disabled={pending} onClick={() => void performMerlinTurnAction("start")}>
+                    <button
+                      className="button button-launch"
+                      type="button"
+                      disabled={pending || !activeMerlinTurn.current_card_id}
+                      onClick={() => void performMerlinTurnAction("start")}
+                    >
                       Start · 60 sekund <span>→</span>
                     </button>
                   )}
