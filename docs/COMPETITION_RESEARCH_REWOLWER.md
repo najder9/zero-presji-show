@@ -37,7 +37,8 @@ The transcript confirms the shared word, one-word clues, alternating guesses and
 - Each time their team gets another attempt, the clue-giver gives a new one-word association, trying to guide their teammate to the answer while misleading the opposing team.
 - The clue-giver must not say the secret answer itself.
 - The secret answer is always a single word.
-- The clue-giver must not say the secret answer itself. The precise meaning of the additional ban on a word contained within the answer still needs clarification for a single-word answer.
+- The clue-giver must not say the secret answer itself or a derivative/inflected form of that word (e.g. with the answer „piasek”, „piaskowy” is forbidden).
+- Unrelated words that merely share a sequence of letters are allowed (e.g. with „kotlet”, „kot” is not forbidden solely because those letters appear at the start).
 
 ## Unresolved rules — confirm before implementation
 
