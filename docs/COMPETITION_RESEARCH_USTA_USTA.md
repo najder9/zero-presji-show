@@ -22,7 +22,8 @@
 - The target is communicated by the movement of the clue-giver's lips; the guesser reads the lips.
 - No gestures or body-language clues are allowed.
 - The target is exactly one word.
-- Each correctly guessed word is worth **1 point**.
+- Each round contains exactly **one target word**.
+- A correctly guessed word is worth **1 point**.
 
 The source transcript describes a headphones/music variant with visual clues. The user-confirmed format for this project is stricter and specifically uses lip-reading without gestures. Do not silently substitute the source's gesture mechanic for the confirmed project rule.
 
@@ -30,7 +31,7 @@ The source transcript describes a headphones/music variant with visual clues. Th
 
 1. What is the time limit for the turn?
 2. Is there a fixed time limit for guessing each word or for the whole turn?
-3. Can the team guess multiple words in one turn?
+3. Is there a fixed time limit to guess the single word in the round?
 4. How are incorrect guesses and skips handled?
 5. Do players rotate roles, and does each team get the same number of turns?
 
