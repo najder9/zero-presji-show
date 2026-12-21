@@ -22,6 +22,7 @@ Run both SQL files in chronological order in the Supabase SQL Editor:
 2. `supabase/migrations/20261221000200_scoreboard.sql`
 3. `supabase/migrations/20261221000300_player_room_management.sql`
 4. `supabase/migrations/20261221000400_room_event_journal.sql`
+5. `supabase/migrations/20261221000500_competition_run_persistence.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
@@ -33,7 +34,8 @@ The migration creates:
 - private player state for roles, secret words and hidden prompts;
 - public event history for safe, non-secret events, populated automatically for player joins, team assignment, room status and configuration changes;
 - a public team scoreboard with host-only point adjustments and reversible correction events;
-- guarded RPC functions for room creation, joining, Studio authorization, team assignment/randomization, configuration, status transitions, host removal, voluntary leave, private state, public events and score correction.
+- guarded RPC functions for room creation, joining, Studio authorization, team assignment/randomization, configuration, status transitions, host removal, voluntary leave, private state, public events, score correction and persisted competition run transitions;
+- a private allow-list of verified competition definitions; it starts empty and can be populated only through reviewed database migrations.
 
 The CI workflow applies this migration to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, and privacy separation between host, player and Studio TV.
 
@@ -65,6 +67,7 @@ Do not put a Supabase service-role key or any secret key in a `NEXT_PUBLIC_*` va
 6. Open the separate **Studio TV** link on the television browser. It contains a one-time Studio access key in the URL fragment. The TV exchanges this key for a restricted `studio` membership, then reads only the public room state and roster.
 7. Players are redirected to `/player/[roomId]`. This screen reads their own private state only when a host assigns a role or prompt.
 8. The Control Room provides a generic scoreboard. Point adjustments require a reason and are added to the event history. The host can reverse an earlier adjustment without deleting the original event.
+9. The database can persist a verified competition run, its turn order and server-owned timer. This is currently an API layer; no real competition definition is enabled and no run controls are exposed in the Control Room yet.
 
 The Studio link is a bearer credential: share it only with the intended TV. The PIN is a separate credential and only permits joining while the room is in the lobby.
 
@@ -78,6 +81,8 @@ The Studio link is a bearer credential: share it only with the intended TV. The 
 - The public player roster contains only player ID, nickname, team assignment and join time. It does not expose Supabase user IDs.
 - The TV uses a restricted `studio` membership. It can read public room data and the scoreboard but cannot read `private_player_state`.
 - Score changes are host-only. Each adjustment and reversal is stored as a public `score_adjusted` event with a reason; the current total is kept in `game_scores`.
+- Competition definitions are held in a private allow-list. A host cannot create a run unless the key is enabled and has a verified rules version, implementation key and source reference.
+- Run transitions are host-only and use an expected revision to reject stale/concurrent commands. Timer timestamps are measured by PostgreSQL after the run row lock is acquired.
 - A player can read only their own row in `private_player_state`; the room host can read private state for the room. Keep hidden game content out of `game_events.public_payload`.
 - Direct browser writes are revoked. Mutations go through authenticated RPCs that verify host/player permissions.
 - Host removal and voluntary leave update room membership/roster atomically and add a public event; private player state is removed with the player's record.
