@@ -140,6 +140,18 @@ export default function PlayerRoomPage() {
   const currentPlayer = players.find((player) => player.id === playerId);
   const currentTeam = teams.find((team) => team.id === currentPlayer?.team_id);
   const privateEntries = privateState ? Object.entries(privateState.private_payload) : [];
+  const merlinPayload = privateState?.private_kind === "merlin-monro-card"
+    ? privateState.private_payload
+    : null;
+  const merlinCharacter = typeof merlinPayload?.character === "string"
+    ? merlinPayload.character
+    : null;
+  const merlinForbiddenWords = Array.isArray(merlinPayload?.forbidden_words)
+    ? merlinPayload.forbidden_words.filter((word): word is string => typeof word === "string")
+    : [];
+  const merlinCategory = merlinPayload?.category === "real_person"
+    ? "POSTAĆ PRAWDZIWA"
+    : "POSTAĆ FIKCYJNA";
 
   return (
     <main className="player-room-page">
@@ -214,8 +226,20 @@ export default function PlayerRoomPage() {
 
             <section className="player-private-card">
               <p className="eyebrow">TYLKO DLA CIEBIE</p>
-              <h2>{privateState ? privateState.private_kind : "Brak prywatnego zadania"}</h2>
-              {privateEntries.length ? (
+              <h2>{merlinCharacter ? "Twoja karta do opisu" : privateState ? privateState.private_kind : "Brak prywatnego zadania"}</h2>
+              {merlinCharacter ? (
+                <div className="merlin-private-card">
+                  <small>{merlinCategory}</small>
+                  <strong className="merlin-character-name">{merlinCharacter}</strong>
+                  <p>Naprowadź osobę ze swojej drużyny. Nie wypowiadaj żadnego z tych trzech słów:</p>
+                  <div className="merlin-forbidden-list">
+                    {merlinForbiddenWords.map((word, index) => (
+                      <span key={`${word}-${index}`}>{word}</span>
+                    ))}
+                  </div>
+                  <small className="merlin-private-warning">Nie pokazuj tego ekranu osobie zgadującej.</small>
+                </div>
+              ) : privateEntries.length ? (
                 <div className="player-private-values">
                   {privateEntries.map(([key, value]) => (
                     <div className="player-private-value" key={key}>
