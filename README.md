@@ -56,13 +56,16 @@ src/
     player/[roomId]/        # Prywatny ekran gracza
     studio/[roomId]/        # Ekran TV
   lib/
+    content/                # Katalog konkurencji i bramka weryfikacji zasad
     domain/                 # Modele domenowe lobby i pokoju
+    game-engine/            # Ogólny stan konkurencji, zegar i kolejka tur
     supabase/               # Klient, auth, RPC i realtime
 supabase/
   migrations/               # Lobby, scoreboard, uczestnicy, event journal, RLS i RPC
   tests/                    # Testy migracji i izolacji danych
 docs/
   PRODUCT_SPEC.md
+  GAME_ENGINE.md
   SUPABASE_SETUP.md
 ```
 
@@ -81,6 +84,7 @@ docs/
 GitHub Actions sprawdza:
 - kontrolę TypeScript;
 - build produkcyjny Next.js;
+- testy jednostkowe neutralnego silnika konkurencji;
 - zastosowanie migracji do czystego PostgreSQL 17;
 - tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
 - możliwość ponownego połączenia gracza, usunięcia go przez prowadzącego i dobrowolnego wyjścia;
@@ -95,7 +99,7 @@ GitHub Actions sprawdza:
 - Nie ma jeszcze produkcyjnego projektu Supabase ani wdrożenia aplikacji.
 - Do startu online wymagane jest ręczne skonfigurowanie Supabase i zastosowanie migracji.
 - Brakuje pełnego odzyskiwania sesji po wyczyszczeniu danych przeglądarki oraz limitowania prób PIN po IP.
-- Jest ogólna tablica wyników i dziennik korekt, ale nie ma jeszcze reguł punktacji, faz, tur ani zegarów konkretnych konkurencji.
+- Jest ogólna tablica wyników i dziennik korekt oraz neutralny model faz/tur/zegara, ale nie ma jeszcze reguł konkretnej konkurencji ani serwerowo utrwalanych rund.
 - Pan Presja nie ma jeszcze TTS ani komentarzy kontekstowych.
 
 Nie commitujemy sekretów, service-role key ani pliku `.env.local`.
