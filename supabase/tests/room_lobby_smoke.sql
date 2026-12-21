@@ -41,6 +41,15 @@ values (
   false
 );
 
+-- Use a tiny synthetic card bank to verify no-repeat draws and automatic deck cycling.
+-- The migration's real curated cards are restored in production; this fixture rolls back with this test.
+delete from public.merlin_card_bank;
+insert into public.merlin_card_bank (card_key, character_name, category, forbidden_words)
+values
+  ('fixture-a', 'Postać testowa A', 'fictional_character', array['tabu-a1', 'tabu-a2', 'tabu-a3']),
+  ('fixture-b', 'Postać testowa B', 'real_person', array['tabu-b1', 'tabu-b2', 'tabu-b3']),
+  ('fixture-c', 'Postać testowa C', 'fictional_character', array['tabu-c1', 'tabu-c2', 'tabu-c3']);
+
 -- Host creates a room. PIN and TV key are returned once; only hashes are stored.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
@@ -289,6 +298,97 @@ select public.record_public_event(
 );
 
 select public.set_room_status(:'room_id'::uuid, 'in_progress');
+
+-- The card bank/history are private; hosts deal a card into one player's existing private state.
+select not has_table_privilege(current_user, 'public.merlin_card_bank', 'SELECT')
+  as merlin_bank_is_private \gset
+\if :merlin_bank_is_private
+\else
+  \echo 'FAIL: authenticated role can read the private Merlin card bank'
+  \quit 1
+\endif
+
+select not has_table_privilege(current_user, 'public.merlin_room_card_draws', 'SELECT')
+  as merlin_history_is_private \gset
+\if :merlin_history_is_private
+\else
+  \echo 'FAIL: authenticated role can read the private Merlin draw history'
+  \quit 1
+\endif
+
+select public.deal_merlin_card(:'room_id'::uuid, :'player_one_id'::uuid) as merlin_draw_1 \gset
+select public.deal_merlin_card(:'room_id'::uuid, :'player_one_id'::uuid) as merlin_draw_2 \gset
+select public.deal_merlin_card(:'room_id'::uuid, :'player_one_id'::uuid) as merlin_draw_3 \gset
+
+select (
+  select count(*) = 3
+    and count(distinct card_key) = 3
+    and count(distinct cycle_number) = 1
+  from public.merlin_room_card_draws
+  where room_id = :'room_id'::uuid
+) as first_cycle_has_three_unique_cards \gset
+\if :first_cycle_has_three_unique_cards
+\else
+  \echo 'FAIL: Merlin deck repeated a card before the first cycle was exhausted'
+  \quit 1
+\endif
+
+select (:'merlin_draw_3'::jsonb ->> 'cards_remaining')::integer = 0
+  as first_cycle_is_exhausted \gset
+\if :first_cycle_is_exhausted
+\else
+  \echo 'FAIL: Merlin deck did not report exhaustion after using all cards'
+  \quit 1
+\endif
+
+select public.deal_merlin_card(:'room_id'::uuid, :'player_one_id'::uuid) as merlin_draw_4 \gset
+select (
+  (:'merlin_draw_4'::jsonb ->> 'cycle_number')::integer = 2
+  and (:'merlin_draw_4'::jsonb ->> 'cards_remaining')::integer = 2
+) as second_cycle_starts_only_after_exhaustion \gset
+\if :second_cycle_starts_only_after_exhaustion
+\else
+  \echo 'FAIL: Merlin deck started a new cycle before or after the expected point'
+  \quit 1
+\endif
+
+select count(*) = 4
+  and count(*) filter (where cycle_number = 1) = 3
+  and count(*) filter (where cycle_number = 2) = 1
+  as card_draw_history_is_persisted
+from public.merlin_room_card_draws
+where room_id = :'room_id'::uuid \gset
+\if :card_draw_history_is_persisted
+\else
+  \echo 'FAIL: Merlin card draw history is incomplete'
+  \quit 1
+\endif
+
+-- Only the assigned describer can read the card and its three forbidden words.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+select (
+  private_kind = 'merlin-monro-card'
+  and private_payload ->> 'character' is not null
+  and jsonb_array_length(private_payload -> 'forbidden_words') = 3
+) as assigned_player_can_read_merlin_card
+from public.private_player_state
+where player_id = :'player_one_id'::uuid \gset
+\if :assigned_player_can_read_merlin_card
+\else
+  \echo 'FAIL: assigned describer could not read their own Merlin card'
+  \quit 1
+\endif
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', true);
+select count(*) = 0 as other_player_cannot_read_merlin_card
+from public.private_player_state
+where player_id = :'player_one_id'::uuid \gset
+\if :other_player_cannot_read_merlin_card
+\else
+  \echo 'FAIL: another player can read the describer's private Merlin card'
+  \quit 1
+\endif
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 
 select count(*) = 1 as room_status_change_is_journaled
 from public.game_events
