@@ -31,13 +31,17 @@
 | Scoring | Correctly guessed answers contribute to the team's score | Medium — exact value/handling needs confirmation |
 | Turn change | The other team gets its own timed attempt | High |
 
+## User-confirmed rules
+
+- If the clue-giver uses a word that does not begin with P, the current target word is forfeited and replaced with a new target. This is not a point deduction.
+
 ## Unresolved rules — confirm before implementation
 
 1. Does every player in a team get to be the clue-giver/guesser, or is one pair selected for the whole game?
 2. Can the clue-giver use multiple P-words in a sentence, and can they repeat the same clue?
 3. Are grammatical forms/inflections allowed, as long as the spoken word begins with P?
 4. Are gestures, sounds, pointing, spelling or showing objects forbidden?
-5. Does saying a word not beginning with P cause a penalty, end the current card, or simply get ignored?
+5. ~~Does saying a word not beginning with P cause a penalty, end the current card, or simply get ignored?~~ Confirmed: the target is forfeited and replaced with a new one.
 6. Can the guesser pass/skip a word? Is there a penalty?
 7. Are target answers always single words? Can proper names or multiword expressions appear?
 8. Is each correct answer worth exactly one point?
