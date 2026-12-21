@@ -66,6 +66,7 @@ supabase/
 docs/
   PRODUCT_SPEC.md
   GAME_ENGINE.md
+  COMPETITION_RESEARCH.md
   SUPABASE_SETUP.md
 ```
 
@@ -103,5 +104,9 @@ GitHub Actions sprawdza:
 - Brakuje pełnego odzyskiwania sesji po wyczyszczeniu danych przeglądarki oraz limitowania prób PIN po IP.
 - Jest ogólna tablica wyników i dziennik korekt oraz neutralny model faz/tur/zegara, ale nie ma jeszcze reguł konkretnej konkurencji ani serwerowo utrwalanych rund.
 - Pan Presja nie ma jeszcze TTS ani komentarzy kontekstowych.
+
+## Research konkurencji
+
+Pierwsza notatka porównawcza: [Merlin, Monro](docs/COMPETITION_RESEARCH.md). Ta konkurencja pozostaje częściowo rozpoznana i zablokowana do czasu sprawdzenia oryginalnych nagrań.
 
 Nie commitujemy sekretów, service-role key ani pliku `.env.local`.
