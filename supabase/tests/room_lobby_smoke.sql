@@ -1,0 +1,148 @@
+\set ON_ERROR_STOP on
+
+begin;
+
+insert into auth.users (id) values
+  ('00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000002'),
+  ('00000000-0000-4000-8000-000000000003'),
+  ('00000000-0000-4000-8000-000000000004')
+on conflict do nothing;
+
+-- Host creates a room. PIN and TV key are returned once; only hashes are stored.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select public.create_room(8, 2, 'human', 'showman') as created \gset
+select (:'created'::jsonb ->> 'room_id') as room_id \gset
+select (:'created'::jsonb ->> 'pin') as pin \gset
+select (:'created'::jsonb ->> 'studio_key') as studio_key \gset
+
+select (
+  length(:'pin') = 8
+  and :'pin' ~ '^[A-F0-9]{8}$'
+  and length(:'studio_key') = 48
+) as credentials_have_expected_shape \gset
+\if :credentials_have_expected_shape
+\else
+  \echo 'FAIL: generated join credentials have an unexpected format'
+  \quit 1
+\endif
+
+-- Two guests join using separate anonymous identities.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+select public.join_room(:'pin', 'Ada') as first_join \gset
+select (:'first_join'::jsonb ->> 'player_id') as player_one_id \gset
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', true);
+select public.join_room(:'pin', 'Olek') as second_join \gset
+select (:'second_join'::jsonb ->> 'player_id') as player_two_id \gset
+
+-- The host can see the public roster and configure it.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select id as team_one_id from public.teams
+where room_id = :'room_id'::uuid order by sort_order limit 1 \gset
+select id as team_two_id from public.teams
+where room_id = :'room_id'::uuid order by sort_order desc limit 1 \gset
+
+select public.assign_player_team(:'room_id'::uuid, :'player_one_id'::uuid, :'team_one_id'::uuid);
+select public.assign_player_team(:'room_id'::uuid, :'player_two_id'::uuid, :'team_two_id'::uuid);
+
+-- Private role/word data belongs in private_player_state, not the public roster.
+select public.set_player_private_state(
+  :'room_id'::uuid,
+  :'player_one_id'::uuid,
+  'role',
+  '{"role":"secret","word":"TAJNE-HASLO"}'::jsonb
+);
+
+select public.record_public_event(
+  :'room_id'::uuid,
+  'lobby_ready',
+  '{"message":"Wszyscy gracze przypisani"}'::jsonb,
+  null
+);
+
+select public.set_room_status(:'room_id'::uuid, 'in_progress');
+
+-- A disconnected player can reconnect after the host starts the show.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+select public.join_room(:'pin', 'InnyPseudonim') as rejoin \gset
+select (
+  (:'rejoin'::jsonb ->> 'ok')::boolean
+  and (:'rejoin'::jsonb ->> 'reconnected')::boolean
+  and (:'rejoin'::jsonb ->> 'player_id') = :'player_one_id'
+  and (:'rejoin'::jsonb ->> 'nickname') = 'Ada'
+) as reconnect_keeps_identity \gset
+\if :reconnect_keeps_identity
+\else
+  \echo 'FAIL: player reconnect did not restore the existing identity'
+  \quit 1
+\endif
+
+-- The player can read their own private assignment, but not another player's.
+select count(*) = 1 as own_private_state_visible
+from public.private_player_state
+where player_id = :'player_one_id'::uuid \gset
+\if :own_private_state_visible
+\else
+  \echo 'FAIL: player cannot read their own private state'
+  \quit 1
+\endif
+
+select count(*) = 0 as other_private_state_hidden
+from public.private_player_state
+where player_id = :'player_two_id'::uuid \gset
+\if :other_private_state_hidden
+\else
+  \echo 'FAIL: player can read another player private state'
+  \quit 1
+\endif
+
+-- A separate TV device exchanges the one-time studio key for a read-only role.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', true);
+select (public.authorize_studio(:'room_id'::uuid, :'studio_key')->>'ok')::boolean
+  as studio_authorized \gset
+\if :studio_authorized
+\else
+  \echo 'FAIL: valid Studio TV key was rejected'
+  \quit 1
+\endif
+
+select count(*) = 2 as studio_can_read_roster
+from public.room_players
+where room_id = :'room_id'::uuid \gset
+\if :studio_can_read_roster
+\else
+  \echo 'FAIL: Studio TV cannot read the public roster'
+  \quit 1
+\endif
+
+select count(*) = 0 as studio_cannot_read_private_state
+from public.private_player_state \gset
+\if :studio_cannot_read_private_state
+\else
+  \echo 'FAIL: Studio TV can read private player state'
+  \quit 1
+\endif
+
+-- Authenticated users cannot bypass RPCs to read private room records or write tables.
+select not has_table_privilege(current_user, 'public.rooms', 'SELECT')
+  as room_records_are_private \gset
+\if :room_records_are_private
+\else
+  \echo 'FAIL: authenticated role has direct access to private room records'
+  \quit 1
+\endif
+
+select not has_table_privilege(current_user, 'public.room_players', 'INSERT')
+  as roster_writes_require_rpc \gset
+\if :roster_writes_require_rpc
+\else
+  \echo 'FAIL: authenticated role can write directly to the player roster'
+  \quit 1
+\endif
+
+reset role;
+rollback;
+
+\echo 'PASS: room lifecycle, reconnect, role separation and private player RLS'
