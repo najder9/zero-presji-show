@@ -21,13 +21,13 @@
 - The competition is presented as a variant of ordinary charades.
 - The active team tries to guess a phrase/answer from clues given by a teammate.
 - The clue-giver does not speak (user-confirmed).
-- At least one observed round uses drawing as a clue method.
+- The clue-giver communicates only by showing/acting out the answer; drawing is not allowed (user-confirmed).
 - A one-minute limit is mentioned in the #16 transcript.
 
 ## Unresolved rules — confirm before implementation
 
 1. Confirmed by the user: the clue-giver must remain silent. The exact scope of the silence rule (e.g. whether any vocal sounds are also forbidden) is not yet confirmed.
-2. Is drawing always allowed, or are clues normally acted out?
+2. Confirmed by the user: the clue-giver may only show/act out the answer; drawing is not allowed.
 3. Does the clue-giver change after each word/card or only between rounds?
 4. Is the target always a multiword saying/phrase, or can it be a single word?
 5. Does each correctly guessed answer score one point? How are skipped/invalid clues handled?
@@ -36,7 +36,7 @@
 ## Digital adaptation considerations (not official rules)
 
 - Do not implement until clue methods, scoring, and turn structure are confirmed.
-- If drawing is part of the actual rules, provide a private drawing canvas for the clue-giver and expose it only to the guessing team; otherwise a public canvas may reveal information to the other team.
+- The digital version should support silent acting/showing only; do not provide a drawing canvas.
 
 ## Implementation gate
 
