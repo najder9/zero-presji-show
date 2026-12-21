@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CompetitionCatalogItem } from "@/lib/content/competition-catalog";
+import type { CompetitionCatalogItem } from "../content/competition-catalog";
 import {
   abortRun,
   advanceTurn,
