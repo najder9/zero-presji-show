@@ -76,3 +76,13 @@ All transcripts are automatic speech-to-text and may contain errors. They suppor
 ## Implementation gate
 
 **Do not implement or enable this competition yet.** The rules are partially understood, but role count, scoring, failed guesses, team assignment and the exact round structure remain unresolved. Review the original videos and confirm these points before writing a deterministic game definition and tests.
+
+
+## User-confirmed rules — 21 December 2026
+
+The user reviewed the preliminary description and confirmed that the Szpieg rules above are correct. Two additional implementation rules are explicit:
+
+- There is **always exactly one spy**, regardless of player count.
+- At the start of every new turn/round, the spy role is randomly assigned to a player. The same player may randomly receive the spy card again in a later turn; the system must not enforce rotation or prevent consecutive repeats.
+
+These are user-confirmed product rules. They supersede any assumption that the spy must rotate to a different person. The exact scoring values, failed-guess consequences and full question/round sequence still need separate confirmation unless already verified from the original recording.
