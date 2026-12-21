@@ -9,7 +9,7 @@
 
 | Konkurencja | Dowód występowania | Status researchu |
 |---|---|---|
-| **Szpieg** | S5E8, S5E14; opis formatu na standup.pl | Do rozpracowania |
+| **Szpieg** | S5E8, S5E14; S4/S3 transcripts | Partially understood — [research note](COMPETITION_RESEARCH_SZPIEG.md) |
 | **Gra na P** | S4E12, S4E14, S5E14 | Do rozpracowania |
 | **Bomba / Tykająca Bomba** | S4E12, S4E14, S5E8; S5E6 | Do rozpracowania |
 | **9,5 sekundy** | S5E8, S5E6 | Do rozpracowania |
