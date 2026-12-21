@@ -8,10 +8,12 @@ import {
   getPrivatePlayerState,
   getRoomPublicState,
   getRoomRoster,
+  getActiveCompetitionRun,
   getRoomScores,
   leaveRoom,
   subscribeToPrivatePlayerState,
   subscribeToRoom,
+  type PersistedCompetitionRun,
   type PrivatePlayerState,
   type TeamScore
 } from "@/lib/supabase/room-api";
@@ -26,6 +28,7 @@ export default function PlayerRoomPage() {
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
+  const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [playerName, setPlayerName] = useState("");
   const [privateState, setPrivateState] = useState<PrivatePlayerState | null>(null);
@@ -34,11 +37,12 @@ export default function PlayerRoomPage() {
   const [leaving, setLeaving] = useState(false);
 
   const refresh = useCallback(async (currentPlayerId: string) => {
-    const [nextRoom, roster, nextPrivateState, nextScores] = await Promise.all([
+    const [nextRoom, roster, nextPrivateState, nextScores, nextRun] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getPrivatePlayerState(currentPlayerId),
-      getRoomScores(roomId)
+      getRoomScores(roomId),
+      getActiveCompetitionRun(roomId)
     ]);
     if (!roster.players.some((player) => player.id === currentPlayerId)) {
       setPrivateState(null);
@@ -53,6 +57,7 @@ export default function PlayerRoomPage() {
     setTeams(roster.teams);
     setPrivateState(nextPrivateState);
     setScores(nextScores);
+    setActiveRun(nextRun);
   }, [roomId]);
 
   useEffect(() => {
@@ -160,6 +165,24 @@ export default function PlayerRoomPage() {
               <strong>{currentTeam?.name ?? "Jeszcze nieprzypisana"}</strong>
               <span>{room.status === "lobby" ? "Czekaj na rozpoczęcie show." : room.status === "paused" ? "Prowadzący wstrzymał grę." : room.status === "finished" ? "Dzięki za udział!" : "Show trwa. Patrz na ekran TV."}</span>
             </div>
+
+            {activeRun && (
+              <section className="player-turn-card">
+                <p className="eyebrow">AKTYWNA KONKURENCJA</p>
+                <h2>{activeRun.phase_label}</h2>
+                <div className="player-run-meta">
+                  <span>RUNDA {activeRun.round_number}</span>
+                  <span>STAN: {activeRun.status.toUpperCase()}</span>
+                </div>
+                {activeRun.active_turn_index !== null && (
+                  <strong className="player-turn-callout">
+                    {activeRun.turn_order[activeRun.active_turn_index] === playerId
+                      ? "TERAZ TWOJA KOLEJ"
+                      : `TERAZ GRA: ${players.find((player) => player.id === activeRun.turn_order[activeRun.active_turn_index!])?.nickname ?? "INNY GRACZ"}`}
+                  </strong>
+                )}
+              </section>
+            )}
 
             <section className="player-scoreboard-card">
               <p className="eyebrow">WYNIK WIECZORU</p>
