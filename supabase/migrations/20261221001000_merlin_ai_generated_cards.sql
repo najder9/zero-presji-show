@@ -31,6 +31,7 @@ create index merlin_ai_cards_room_created
 create table public.merlin_ai_card_names (
   room_id uuid not null references public.rooms(id) on delete cascade,
   normalized_name varchar(120) not null,
+  display_name varchar(120) not null,
   card_id uuid not null references public.merlin_ai_cards(id) on delete cascade,
   is_alias boolean not null default false,
   primary key (room_id, normalized_name)
@@ -126,7 +127,7 @@ begin
   select coalesce(jsonb_agg(name_value order by name_value), '[]'::jsonb)
   into v_used_names
   from (
-    select distinct normalized_name as name_value
+    select distinct display_name as name_value
     from public.merlin_ai_card_names
     where room_id = p_room_id
 
@@ -210,6 +211,7 @@ begin
   end if;
 
   if char_length(btrim(coalesce(p_character_name, ''))) not between 2 and 120
+    or p_category is null
     or p_category not in ('real_person', 'fictional_character')
     or cardinality(coalesce(p_forbidden_words, array[]::text[])) <> 3
     or cardinality(coalesce(p_aliases, array[]::text[])) > 6 then
@@ -253,16 +255,26 @@ begin
     raise exception 'DUPLICATE_ALIAS_IN_MERLIN_CARD';
   end if;
 
-  -- Also respect cards drawn from the legacy prototype bank in this room.
-  if exists (
-    select 1
-    from public.merlin_room_card_draws d
-    join public.merlin_card_bank b on b.card_key = d.card_key
-    where d.room_id = p_room_id
-      and public.normalize_merlin_character_name(b.character_name) = v_name_key
-  ) then
-    raise exception 'MERLIN_DUPLICATE_CHARACTER';
-  end if;
+  -- Reject both the primary name and any aliases already used in this room,
+  -- including cards dealt by the legacy prototype bank.
+  foreach v_name in array v_names loop
+    v_name_key := public.normalize_merlin_character_name(v_name);
+
+    if exists (
+      select 1
+      from public.merlin_ai_card_names n
+      where n.room_id = p_room_id
+        and n.normalized_name = v_name_key
+    ) or exists (
+      select 1
+      from public.merlin_room_card_draws d
+      join public.merlin_card_bank b on b.card_key = d.card_key
+      where d.room_id = p_room_id
+        and public.normalize_merlin_character_name(b.character_name) = v_name_key
+    ) then
+      raise exception 'MERLIN_DUPLICATE_CHARACTER';
+    end if;
+  end loop;
 
   insert into public.merlin_ai_cards (
     room_id, character_name, normalized_character_name, category,
@@ -291,10 +303,10 @@ begin
     end if;
 
     insert into public.merlin_ai_card_names (
-      room_id, normalized_name, card_id, is_alias
+      room_id, normalized_name, display_name, card_id, is_alias
     )
     values (
-      p_room_id, v_name_key, v_card_id,
+      p_room_id, v_name_key, v_name, v_card_id,
       v_name_key <> public.normalize_merlin_character_name(p_character_name)
     );
   end loop;
