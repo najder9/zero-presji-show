@@ -6,7 +6,7 @@ Cyfrowa wersja domówkowego show: telewizor jest ekranem programu, telefony ucze
 
 **Fundament lobby online jest zaimplementowany w repozytorium i przechodzi testy CI.** Aplikacja zawiera konfigurację pokoju, PIN/QR, ekran prowadzącego, Studio TV, ekran gracza, synchronizację publicznego rosteru przez Supabase Realtime oraz odseparowany prywatny stan graczy.
 
-Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie siedem migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
+Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie osiem migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Zasady konkurencji muszą zostać odtworzone z materiałów źródłowych przed ich implementacją. Nie wolno wyprowadzać reguł z samych nazw gier.
 
@@ -87,7 +87,7 @@ GitHub Actions sprawdza:
 - kontrolę TypeScript;
 - build produkcyjny Next.js;
 - testy jednostkowe neutralnego silnika konkurencji;
-- zastosowanie siedmiu migracji do czystego PostgreSQL 17;
+- zastosowanie ośmiu migracji do czystego PostgreSQL 17;
 - serwerowy cykl run start/turn/pause/resume/complete na syntetycznej definicji testowej;
 - obliczanie widocznego czasu z zapisanego znacznika startu i zachowanego czasu pauzy;
 - tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
@@ -95,7 +95,8 @@ GitHub Actions sprawdza:
 - korekty wyniku, cofanie korekt i odczyt tablicy przez TV;
 - dziennik dołączeń, przydziałów drużyn oraz zmian konfiguracji/statusu;
 - neutralny model silnika oraz serwerowe przechowywanie zweryfikowanych przebiegów konkurencji; prowadzący ma sterowanie przebiegiem, a TV i telefony widzą wspólny zegar (brak dopuszczonych realnych gier);
-- separację danych prywatnych gracza od publicznego ekranu TV.
+- separację danych prywatnych gracza od publicznego ekranu TV;
+- prywatność definicji konkurencji i host-only RPC zwracające wyłącznie włączone, zweryfikowane wpisy.
 
 [Historia testów CI](https://github.com/najder9/zero-presji-show/actions).
 
