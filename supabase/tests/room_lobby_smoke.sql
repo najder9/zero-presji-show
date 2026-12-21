@@ -424,6 +424,112 @@ where player_id = :'player_one_id'::uuid \gset
 \endif
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 
+-- AI generation is host-only, private and permanently de-duplicated by name and aliases.
+select not has_table_privilege(current_user, 'public.merlin_ai_cards', 'SELECT')
+  as merlin_ai_cards_are_private \gset
+\if :merlin_ai_cards_are_private
+\else
+  \echo 'FAIL: authenticated role can read private AI-generated cards'
+  \quit 1
+\endif
+
+select not has_table_privilege(current_user, 'public.merlin_ai_card_names', 'SELECT')
+  as merlin_ai_names_are_private \gset
+\if :merlin_ai_names_are_private
+\else
+  \echo 'FAIL: authenticated role can read private AI-generated card names'
+  \quit 1
+\endif
+
+select public.begin_merlin_ai_generation(:'room_id'::uuid) as ai_generation_context \gset
+select jsonb_typeof(:'ai_generation_context'::jsonb -> 'used_names') = 'array'
+  as ai_context_contains_used_names \gset
+\if :ai_context_contains_used_names
+\else
+  \echo 'FAIL: AI generation context did not return a list of used names'
+  \quit 1
+\endif
+
+select public.save_merlin_ai_generated_card(
+  :'room_id'::uuid,
+  :'player_one_id'::uuid,
+  'Postać AI do testów',
+  'fictional_character',
+  array['Alias testowy', 'Inny przydomek'],
+  array['tabu alpha', 'tabu beta', 'tabu gamma']
+) as ai_card_saved \gset
+select (:'ai_card_saved'::jsonb ->> 'generated_count')::integer = 1
+  as ai_card_saved_and_counted \gset
+\if :ai_card_saved_and_counted
+\else
+  \echo 'FAIL: AI-generated card was not saved and counted'
+  \quit 1
+\endif
+
+-- The primary name cannot return later under one of its aliases.
+select set_config('test.room_id', :'room_id', true);
+select set_config('test.player_id', :'player_one_id', true);
+do $aidedupe$
+declare
+  duplicate_was_rejected boolean := false;
+begin
+  begin
+    perform public.save_merlin_ai_generated_card(
+      current_setting('test.room_id')::uuid,
+      current_setting('test.player_id')::uuid,
+      'Alias testowy',
+      'fictional_character',
+      array[]::text[],
+      array['tabu delta', 'tabu epsilon', 'tabu zeta']
+    );
+  exception when others then
+    duplicate_was_rejected := sqlerrm = 'MERLIN_DUPLICATE_CHARACTER';
+  end;
+  if not duplicate_was_rejected then
+    raise exception 'FAIL: an existing card alias was accepted as a new character';
+  end if;
+end;
+$aidedupe$;
+
+-- A private card reaches only the assigned player; the public journal contains no answer or taboo words.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+select (
+  private_kind = 'merlin-monro-card'
+  and private_payload ->> 'character' = 'Postać AI do testów'
+  and jsonb_array_length(private_payload -> 'forbidden_words') = 3
+) as ai_card_visible_to_assigned_player
+from public.private_player_state
+where player_id = :'player_one_id'::uuid \gset
+\if :ai_card_visible_to_assigned_player
+\else
+  \echo 'FAIL: the assigned player could not read their AI card'
+  \quit 1
+\endif
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', true);
+select count(*) = 0 as ai_card_hidden_from_other_player
+from public.private_player_state
+where player_id = :'player_one_id'::uuid \gset
+\if :ai_card_hidden_from_other_player
+\else
+  \echo 'FAIL: another player could read the AI card'
+  \quit 1
+\endif
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+
+select count(*) = 1
+  and bool_and(not (public_payload ? 'character'))
+  and bool_and(not (public_payload ? 'forbidden_words'))
+  as ai_card_event_hides_secret_content
+from public.game_events
+where room_id = :'room_id'::uuid
+  and event_type = 'merlin_ai_card_generated' \gset
+\if :ai_card_event_hides_secret_content
+\else
+  \echo 'FAIL: public AI card event contains private card content'
+  \quit 1
+\endif
+
 select count(*) = 1 as room_status_change_is_journaled
 from public.game_events
 where room_id = :'room_id'::uuid
@@ -633,6 +739,26 @@ where room_id = :'room_id'::uuid \gset
 \if :merlin_history_survives_recipient_departure
 \else
   \echo 'FAIL: player departure removed Merlin card no-repeat history'
+  \quit 1
+\endif
+
+select count(*) = 1
+  and count(*) filter (where assigned_player_id is null) = 1
+  as ai_card_history_survives_recipient_departure
+from public.merlin_ai_cards
+where room_id = :'room_id'::uuid \gset
+\if :ai_card_history_survives_recipient_departure
+\else
+  \echo 'FAIL: player departure removed AI no-repeat card history'
+  \quit 1
+\endif
+
+select count(*) = 3 as ai_card_names_and_aliases_survive_departure
+from public.merlin_ai_card_names
+where room_id = :'room_id'::uuid \gset
+\if :ai_card_names_and_aliases_survive_departure
+\else
+  \echo 'FAIL: primary name/aliases were removed after the recipient left'
   \quit 1
 \endif
 
