@@ -1063,3 +1063,32 @@ a { color: inherit; text-decoration: none; }
   .merlin-forbidden-list { grid-template-columns: 1fr; }
   .merlin-forbidden-list span { min-height: 36px; }
 }
+
+
+/* Merlin, Monro round setup and provisional adjudication */
+.merlin-turn-select {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  margin: 4px 0 12px;
+  padding: 0 11px;
+  color: var(--text);
+  background: #0c0e12;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  outline: none;
+  font-size: 10px;
+}
+.merlin-turn-select:focus { border-color: rgba(215,255,84,.45); }
+.merlin-adjudication {
+  margin-top: 13px;
+  padding: 13px;
+  border: 1px solid rgba(215,255,84,.16);
+  border-radius: 7px;
+  background: rgba(215,255,84,.025);
+}
+.merlin-adjudication > strong { display: block; font-size: 11px; }
+.merlin-adjudication > p { margin: 7px 0 10px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.merlin-live-turn-card .room-setting { margin-top: 6px; }
+.tv-merlin-turn-live { border-top: 1px solid rgba(215,255,84,.15); }
+.tv-merlin-turn-live .tv-studio-timer { margin-top: 12px; }
