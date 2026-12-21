@@ -133,7 +133,7 @@ begin
 
     union
 
-    select distinct public.normalize_merlin_character_name(b.character_name)
+    select distinct b.character_name
     from public.merlin_room_card_draws d
     join public.merlin_card_bank b on b.card_key = d.card_key
     where d.room_id = p_room_id
