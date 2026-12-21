@@ -525,7 +525,7 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 set row_security = off
-as $
+as $$
 declare
   v_status text;
   v_team_count integer;
@@ -571,7 +571,7 @@ begin
   from assignments a
   where p.id = a.player_id;
 end;
-$;
+$$;
 
 create or replace function public.assign_player_team(
   p_room_id uuid,
