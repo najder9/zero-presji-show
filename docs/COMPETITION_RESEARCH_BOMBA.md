@@ -1,7 +1,7 @@
 # Research note: Bomba
 
 **Research date:** 21 December 2026  
-**Status:** partially understood — core loop visible, full scoring/handicap rules unresolved  
+**Status:** postponed to the finale — core loop partially understood; exact timing and edge cases unresolved  
 **Catalog key:** `bomba`
 
 ## Sources examined
@@ -37,9 +37,15 @@
 | Handicap formula | One transcript describes score difference divided by a divisor; examples use different divisors (2 or 4) and rounded seconds | Medium — likely episode/game-specific configuration |
 | Answer format | The card contains a two-part/two-word phrase (example in transcript: “łódź podwodna”) | High |
 
+## User-confirmed decisions
+
+- Bomba is a **finale-only competition** in the app's show flow; research and implementation should be postponed until the other competitions are mapped.
+- The handicap divisor is **2**: the score difference is divided by two to calculate the delay for the team that is behind. The exact rounding rule and when the delay applies still need confirmation.
+- The user compares the core feel to **hot potato**: teams pass the ticking bomb back and forth, and the team holding it when it explodes loses.
+
 ## Important nuance
 
-The transcripts repeatedly describe a handicap for the team currently behind: it must wait a calculated number of seconds before drawing its next card. One episode describes dividing the score gap by 4, while other episodes use division by 2. This suggests a configurable or episode-specific divisor, not one universal fixed formula. Do not hardcode a divisor until the user confirms the intended version.
+Transcripts from different episodes mention different divisors (2 or 4). For this project, follow the user's confirmed version: divide by 2. Treat other observed versions as episode-specific variants, not the default rule.
 
 The timer is not described as a normal fixed-duration round. The bomb itself determines when the game ends. The exact random duration, sound/visual warnings and whether the countdown is visible to anyone are not established by these transcripts.
 
@@ -47,7 +53,7 @@ The timer is not described as a normal fixed-duration round. The bomb itself det
 
 1. Is the bomb duration randomized? If yes, what is the minimum and maximum?
 2. Is the countdown hidden from every player, including the host, or can the host see it?
-3. Is the handicap divisor always 2, always 4, or configured per episode/game? How is rounding handled?
+3. How is the score-gap/2 handicap rounded (down, up, or nearest second)?
 4. Is the handicap calculated from the score difference at the start of the game, and does it apply only once at the beginning?
 5. Does the disadvantaged team wait before drawing its first card only, or before every card/turn?
 6. Do teams alternate after every correctly guessed card, with no other way to pass the bomb?
@@ -70,4 +76,4 @@ The timer is not described as a normal fixed-duration round. The bomb itself det
 
 ## Implementation gate
 
-**Do not implement or enable this competition yet.** The central loop is well supported by repeated transcript explanations, but bomb duration, exact handicap calculation, pass/invalid-clue handling, clue restrictions and the scoring consequence need confirmation. The original recordings should be reviewed before the rules are marked verified.
+**Do not implement or enable this competition yet.** This is intentionally postponed until the finale stage of the project. The user-confirmed core framing is hot-potato-like, and the handicap divisor is 2. Bomb duration, exact rounding, pass/invalid-clue handling, clue restrictions and the scoring consequence still need confirmation. Review original recordings before marking the rules verified.
