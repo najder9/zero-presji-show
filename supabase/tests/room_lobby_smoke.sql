@@ -39,13 +39,39 @@ select (:'second_join'::jsonb ->> 'player_id') as player_two_id \gset
 
 -- The host can see the public roster and configure it.
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
-select id as team_one_id from public.teams
-where room_id = :'room_id'::uuid order by sort_order limit 1 \gset
-select id as team_two_id from public.teams
-where room_id = :'room_id'::uuid order by sort_order desc limit 1 \gset
+select public.auto_assign_room_players(:'room_id'::uuid);
 
-select public.assign_player_team(:'room_id'::uuid, :'player_one_id'::uuid, :'team_one_id'::uuid);
-select public.assign_player_team(:'room_id'::uuid, :'player_two_id'::uuid, :'team_two_id'::uuid);
+select count(distinct team_id) = 2 as auto_assignment_is_balanced
+from public.room_players
+where room_id = :'room_id'::uuid \gset
+\if :auto_assignment_is_balanced
+\else
+  \echo 'FAIL: automatic team assignment did not distribute players across teams'
+  \quit 1
+\endif
+
+-- Changing host mode/capacity must preserve assignments if team count is unchanged.
+select public.update_room_configuration(
+  :'room_id'::uuid, 10, 2, 'pan-presja', 'gentleman'
+);
+select count(*) = 2 as configuration_preserved_team_assignments
+from public.room_players
+where room_id = :'room_id'::uuid and team_id is not null \gset
+\if :configuration_preserved_team_assignments
+\else
+  \echo 'FAIL: editing non-team settings unexpectedly cleared team assignments'
+  \quit 1
+\endif
+
+select (
+  select host_mode = 'pan-presja' and host_persona = 'gentleman' and max_players = 10
+  from public.room_public_state where room_id = :'room_id'::uuid
+) as public_configuration_updated \gset
+\if :public_configuration_updated
+\else
+  \echo 'FAIL: public room configuration did not update'
+  \quit 1
+\endif
 
 -- Private role/word data belongs in private_player_state, not the public roster.
 select public.set_player_private_state(
