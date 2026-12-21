@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { competitionCatalog } from "@/lib/content/competition-catalog";
 import { QRCodeSVG } from "qrcode.react";
@@ -95,6 +95,7 @@ export default function ControlRoomPage() {
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("Łączenie z pokojem...");
+  const expiringMerlinTurnId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
@@ -134,6 +135,29 @@ export default function ControlRoomPage() {
     const intervalId = window.setInterval(() => setClockNow(Date.now()), 250);
     return () => window.clearInterval(intervalId);
   }, []);
+
+  useEffect(() => {
+    if (!activeMerlinTurn || activeMerlinTurn.status !== "running") {
+      expiringMerlinTurnId.current = null;
+      return;
+    }
+
+    const remainingMs = getPersistedRemainingMs(activeMerlinTurn, clockNow + clockOffsetMs);
+    if (remainingMs > 0 || expiringMerlinTurnId.current === activeMerlinTurn.id) return;
+
+    expiringMerlinTurnId.current = activeMerlinTurn.id;
+    void transitionMerlinTurn(activeMerlinTurn.id, "complete", activeMerlinTurn.revision)
+      .then(async () => {
+        await refresh();
+        setNotice("Czas minął. Tura Merlin, Monro została automatycznie zakończona.");
+      })
+      .catch(async (error: unknown) => {
+        expiringMerlinTurnId.current = null;
+        await refresh().catch(() => undefined);
+        const message = error instanceof Error ? error.message : "Nie udało się automatycznie zakończyć tury.";
+        if (!message.includes("REVISION_CONFLICT")) setNotice(message);
+      });
+  }, [activeMerlinTurn, clockNow, clockOffsetMs, refresh]);
 
   useEffect(() => {
     let active = true;
@@ -366,19 +390,29 @@ export default function ControlRoomPage() {
 
   async function adjudicateMerlinCard(outcome: MerlinCardOutcome) {
     if (!activeMerlinTurn) return;
+    const turnId = activeMerlinTurn.id;
+    const describerPlayerId = activeMerlinTurn.describer_player_id;
     setPending(true);
     try {
-      const result = await resolveMerlinCard(activeMerlinTurn.id, activeMerlinTurn.revision, outcome);
-      await refresh();
+      const result = await resolveMerlinCard(turnId, activeMerlinTurn.revision, outcome);
       const label = outcome === "correct" ? "Poprawna odpowiedź" : outcome === "foul" ? "Zakazane słowo" : "Pas";
-      setNotice(`${label}: ${result.delta > 0 ? "+" : ""}${result.delta} pkt. (punktacja robocza). Wynik drużyny: ${result.score}.`);
+      setNotice(`${label}: ${result.delta > 0 ? "+" : ""}${result.delta} pkt. Wynik drużyny: ${result.score}. AI przygotowuje następną kartę...`);
+
+      if (!describerPlayerId) throw new Error("Opisujący opuścił pokój. Przygotuj nową turę.");
+
+      const nextCard = await generateMerlinCardForPlayer(roomId, describerPlayerId, turnId);
+      setMerlinGeneratedCount(nextCard.generated_count);
+      await refresh();
+      setNotice(`${label}: ${result.delta > 0 ? "+" : ""}${result.delta} pkt. Następna karta jest już na prywatnym ekranie opisującego.`);
     } catch (error) {
+      await refresh().catch(() => undefined);
       const message = error instanceof Error ? error.message : "Nie udało się rozliczyć karty.";
       if (message.includes("REVISION_CONFLICT")) {
-        await refresh();
         setNotice("Stan tury zmienił się na innym ekranie. Nie naliczono punktów drugi raz.");
+      } else if (message.includes("TIMER_EXPIRED")) {
+        setNotice("Czas minął podczas przygotowania kolejnej karty. Tura zostanie zakończona.");
       } else {
-        setNotice(message);
+        setNotice(`Karta rozliczona lub nie została rozliczona. ${message} Jeśli karta nie pojawiła się, możesz ponowić generowanie.`);
       }
     } finally {
       setPending(false);
@@ -872,7 +906,7 @@ export default function ControlRoomPage() {
               <span className="panel-counter">AI / NO REPEAT</span>
             </div>
             <p className="room-hint">
-              Karty są generowane przez AI przy każdym kliknięciu. Odpowiedź i trzy tabu widzi tylko opisujący. Zgadujący i Studio TV widzą wyłącznie drużynę, role i minutnik.
+              Po każdym rozliczeniu karta zmienia się automatycznie. AI generuje kolejną kartę w trakcie biegnącej minuty. Odpowiedź i trzy tabu widzi tylko opisujący.
             </p>
             {activeMerlinTurn ? (
               <>
@@ -956,7 +990,7 @@ export default function ControlRoomPage() {
                   )
                 )}
                 {activeMerlinTurn.current_card_id === null && activeMerlinTurn.status !== "ready" && (
-                  <p className="room-hint">Po rozliczeniu karty możesz wygenerować następną, aż do końca czasu.</p>
+                  <p className="room-hint">Po rozliczeniu AI automatycznie przygotuje następną kartę. Minutnik nie zatrzymuje się na czas generowania.</p>
                 )}
                 <p className="room-hint">Rewizja tury: {activeMerlinTurn.revision}. Każde rozliczenie jest jednorazowe i zapisane w dzienniku.</p>
               </>
