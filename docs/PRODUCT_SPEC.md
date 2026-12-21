@@ -70,6 +70,8 @@ The repository now contains the first online lobby foundation:
 
 The application has not yet been connected to a live Supabase project. Applying the migrations and adding the project URL/publishable key are required before the online flow can be used by a real group.
 
+A tested, competition-neutral state-transition module now models run lifecycle, pause/resume timers, turns and rounds. It refuses to create a run from any catalog item whose rules are not verified. This module is not persisted or wired to the live Control Room yet; see [GAME_ENGINE.md](GAME_ENGINE.md).
+
 The scoreboard is deliberately generic. No game-specific scoring rule, phase, turn order or timer has been implemented. Those require verified competition definitions.
 
 ## Competition research status
