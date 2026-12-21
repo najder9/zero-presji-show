@@ -15,13 +15,13 @@
 2. **Zero Presji Show #2 — Ruciński, Sikora, Walaszczyk, Chałupka, Termos (Rewanż)**  
    Original recording (Kanał Komediowy): https://www.youtube.com/watch?v=pvI6HldhGV4  
    Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-rewanz-3/  
-   Most useful passage: 03:13–03:56. It independently repeats the roles, the three forbidden words, the negative point for a taboo word or skipping a card, and the warning sound for a foul. At 04:52 the end of the first one-minute turn is called; the next turn begins around 05:16 and another round is introduced around 06:40. Around 06:55 the team score is counted. Around 07:59 a host awards an additional point for a particular clue path, so it is not safe to assume that every scoring event is purely automatic.
+   Most useful passage: 03:13–03:56. It independently repeats the roles, the three forbidden words, the negative point for a taboo word or skipping a card, and the warning sound for a foul. At 04:52 the end of the first one-minute turn is called; the next turn begins around 05:16 and another round is introduced around 06:40. Around 06:55 and 12:44 the teams' totals are counted. The transcript also captures disputes about whether an answer/forbidden word occurred before or after time; the exact adjudication rule is not clear.
 3. **Zero Presji Show #7 — Ruciński, Sikora, Piasecka, Domagała, Termos**  
    Original recording (Kanał Komediowy): https://www.youtube.com/watch?v=MBW5K1gIztU  
    Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-piasecka-domagala-termos/  
    The transcript's chapter summary identifies “Merlin Monroe” and describes guessing characters while avoiding forbidden words. The gameplay excerpts show further timed turns and rounds. Its automated transcription is noisy, and its chapter timestamps should not be treated as a substitute for checking the recording.
 
-The #2 and #9 transcripts give the clearest rule-level evidence; #7 independently identifies the same game and supports its recurring presence. The original recordings are linked above for the required next verification pass. The same basic format is independently described in three episode transcripts (#2, #7 and #9). This is a stronger signal than a single transcript, but all three are automated speech-to-text outputs. They are supporting evidence, not primary rules documents.
+The #2 and #9 transcripts give the clearest rule-level evidence; #7 independently identifies the same game and supports its recurring presence. In #2, the transcript explicitly shows a one-minute turn boundary and teams taking turns. The original recordings are linked above for the required next verification pass. The same basic format is independently described in three episode transcripts (#2, #7 and #9). This is a stronger signal than a single transcript, but all three are automated speech-to-text outputs. They are supporting evidence, not primary rules documents.
 
 ## Mechanics supported so far
 
@@ -32,8 +32,8 @@ The #2 and #9 transcripts give the clearest rule-level evidence; #7 independentl
 | Forbidden words | Three words are attached to a character/card; the clue-giver must avoid them | High |
 | Time | One minute is explicitly stated in #9; a one-minute turn boundary is also audible in #2 | High |
 | Penalty | A forbidden word or discarding/skipping a card incurs a negative point | High |
-| Correct answer score | The dialogue counts positive points for guessed cards, but the transcript does not provide a complete, unambiguous scoring rule | Medium |
-| Additional points | At least one host appears to award an extra point for a particularly good clue path; unclear whether this is an official rule or a discretionary host decision | Low–medium |
+| Correct answer score | Dialogue indicates points are awarded for accepted answers; +1 per accepted card is the likely rule, but the exact universal arithmetic still needs to be checked against the recording | Medium |
+| Extra/bonus points | No reliable evidence of a separate discretionary bonus rule. Phrases such as “super punkt” may simply acknowledge a normal accepted answer | Low |
 | Teams and turn sequence | Teams take turns; multiple turns and subsequent rounds are shown | Medium–high |
 | Role rotation | The excerpts suggest different participants take the clue-giver/guesser roles in later turns, but the exact rotation pattern is not stated clearly | Medium |
 
@@ -49,7 +49,7 @@ The #2 and #9 transcripts give the clearest rule-level evidence; #7 independentl
 8. How are aliases, pseudonyms, alternative spellings and partially correct names judged?
 9. Can the clue-giver return to a skipped card or is it permanently discarded?
 10. Who adjudicates a disputed answer or accidental taboo word? Is the warning sound purely informational or does it trigger an automatic penalty?
-11. Are extra points for particularly clever clues a recurring formal rule or a host's discretionary bonus?
+11. Is there any separate bonus-point rule, or are remarks such as “super punkt” simply the normal point for an accepted answer?
 12. What happens on a tie, interrupted turn or technical failure?
 13. Are there episode/season variants to the deck, timer, role rotation or scoring?
 
