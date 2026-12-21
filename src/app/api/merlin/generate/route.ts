@@ -59,12 +59,15 @@ export async function POST(request: Request) {
   const body = payload as Record<string, unknown>;
   const roomId = body.roomId;
   const playerId = body.playerId;
+  const turnId = body.turnId;
 
   if (
     typeof roomId !== "string" ||
     typeof playerId !== "string" ||
+    typeof turnId !== "string" ||
     !UUID_PATTERN.test(roomId) ||
-    !UUID_PATTERN.test(playerId)
+    !UUID_PATTERN.test(playerId) ||
+    !UUID_PATTERN.test(turnId)
   ) {
     return errorResponse("Nieprawidłowy pokój lub uczestnik.", 400);
   }
@@ -85,8 +88,8 @@ export async function POST(request: Request) {
     }
 
     const { data: contextData, error: contextError } = await supabase.rpc(
-      "begin_merlin_ai_generation",
-      { p_room_id: roomId }
+      "begin_merlin_ai_turn_generation",
+      { p_room_id: roomId, p_turn_id: turnId, p_player_id: playerId }
     );
 
     if (contextError) {
@@ -95,6 +98,18 @@ export async function POST(request: Request) {
       }
       if (contextError.message.includes("ROOM_NOT_RUNNING")) {
         return errorResponse("Rozpocznij show przed generowaniem kart.", 409);
+      }
+      if (contextError.message.includes("MERLIN_TURN_NOT_RUNNING")) {
+        return errorResponse("Najpierw uruchom minutnik tej tury.", 409);
+      }
+      if (contextError.message.includes("MERLIN_PLAYER_IS_NOT_DESCRIBER")) {
+        return errorResponse("Karta może trafić tylko do wybranego opisującego.", 403);
+      }
+      if (contextError.message.includes("MERLIN_CARD_ALREADY_ACTIVE")) {
+        return errorResponse("Najpierw rozlicz obecną kartę.", 409);
+      }
+      if (contextError.message.includes("TIMER_EXPIRED")) {
+        return errorResponse("Czas tej tury już minął.", 409);
       }
       if (contextError.message.includes("MERLIN_AI_RATE_LIMIT")) {
         return errorResponse("Za dużo losowań w krótkim czasie. Daj modelowi chwilę odpocząć.", 429);
@@ -152,9 +167,10 @@ export async function POST(request: Request) {
       }
 
       const { data: savedData, error: saveError } = await supabase.rpc(
-        "save_merlin_ai_generated_card",
+        "save_merlin_ai_turn_card",
         {
           p_room_id: roomId,
+          p_turn_id: turnId,
           p_player_id: playerId,
           p_character_name: card.characterName,
           p_category: card.category,
@@ -187,6 +203,18 @@ export async function POST(request: Request) {
       }
       if (saveError.message.includes("PLAYER_NOT_IN_ROOM")) {
         return errorResponse("Wybrany gracz nie należy już do tego pokoju.", 409);
+      }
+      if (saveError.message.includes("MERLIN_TURN_NOT_RUNNING")) {
+        return errorResponse("Tura została wstrzymana lub zakończona.", 409);
+      }
+      if (saveError.message.includes("MERLIN_CARD_ALREADY_ACTIVE")) {
+        return errorResponse("Ktoś zdążył już wygenerować kartę dla tej tury.", 409);
+      }
+      if (saveError.message.includes("MERLIN_PLAYER_IS_NOT_DESCRIBER")) {
+        return errorResponse("To nie jest wybrany opisujący.", 403);
+      }
+      if (saveError.message.includes("TIMER_EXPIRED")) {
+        return errorResponse("Czas tej tury już minął.", 409);
       }
       if (saveError.message.includes("ROOM_NOT_RUNNING")) {
         return errorResponse("Show zostało wstrzymane lub zakończone.", 409);
