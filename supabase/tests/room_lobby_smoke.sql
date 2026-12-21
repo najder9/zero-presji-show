@@ -58,8 +58,7 @@ select (:'created'::jsonb ->> 'studio_key') as studio_key \gset
 
 -- Only a host can enumerate definitions, and the private table is not directly readable.
 select count(*) = 1 as host_sees_only_enabled_verified_definition
-from public.list_launchable_competitions(:'room_id'::uuid)
-where key = 'test-only' \gset
+from public.list_launchable_competitions(:'room_id'::uuid) \gset
 \if :host_sees_only_enabled_verified_definition
 \else
   \echo 'FAIL: host did not receive exactly the enabled verified definition'
