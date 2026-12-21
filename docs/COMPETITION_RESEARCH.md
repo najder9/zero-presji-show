@@ -21,7 +21,7 @@
    Transcript: https://sozai.app/transcript/zero-presji-show-rucinski-sikora-piasecka-domagala-termos/  
    The transcript's chapter summary identifies “Merlin Monroe” and describes guessing characters while avoiding forbidden words. The gameplay excerpts show further timed turns and rounds. Its automated transcription is noisy, and its chapter timestamps should not be treated as a substitute for checking the recording.
 
-The #2 and #9 transcripts give the clearest rule-level evidence; #7 independently identifies the same game and supports its recurring presence. In #2, the transcript explicitly shows a one-minute turn boundary and teams taking turns. The original recordings are linked above for the required next verification pass. The same basic format is independently described in three episode transcripts (#2, #7 and #9). This is a stronger signal than a single transcript, but all three are automated speech-to-text outputs. They are supporting evidence, not primary rules documents.
+The #2 and #9 transcripts give the clearest rule-level evidence; #7 independently identifies the same game and supports its recurring presence. The original recordings are linked above for the required next verification pass. The same basic format is independently described in three episode transcripts (#2, #7 and #9). In #2, the source text around 03:13–03:56 explicitly names the three forbidden words and both −1 penalties; around 04:52 the first turn ends; around 05:16 another participant begins; and around 06:55 the score is counted again. This is a stronger signal than a single transcript, but all three are automated speech-to-text outputs. They are supporting evidence, not primary rules documents.
 
 ## Mechanics supported so far
 
@@ -32,16 +32,16 @@ The #2 and #9 transcripts give the clearest rule-level evidence; #7 independentl
 | Forbidden words | Three words are attached to a character/card; the clue-giver must avoid them | High |
 | Time | One minute is explicitly stated in #9; a one-minute turn boundary is also audible in #2 | High |
 | Penalty | A forbidden word or discarding/skipping a card incurs a negative point | High |
-| Correct answer score | Dialogue indicates points are awarded for accepted answers; +1 per accepted card is the likely rule, but the exact universal arithmetic still needs to be checked against the recording | Medium |
-| Extra/bonus points | No reliable evidence of a separate discretionary bonus rule. Phrases such as “super punkt” may simply acknowledge a normal accepted answer | Low |
-| Teams and turn sequence | Teams take turns; multiple turns and subsequent rounds are shown | Medium–high |
+| Correct answer score | In #2, the dialogue counts two points after an early pair of accepted answers and later counts three points; this is consistent with +1 per accepted card, but the exact chronology must be checked against the video | Medium |
+| Extra/bonus points | No reliable evidence of a formal discretionary bonus rule; “super punkt” may simply praise an accepted clue/answer | Low |
+| Teams and turn sequence | A clue-giver and guesser are paired within a team; #2 shows the next participant/team beginning a new timed turn at about 05:16 | Medium–high |
 | Role rotation | The excerpts suggest different participants take the clue-giver/guesser roles in later turns, but the exact rotation pattern is not stated clearly | Medium |
 
 ## Unresolved rules — must verify against the original video
 
-1. Is a correct answer always exactly +1 point?
+1. Confirm on video that every correctly guessed card is exactly +1 point. The #2 transcript suggests this, but its recognition/timing is not fully reliable.
 2. Does each forbidden word always cost exactly −1? If several taboo words are said on one card, is there one foul or multiple penalties?
-3. Does skipping always cost −1, and is there a skip limit?
+3. Does skipping always cost exactly −1, and is there a skip limit? The #2 and #9 transcript descriptions both state a negative point for skipping.
 4. Is the timer always 60 seconds in every version? What exact event starts it?
 5. Does each team get one 60-second turn per round? How are clue-giver and guesser roles rotated?
 6. Who can see the three forbidden words: only the clue-giver, the host, or all participants?
