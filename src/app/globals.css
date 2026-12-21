@@ -655,3 +655,33 @@ a { color: inherit; text-decoration: none; }
   .tv-studio-footer { font-size: 7px; }
   .join-card { padding: 25px 21px; }
 }
+
+
+.room-qr-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255,255,255,.025);
+}
+.room-qr-code {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 7px;
+  border-radius: 5px;
+  background: #fff;
+}
+.room-qr-copy { display: grid; justify-items: start; gap: 6px; }
+.room-qr-copy strong { font: 600 13px 'Space Grotesk', sans-serif; }
+.room-qr-copy p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+@media (max-width: 700px) {
+  .room-top-actions .live-indicator { display: none; }
+  .room-top-actions .button { min-height: 34px; }
+  .room-qr-row { align-items: flex-start; }
+  .room-qr-code svg { width: 105px; height: 105px; }
+  .room-qr-copy strong { font-size: 11px; }
+}
