@@ -154,6 +154,21 @@ export async function setRoomStatus(
   if (error) throw error;
 }
 
+export async function removeRoomPlayer(
+  roomId: string,
+  playerId: string,
+  reason = "host_removed"
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("remove_room_player", {
+    p_room_id: roomId,
+    p_player_id: playerId,
+    p_reason: reason
+  });
+
+  if (error) throw error;
+}
+
 export async function leaveRoom(roomId: string): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.rpc("leave_room", {
