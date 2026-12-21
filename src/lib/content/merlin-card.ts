@@ -7,6 +7,7 @@ export type MerlinGeneratedCard = {
 
 export function normalizeMerlinName(value: string): string {
   return value
+    .replace(/[łŁ]/g, "l")
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLocaleLowerCase("pl-PL")
