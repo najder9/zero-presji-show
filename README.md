@@ -6,7 +6,7 @@ Cyfrowa wersja domówkowego show: telewizor jest ekranem programu, telefony ucze
 
 **Fundament lobby online jest zaimplementowany w repozytorium i przechodzi testy CI.** Aplikacja zawiera konfigurację pokoju, PIN/QR, ekran prowadzącego, Studio TV, ekran gracza, synchronizację publicznego rosteru przez Supabase Realtime oraz odseparowany prywatny stan graczy.
 
-Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie dziewięć migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
+Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie dziesięć migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Zasady konkurencji muszą zostać odtworzone z materiałów źródłowych przed ich implementacją. Nie wolno wyprowadzać reguł z samych nazw gier.
 
@@ -44,7 +44,7 @@ Bez konfiguracji Supabase strona główna działa w trybie lokalnego podglądu. 
 6. Gracz trafia na `/player/[roomId]` i widzi wyłącznie swój prywatny stan.
 7. Control Room pozwala prowadzącemu poprawiać wynik z podaniem powodu i cofać błędne korekty; Studio TV i telefony widzą tablicę na żywo.
 8. Gdy w bazie będzie dostępna zweryfikowana konkurencja, Control Room steruje jej przebiegiem. TV i telefony pokazują aktywną turę i wspólny zegar synchronizowany z PostgreSQL.
-9. Prototyp talii Merlin, Monro losuje postacie bez powtórek w obrębie pokoju i wysyła kartę oraz trzy zakazane słowa tylko na prywatny ekran wybranego opisującego. To jeszcze nie odblokowuje pełnej konkurencji ani jej punktacji.
+9. Control Room generuje przy każdym kliknięciu nową kartę Merlin, Monro przez OpenAI, pilnuje powtórek również po aliasach i wysyła postać oraz trzy tabu na prywatny ekran opisującego. To jeszcze nie odblokowuje pełnej konkurencji ani jej punktacji.
 
 Szczegóły konfiguracji i ograniczenia są opisane w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
@@ -88,7 +88,7 @@ GitHub Actions sprawdza:
 - kontrolę TypeScript;
 - build produkcyjny Next.js;
 - testy jednostkowe neutralnego silnika konkurencji;
-- zastosowanie ośmiu migracji do czystego PostgreSQL 17;
+- zastosowanie dziesięciu migracji do czystego PostgreSQL 17;
 - serwerowy cykl run start/turn/pause/resume/complete na syntetycznej definicji testowej;
 - obliczanie widocznego czasu z zapisanego znacznika startu i zachowanego czasu pauzy;
 - tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
@@ -97,9 +97,9 @@ GitHub Actions sprawdza:
 - dziennik dołączeń, przydziałów drużyn oraz zmian konfiguracji/statusu;
 - neutralny model silnika oraz serwerowe przechowywanie zweryfikowanych przebiegów konkurencji; prowadzący ma sterowanie przebiegiem, a TV i telefony widzą wspólny zegar (brak dopuszczonych realnych gier);
 - separację danych prywatnych gracza od publicznego ekranu TV;
-- losowanie kart Merlin, Monro bez powtórek w obrębie pokoju i prywatną dostawę karty tylko na ekran opisującego;
+- generowanie kart Merlin, Monro przez AI, trwałe wykrywanie powtórek po nazwie/aliasach i prywatną dostawę karty tylko na ekran opisującego;
 - prywatność definicji konkurencji i host-only RPC zwracające wyłącznie włączone, zweryfikowane wpisy;
-- prywatną talię Merlin, Monro z losowaniem bez powtórek aż do wyczerpania cyklu.
+- generowanie kart Merlin, Monro przez OpenAI, prywatne dostarczanie i trwałe blokowanie powtórek po nazwie oraz aliasach.
 
 [Historia testów CI](https://github.com/najder9/zero-presji-show/actions).
 
@@ -115,4 +115,4 @@ GitHub Actions sprawdza:
 
 Pierwsza notatka porównawcza: [Merlin, Monro](docs/COMPETITION_RESEARCH.md). Ta konkurencja pozostaje częściowo rozpoznana i zablokowana do czasu sprawdzenia oryginalnych nagrań.
 
-Nie commitujemy sekretów, service-role key ani pliku `.env.local`.
+Nie commitujemy sekretów, service-role key, `OPENAI_API_KEY` ani pliku `.env.local`. Klucz AI musi być ustawiony wyłącznie w środowisku serwera.
