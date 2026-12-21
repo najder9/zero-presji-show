@@ -111,6 +111,7 @@ export default function Home() {
         // The unhashed join PIN is returned once to the creator. Keep it in
         // this browser tab so the host page can display it after navigation.
         sessionStorage.setItem(`zp-host-pin:${result.room_id}`, result.pin);
+        sessionStorage.setItem(`zp-studio-key:${result.room_id}`, result.studio_key);
         window.location.assign(`/control-room/${result.room_id}`);
       } catch (error) {
         const message = error instanceof Error ? error.message : "UNKNOWN_ERROR";
