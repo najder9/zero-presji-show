@@ -9,12 +9,14 @@ import {
   getRoomPublicState,
   getRoomRoster,
   getActiveCompetitionRun,
+  getActiveMerlinTurn,
   getServerClockOffsetMs,
   getRoomScores,
   leaveRoom,
   subscribeToPrivatePlayerState,
   subscribeToRoom,
   type PersistedCompetitionRun,
+  type PersistedMerlinTurn,
   type PrivatePlayerState,
   type TeamScore
 } from "@/lib/supabase/room-api";
@@ -31,6 +33,7 @@ export default function PlayerRoomPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
+  const [activeMerlinTurn, setActiveMerlinTurn] = useState<PersistedMerlinTurn | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [playerId, setPlayerId] = useState<string | null>(null);
@@ -41,12 +44,13 @@ export default function PlayerRoomPage() {
   const [leaving, setLeaving] = useState(false);
 
   const refresh = useCallback(async (currentPlayerId: string) => {
-    const [nextRoom, roster, nextPrivateState, nextScores, nextRun, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextPrivateState, nextScores, nextRun, nextMerlinTurn, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getPrivatePlayerState(currentPlayerId),
       getRoomScores(roomId),
       getActiveCompetitionRun(roomId),
+      getActiveMerlinTurn(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
     if (!roster.players.some((player) => player.id === currentPlayerId)) {
@@ -63,6 +67,7 @@ export default function PlayerRoomPage() {
     setPrivateState(nextPrivateState);
     setScores(nextScores);
     setActiveRun(nextRun);
+    setActiveMerlinTurn(nextMerlinTurn);
     setClockOffsetMs(serverClockOffset);
   }, [roomId]);
 
@@ -207,6 +212,35 @@ export default function PlayerRoomPage() {
                       ? "TERAZ TWOJA KOLEJ"
                       : `TERAZ GRA: ${players.find((player) => player.id === activeRun.turn_order[activeRun.active_turn_index!])?.nickname ?? "INNY GRACZ"}`}
                   </strong>
+                )}
+              </section>
+            )}
+
+            {activeMerlinTurn && (
+              <section className="player-turn-card merlin-live-turn-card">
+                <p className="eyebrow">MERLIN, MONRO / TURA NA ŻYWO</p>
+                <h2>{teams.find((team) => team.id === activeMerlinTurn.team_id)?.name ?? "Drużyna"}</h2>
+                <div className="player-run-meta">
+                  <span>{activeMerlinTurn.status === "running" ? "GRA W TRAKCIE" : activeMerlinTurn.status === "paused" ? "PAUZA" : "GOTOWI?"}</span>
+                  <span>REV. {activeMerlinTurn.revision}</span>
+                </div>
+                <div className="player-run-timer">
+                  <small>POZOSTAŁY CZAS</small>
+                  <strong>{formatRemainingTime(getPersistedRemainingMs(activeMerlinTurn, clockNow + clockOffsetMs))}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Opisuje</span>
+                  <strong>{players.find((player) => player.id === activeMerlinTurn.describer_player_id)?.nickname ?? "Uczestnik"}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Zgaduję</span>
+                  <strong>{players.find((player) => player.id === activeMerlinTurn.guesser_player_id)?.nickname ?? "Uczestnik"}</strong>
+                </div>
+                {playerId === activeMerlinTurn.describer_player_id && (
+                  <strong className="player-turn-callout">TO TY OPISUJESZ — TWOJA KARTA JEST PONIŻEJ</strong>
+                )}
+                {playerId === activeMerlinTurn.guesser_player_id && (
+                  <strong className="player-turn-callout">TO TY ZGADUJESZ — SŁUCHAJ OPISU</strong>
                 )}
               </section>
             )}
