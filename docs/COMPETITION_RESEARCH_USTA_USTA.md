@@ -28,7 +28,7 @@ The source transcript describes a headphones/music variant with visual clues. Th
 
 ## Unresolved rules — confirm before implementation
 
-1. Does the guesser wear headphones with loud music, as in the episode, or is the room simply silent?
+1. What is the time limit for the turn?
 2. Is there a fixed time limit for guessing each word or for the whole turn?
 3. Can the team guess multiple words in one turn?
 4. How are incorrect guesses and skips handled?
