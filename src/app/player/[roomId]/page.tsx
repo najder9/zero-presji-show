@@ -1,0 +1,154 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
+import type { Team } from "@/lib/domain/lobby";
+import {
+  getPrivatePlayerState,
+  getRoomPublicState,
+  getRoomRoster,
+  subscribeToPrivatePlayerState,
+  subscribeToRoom,
+  type PrivatePlayerState
+} from "@/lib/supabase/room-api";
+import { ensureAnonymousSession } from "@/lib/supabase/auth";
+
+export default function PlayerRoomPage() {
+  const params = useParams<{ roomId: string }>();
+  const roomId = params.roomId;
+
+  const [room, setRoom] = useState<RoomPublicState | null>(null);
+  const [players, setPlayers] = useState<RoomPlayer[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [playerId, setPlayerId] = useState<string | null>(null);
+  const [playerName, setPlayerName] = useState("");
+  const [privateState, setPrivateState] = useState<PrivatePlayerState | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async (currentPlayerId: string) => {
+    const [nextRoom, roster, nextPrivateState] = await Promise.all([
+      getRoomPublicState(roomId),
+      getRoomRoster(roomId),
+      getPrivatePlayerState(currentPlayerId)
+    ]);
+    setRoom(nextRoom);
+    setPlayers(roster.players);
+    setTeams(roster.teams);
+    setPrivateState(nextPrivateState);
+  }, [roomId]);
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribeRoom: (() => void) | undefined;
+    let unsubscribePrivate: (() => void) | undefined;
+
+    async function connect() {
+      try {
+        const storedPlayerId = sessionStorage.getItem(`zp-player-id:${roomId}`);
+        const storedPlayerName = sessionStorage.getItem(`zp-player-name:${roomId}`);
+
+        if (!storedPlayerId) {
+          throw new Error("Nie znaleziono lokalnej sesji gracza. Dołącz ponownie przez PIN.");
+        }
+
+        await ensureAnonymousSession();
+        if (!active) return;
+
+        setPlayerId(storedPlayerId);
+        setPlayerName(storedPlayerName ?? "");
+
+        await refresh(storedPlayerId);
+        if (!active) return;
+
+        setLoading(false);
+        unsubscribeRoom = subscribeToRoom(roomId, () => {
+          void refresh(storedPlayerId).catch((cause: unknown) => {
+            if (active) setError(cause instanceof Error ? cause.message : "Utracono połączenie z pokojem.");
+          });
+        });
+        unsubscribePrivate = subscribeToPrivatePlayerState(storedPlayerId, () => {
+          void refresh(storedPlayerId).catch((cause: unknown) => {
+            if (active) setError(cause instanceof Error ? cause.message : "Nie udało się odświeżyć prywatnego zadania.");
+          });
+        });
+      } catch (cause) {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : "Nie udało się połączyć z pokojem.");
+          setLoading(false);
+        }
+      }
+    }
+
+    void connect();
+
+    return () => {
+      active = false;
+      unsubscribeRoom?.();
+      unsubscribePrivate?.();
+    };
+  }, [refresh, roomId]);
+
+  const currentPlayer = players.find((player) => player.id === playerId);
+  const currentTeam = teams.find((team) => team.id === currentPlayer?.team_id);
+  const privateEntries = privateState ? Object.entries(privateState.private_payload) : [];
+
+  return (
+    <main className="player-room-page">
+      <header className="room-topbar">
+        <a className="brand" href="/">
+          <span className="brand-mark">ZP</span>
+          <span className="brand-copy">
+            <strong>ZERO PRESJI</strong>
+            <small>PLAYER SCREEN</small>
+          </span>
+        </a>
+        <span className="live-indicator"><i /> {room?.status === "in_progress" ? "SHOW LIVE" : "POŁĄCZONO"}</span>
+      </header>
+
+      <section className="player-room-content">
+        <p className="eyebrow">TWÓJ EKRAN / GRACZ</p>
+        <h1>Cześć{playerName ? `, ${playerName}` : ""}.</h1>
+        <p className="player-room-intro">To jest Twój prywatny ekran. Nie pokazujemy tu nikomu innemu Twoich ról ani zadań.</p>
+
+        {loading && <div className="room-empty">Łączenie z pokojem...</div>}
+
+        {error && (
+          <div className="player-error" role="alert">
+            <strong>Problem z połączeniem</strong>
+            <p>{error}</p>
+            <a href="/join">Dołącz ponownie</a>
+          </div>
+        )}
+
+        {!loading && room && currentPlayer && (
+          <>
+            <div className="player-identity-card">
+              <small>TWOJA DRUŻYNA</small>
+              <strong>{currentTeam?.name ?? "Jeszcze nieprzypisana"}</strong>
+              <span>{room.status === "lobby" ? "Czekaj na rozpoczęcie show." : room.status === "paused" ? "Prowadzący wstrzymał grę." : room.status === "finished" ? "Dzięki za udział!" : "Show trwa. Patrz na ekran TV."}</span>
+            </div>
+
+            <section className="player-private-card">
+              <p className="eyebrow">TYLKO DLA CIEBIE</p>
+              <h2>{privateState ? privateState.private_kind : "Brak prywatnego zadania"}</h2>
+              {privateEntries.length ? (
+                <div className="player-private-values">
+                  {privateEntries.map(([key, value]) => (
+                    <div className="player-private-value" key={key}>
+                      <small>{key.replaceAll("_", " ")}</small>
+                      <strong>{typeof value === "string" ? value : JSON.stringify(value)}</strong>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p>Prowadzący wyświetli tu Twoją rolę, hasło lub instrukcję, gdy konkurencja będzie tego wymagać.</p>
+              )}
+            </section>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
