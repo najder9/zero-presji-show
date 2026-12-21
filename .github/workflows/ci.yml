@@ -68,5 +68,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000500_competition_run_persistence.sql
       - name: Apply active run player departure migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000600_active_run_player_departure.sql
+      - name: Apply server clock migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000700_server_clock.sql
       - name: Verify lobby lifecycle and data isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/room_lobby_smoke.sql
