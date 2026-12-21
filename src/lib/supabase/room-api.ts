@@ -238,13 +238,14 @@ export type MerlinAIGenerationResult = {
 
 export async function generateMerlinCard(
   roomId: string,
-  playerId: string
+  playerId: string,
+  turnId: string
 ): Promise<MerlinAIGenerationResult> {
   const response = await fetch("/api/merlin/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
-    body: JSON.stringify({ roomId, playerId })
+    body: JSON.stringify({ roomId, playerId, turnId })
   });
 
   const result = await response.json() as {
@@ -263,6 +264,96 @@ export async function generateMerlinCard(
     recipient_nickname: result.recipient_nickname ?? "Opisujący",
     generated_count: result.generated_count ?? 0
   };
+}
+
+export type MerlinTurnStatus = "ready" | "running" | "paused" | "completed" | "aborted";
+
+export type PersistedMerlinTurn = {
+  id: string;
+  room_id: string;
+  team_id: string;
+  describer_player_id: string;
+  guesser_player_id: string;
+  status: MerlinTurnStatus;
+  timer_duration_ms: number;
+  timer_remaining_ms: number;
+  timer_started_at: string | null;
+  current_card_id: string | null;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MerlinTurnAction = "start" | "pause" | "resume" | "complete" | "abort";
+export type MerlinCardOutcome = "correct" | "foul" | "skip";
+
+export async function getActiveMerlinTurn(roomId: string): Promise<PersistedMerlinTurn | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("merlin_turns")
+    .select("id,room_id,team_id,describer_player_id,guesser_player_id,status,timer_duration_ms,timer_remaining_ms,timer_started_at,current_card_id,revision,created_at,updated_at")
+    .eq("room_id", roomId)
+    .in("status", ["ready", "running", "paused"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as PersistedMerlinTurn | null;
+}
+
+export async function createMerlinTurn(
+  roomId: string,
+  teamId: string,
+  describerPlayerId: string,
+  guesserPlayerId: string,
+  timerDurationMs = 60_000
+): Promise<{ ok: true; turn_id: string; status: "ready"; revision: 0; timer_duration_ms: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_merlin_turn", {
+    p_room_id: roomId,
+    p_team_id: teamId,
+    p_describer_player_id: describerPlayerId,
+    p_guesser_player_id: guesserPlayerId,
+    p_timer_duration_ms: timerDurationMs
+  });
+
+  if (error) throw error;
+  return data as { ok: true; turn_id: string; status: "ready"; revision: 0; timer_duration_ms: number };
+}
+
+export async function transitionMerlinTurn(
+  turnId: string,
+  action: MerlinTurnAction,
+  expectedRevision: number,
+  reason?: string
+): Promise<{ ok: true; turn_id: string; status: MerlinTurnStatus; revision: number; timer_remaining_ms: number; timer_started_at: string | null }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("transition_merlin_turn", {
+    p_turn_id: turnId,
+    p_action: action,
+    p_expected_revision: expectedRevision,
+    p_reason: reason ?? null
+  });
+
+  if (error) throw error;
+  return data as { ok: true; turn_id: string; status: MerlinTurnStatus; revision: number; timer_remaining_ms: number; timer_started_at: string | null };
+}
+
+export async function resolveMerlinCard(
+  turnId: string,
+  expectedRevision: number,
+  outcome: MerlinCardOutcome
+): Promise<{ ok: true; turn_id: string; outcome: MerlinCardOutcome; delta: number; score: number; revision: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("resolve_merlin_current_card", {
+    p_turn_id: turnId,
+    p_expected_revision: expectedRevision,
+    p_outcome: outcome
+  });
+
+  if (error) throw error;
+  return data as { ok: true; turn_id: string; outcome: MerlinCardOutcome; delta: number; score: number; revision: number };
 }
 
 export type MerlinCardDealResult = {
@@ -604,6 +695,16 @@ export function subscribeToRoom(
         event: "*",
         schema: "public",
         table: "competition_runs",
+        filter: `room_id=eq.${roomId}`
+      },
+      onChange
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "merlin_turns",
         filter: `room_id=eq.${roomId}`
       },
       onChange
