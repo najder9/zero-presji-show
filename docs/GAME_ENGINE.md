@@ -48,10 +48,20 @@ All current real competition catalog entries remain blocked because their source
 
 ## Current boundary
 
-This module is a tested domain layer, not yet the authoritative live game engine:
-- its run state is not persisted to Supabase yet;
-- Control Room does not yet expose the run transitions;
-- timers are calculated from supplied timestamps and need a server-authoritative scheduler/clock for live sessions;
-- scoring still uses the generic host correction ledger, not competition-specific scoring.
+The domain layer is now paired with a PostgreSQL persistence layer:
+- `competition_runs` stores the run snapshot, rules/implementation version, phase, turns, timer and revision;
+- `competition_definitions` is a private allow-list of enabled, verified definitions. It is empty for real competitions;
+- `create_competition_run` checks the allow-list, current room and participant membership before creating a run;
+- `transition_competition_run` serializes actions with a row lock and requires the expected revision;
+- start/pause/resume/complete/abort/advance-turn actions are recorded in `game_events`;
+- PostgreSQL timestamps are used for persisted timer transitions.
 
-The next engine step is to persist run snapshots and transition events in the database, then expose host actions through the Control Room. A real competition can be wired only after its full rules/version are verified.
+The SQL integration test uses a synthetic `test-only` definition inside a rolled-back transaction. It does not enable any real competition.
+
+Still outstanding:
+- Control Room does not yet expose the persisted run transitions;
+- the Player and Studio screens do not yet render a running phase or per-turn instructions;
+- no actual game-specific phase, rule validation or scoring has been implemented;
+- score changes still use the generic host correction ledger, not competition-specific scoring.
+
+The next engine step is to expose the persisted run API to Control Room and TV, then implement an individual competition only after its complete rules/version are verified.
