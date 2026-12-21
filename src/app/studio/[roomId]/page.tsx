@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { Team } from "@/lib/domain/lobby";
-import { authorizeStudio, getActiveCompetitionRun, getServerClockOffsetMs, getRoomPublicState, getRoomRoster, getRoomScores, subscribeToRoom, type PersistedCompetitionRun, type TeamScore } from "@/lib/supabase/room-api";
+import { authorizeStudio, getActiveCompetitionRun, getActiveMerlinTurn, getServerClockOffsetMs, getRoomPublicState, getRoomRoster, getRoomScores, subscribeToRoom, type PersistedCompetitionRun, type PersistedMerlinTurn, type TeamScore } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
 
@@ -24,17 +24,19 @@ export default function StudioPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
+  const [activeMerlinTurn, setActiveMerlinTurn] = useState<PersistedMerlinTurn | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextRun, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextRun, nextMerlinTurn, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
       getActiveCompetitionRun(roomId),
+      getActiveMerlinTurn(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
     setRoom(nextRoom);
@@ -42,6 +44,7 @@ export default function StudioPage() {
     setTeams(roster.teams);
     setScores(nextScores);
     setActiveRun(nextRun);
+    setActiveMerlinTurn(nextMerlinTurn);
     setClockOffsetMs(serverClockOffset);
   }, [roomId]);
 
@@ -150,6 +153,36 @@ export default function StudioPage() {
           </div>
         )}
       </section>
+
+      {activeMerlinTurn && (
+        <section className="tv-studio-roster tv-merlin-turn-live">
+          <div className="tv-roster-topline">
+            <span>MERLIN, MONRO / AKTYWNA DRUŻYNA</span>
+            <strong>{activeMerlinTurn.status === "paused" ? "PAUZA" : activeMerlinTurn.status === "running" ? "GRA" : "GOTOWI"}</strong>
+          </div>
+          <div className="tv-studio-turn">
+            {teams.find((team) => team.id === activeMerlinTurn.team_id)?.name ?? "DRUŻYNA"}
+          </div>
+          <div className="tv-team-grid">
+            <div className="tv-team-card">
+              <div className="tv-team-name"><strong>OPISUJE</strong></div>
+              <div className="tv-team-players">
+                <span>{players.find((player) => player.id === activeMerlinTurn.describer_player_id)?.nickname ?? "—"}</span>
+              </div>
+            </div>
+            <div className="tv-team-card">
+              <div className="tv-team-name"><strong>ZGADUJE</strong></div>
+              <div className="tv-team-players">
+                <span>{players.find((player) => player.id === activeMerlinTurn.guesser_player_id)?.nickname ?? "—"}</span>
+              </div>
+            </div>
+          </div>
+          <div className={`tv-studio-timer ${activeMerlinTurn.status === "paused" ? "is-paused" : ""}`}>
+            <span>{activeMerlinTurn.status === "paused" ? "PAUZA" : "POZOSTAŁO"}</span>
+            <strong>{formatRemainingTime(getPersistedRemainingMs(activeMerlinTurn, clockNow + clockOffsetMs))}</strong>
+          </div>
+        </section>
+      )}
 
       <section className="tv-studio-roster">
         <div className="tv-roster-topline">
