@@ -1,7 +1,7 @@
 # Research note: Usta Usta
 
 **Research date:** 21 December 2026  
-**Status:** partially understood — core communication mechanic found; timing, scoring and exact gesture restrictions remain open  
+**Status:** partially understood — core mechanic and scoring confirmed by user; timing and role rotation remain open  
 **Catalog key:** `usta-usta`
 
 ## Sources examined
@@ -16,24 +16,23 @@
    Episode page: https://standup.pl/komicy/kanal-komediowy/video/zero-presji-show-s4e14-rucinski-sikora-rutek-woronowicz-termos  
    The episode description confirms Usta Usta is included in the competition lineup.
 
-## Core mechanic supported by source
+## Core mechanic — user-confirmed rules
 
-- One player wears headphones with loud music and cannot hear the clue-giver.
-- A teammate communicates the target answer using gestures/body movements.
-- Shouting or calling out the answer is not allowed.
-- The headphone-wearing player tries to guess what the teammate is communicating.
+- The clue-giver must remain completely silent.
+- The target is communicated by the movement of the clue-giver's lips; the guesser reads the lips.
+- No gestures or body-language clues are allowed.
+- The target is exactly one word.
+- Each correctly guessed word is worth **1 point**.
 
-The S4E6 transcript contains the clearest explanation. The other episode pages corroborate that this is a recurring named competition.
+The source transcript describes a headphones/music variant with visual clues. The user-confirmed format for this project is stricter and specifically uses lip-reading without gestures. Do not silently substitute the source's gesture mechanic for the confirmed project rule.
 
 ## Unresolved rules — confirm before implementation
 
-1. Is the clue-giver allowed to speak at all, or is only shouting/clearly saying the answer prohibited?
-2. Can the clue-giver use only gestures, or can they also mime actions and use the whole body?
-3. Is lip-reading allowed for the player wearing headphones?
-4. Is there a fixed time limit per word or per turn?
-5. Does the team try to guess multiple words in one turn?
-6. How are correct answers, skips and invalid clues scored?
-7. Do players rotate roles, and does each team get the same number of turns?
+1. Does the guesser wear headphones with loud music, as in the episode, or is the room simply silent?
+2. Is there a fixed time limit for guessing each word or for the whole turn?
+3. Can the team guess multiple words in one turn?
+4. How are incorrect guesses and skips handled?
+5. Do players rotate roles, and does each team get the same number of turns?
 
 ## Digital adaptation considerations (not official rules)
 
