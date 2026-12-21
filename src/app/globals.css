@@ -825,3 +825,35 @@ a { color: inherit; text-decoration: none; }
 .player-score-line:last-child { border-bottom: 0; }
 .player-score-line strong { flex: 1; font-size: 11px; }
 .player-score-line output { color: var(--accent); font: 600 17px 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
+
+
+.room-remove-player {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(255,98,94,.16);
+  border-radius: 5px;
+  color: #e48c88;
+  background: rgba(255,98,94,.045);
+  font-size: 17px;
+  line-height: 1;
+}
+.room-remove-player:not(:disabled):hover {
+  border-color: rgba(255,98,94,.55);
+  color: #ffaaa7;
+  background: rgba(255,98,94,.13);
+}
+.player-leave-button {
+  min-height: 39px;
+  margin-top: 16px;
+  padding: 0 13px;
+  border: 1px solid rgba(255,98,94,.22);
+  border-radius: 6px;
+  color: #e6a09d;
+  background: rgba(255,98,94,.055);
+  font-size: 10px;
+}
+.player-leave-button:not(:disabled):hover {
+  border-color: rgba(255,98,94,.52);
+  background: rgba(255,98,94,.12);
+}
