@@ -39,25 +39,24 @@ The #2 and #9 transcripts give the clearest rule-level evidence; #7 independentl
 
 ## Unresolved rules — must verify against the original video
 
-1. The user confirmed the working scoring rule for this implementation: each correct character is +1, a forbidden word is −1, and skipping a card is −1. Confirm this against the original recordings before marking the rule source-verified.
-2. If several taboo words are said on one card, is there one foul or multiple penalties?
-3. Is the timer always 60 seconds in every version? What exact event starts it?
-4. Does each team get one 60-second turn per round? How are clue-giver and guesser roles rotated?
-5. Who can see the three forbidden words: only the clue-giver, the host, or all participants?
-6. Are gestures, sounds, syllables, rhymes, initials, translations, spelling, category clues or name fragments permitted?
-7. How are aliases, pseudonyms, alternative spellings and partially correct names judged?
-8. Can the clue-giver return to a skipped card or is it permanently discarded?
-9. Who adjudicates a disputed answer or accidental taboo word? Is the warning sound purely informational or does it trigger an automatic penalty?
-10. Is there any separate bonus-point rule, or are remarks such as “super punkt” simply the normal point for an accepted answer?
-11. What happens on a tie, interrupted turn or technical failure?
-12. Are there episode/season variants to the deck, timer, role rotation or scoring?
+1. The user confirmed the scoring rule for this implementation: each correct character is +1, any taboo on a card is one foul worth −1, and skipping a card is −1. Multiple taboo words on the same card do not stack penalties; the card is then changed. Verify against original recordings before marking the rule source-verified.
+2. Is the timer always 60 seconds in every version? What exact event starts it?
+3. Does each team get one 60-second turn per round? How are clue-giver and guesser roles rotated?
+4. Who can see the three forbidden words: only the clue-giver, the host, or all participants?
+5. Are gestures, sounds, syllables, rhymes, initials, translations, spelling, category clues or name fragments permitted?
+6. How are aliases, pseudonyms, alternative spellings and partially correct names judged?
+7. Can the clue-giver return to a skipped card or is it permanently discarded?
+8. Who adjudicates a disputed answer or accidental taboo word? Is the warning sound purely informational or does it trigger an automatic penalty?
+9. Is there any separate bonus-point rule, or are remarks such as “super punkt” simply the normal point for an accepted answer?
+10. What happens on a tie, interrupted turn or technical failure?
+11. Are there episode/season variants to the deck, timer, role rotation or scoring?
 
 ## Digital adaptation questions
 
 These are product decisions, not established show rules. Do not silently turn them into official mechanics.
 
 - The clue-giver's phone should privately show the character and its three forbidden words. The guesser and TV must not see the hidden answer or taboo list.
-- The host/Control Room needs a manual adjudication path for correct answer, foul, skip and any discretionary bonus until the exact official rules and host discretion are settled.
+- The host/Control Room needs a manual adjudication path for correct answer, foul and skip. A foul is a single −1 resolution per card regardless of whether one, two or all three taboo words were spoken; the card is then replaced.
 - The TV can show the public timer, team currently playing and score, but not the hidden card.
 - Timer expiry should end the turn deterministically; the resulting scoring must follow the verified source rule.
 - Every card needs a server-side status (unseen, active, guessed, skipped/fouled) and event history, with reuse only if the original format permits it.
@@ -74,7 +73,7 @@ A first technical slice is now implemented without changing the research gate ab
 - A character or any registered alias cannot repeat in the same room session. There is no fixed deck to exhaust; the AI is asked for a genuinely different character. History remains even if the player who received a card leaves the room.
 - Public event history records the recipient and remaining deck count, but never stores the character or forbidden words.
 
-This is an AI card-generation and private-delivery prototype, **not a verified or complete implementation of Merlin, Monro**. The game remains blocked in the competition catalogue. The working score values are now confirmed by the user (+1 correct, −1 foul, −1 skip), but have not yet been verified against the original recordings. Foul adjudication details, timer expiry, skip handling, role rotation and end-of-round logic still need approval from the recordings. The timer and score must not be inferred solely from the current AI transcripts.
+This is an AI card-generation and private-delivery prototype, **not a verified or complete implementation of Merlin, Monro**. The game remains blocked in the competition catalogue. The scoring values and single-penalty foul handling are confirmed by the user (+1 correct, −1 per fouled card regardless of the number of taboo words, −1 skip), but have not yet been verified against the original recordings. Foul adjudication details, timer expiry, skip handling, role rotation and end-of-round logic still need approval from the recordings. The timer and score must not be inferred solely from the current AI transcripts.
 
 ## Implementation gate
 
