@@ -38,7 +38,8 @@ The migration creates:
 - public event history for safe, non-secret events, populated automatically for player joins, team assignment, room status and configuration changes;
 - a public team scoreboard with host-only point adjustments and reversible correction events;
 - guarded RPC functions for room creation, joining, Studio authorization, team assignment/randomization, configuration, status transitions, host removal, voluntary leave, private state, public events, score correction and persisted competition run transitions;
-- a private allow-list of verified competition definitions; it starts empty and can be populated only through reviewed database migrations.
+- a private allow-list of verified competition definitions; it starts empty and can be populated only through reviewed database migrations;
+- a host-only discovery RPC used by Control Room to show enabled definitions without exposing the private table.
 
 The CI workflow applies all eight migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock and privacy separation between host, player and Studio TV.
 
