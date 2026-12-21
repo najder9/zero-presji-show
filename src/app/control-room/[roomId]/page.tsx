@@ -339,7 +339,8 @@ export default function ControlRoomPage() {
 
   async function drawMerlinCard() {
     if (!activeMerlinTurn) return;
-    if (!activeMerlinTurn.describer_player_id) {
+    const describerPlayerId = activeMerlinTurn.describer_player_id;
+    if (!describerPlayerId) {
       setNotice("Opisujący opuścił pokój. Przygotuj nową turę.");
       return;
     }
@@ -348,7 +349,7 @@ export default function ControlRoomPage() {
     try {
       const result = await generateMerlinCardForPlayer(
         roomId,
-        activeMerlinTurn.describer_player_id,
+        describerPlayerId,
         activeMerlinTurn.id
       );
       setMerlinGeneratedCount(result.generated_count);
