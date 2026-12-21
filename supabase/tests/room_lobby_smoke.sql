@@ -26,6 +26,21 @@ values (
   true
 );
 
+-- Disabled definitions must never appear in the host's launchable list.
+insert into public.competition_definitions (
+  key, title, rules_version, implementation_key,
+  verification_reference, verified_at, enabled
+)
+values (
+  'test-disabled',
+  'Wyłączona definicja testowa',
+  'test-1',
+  'test-disabled-v1',
+  'CI fixture only',
+  now(),
+  false
+);
+
 -- Host creates a room. PIN and TV key are returned once; only hashes are stored.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
@@ -40,6 +55,24 @@ select public.create_room(8, 2, 'human', 'showman') as created \gset
 select (:'created'::jsonb ->> 'room_id') as room_id \gset
 select (:'created'::jsonb ->> 'pin') as pin \gset
 select (:'created'::jsonb ->> 'studio_key') as studio_key \gset
+
+-- Only a host can enumerate definitions, and the private table is not directly readable.
+select count(*) = 1 as host_sees_only_enabled_verified_definition
+from public.list_launchable_competitions(:'room_id'::uuid)
+where key = 'test-only' \gset
+\if :host_sees_only_enabled_verified_definition
+\else
+  \echo 'FAIL: host did not receive exactly the enabled verified definition'
+  \quit 1
+\endif
+
+select not has_table_privilege(current_user, 'public.competition_definitions', 'SELECT')
+  as definitions_table_is_private \gset
+\if :definitions_table_is_private
+\else
+  \echo 'FAIL: authenticated role can read the private competition definitions table'
+  \quit 1
+\endif
 
 select (
   length(:'pin') = 8
@@ -60,6 +93,25 @@ select (:'first_join'::jsonb ->> 'player_id') as player_one_id \gset
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', true);
 select public.join_room(:'pin', 'Olek') as second_join \gset
 select (:'second_join'::jsonb ->> 'player_id') as player_two_id \gset
+
+-- Authenticated players have execute access to the RPC but fail its host-role check.
+select set_config('test.room_id', :'room_id', true);
+do $
+declare
+  host_gate_worked boolean := false;
+begin
+  begin
+    perform 1
+    from public.list_launchable_competitions(current_setting('test.room_id')::uuid);
+  exception when others then
+    host_gate_worked := sqlerrm = 'HOST_ONLY';
+  end;
+  if not host_gate_worked then
+    raise exception 'FAIL: non-host was not rejected by competition discovery';
+  end if;
+end;
+$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 
 select count(*) = 2 as player_joins_are_journaled
 from public.game_events
