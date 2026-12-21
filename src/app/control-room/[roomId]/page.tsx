@@ -19,13 +19,16 @@ import {
   removeRoomPlayer,
   setRoomStatus,
   subscribeToRoom,
+  transitionPersistedCompetitionRun,
   updateRoomConfiguration,
+  type CompetitionRunAction,
   type PersistedCompetitionRun,
   type RoomEvent,
   type ScoreEvent,
   type TeamScore
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
+import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -60,6 +63,8 @@ export default function ControlRoomPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
+  const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const [roomEvents, setRoomEvents] = useState<RoomEvent[]>([]);
   const [scoreEvents, setScoreEvents] = useState<ScoreEvent[]>([]);
   const [scoreReason, setScoreReason] = useState("Korekta prowadzącego");
@@ -86,6 +91,11 @@ export default function ControlRoomPage() {
     setRoomEvents(nextRoomEvents);
     setActiveRun(nextRun);
   }, [roomId]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setClockNow(Date.now()), 250);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -199,6 +209,47 @@ export default function ControlRoomPage() {
       );
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Nie udało się zapisać ustawień.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function performRunAction(action: CompetitionRunAction) {
+    if (!activeRun) return;
+
+    if (action === "complete" && !window.confirm("Zakończyć tę konkurencję?")) return;
+    if (action === "abort" && !window.confirm("Przerwać konkurencję? To zakończy jej przebieg.")) return;
+
+    setPending(true);
+    try {
+      await transitionPersistedCompetitionRun(
+        activeRun.id,
+        action,
+        activeRun.revision,
+        action === "abort" ? runReason : undefined
+      );
+      await refresh();
+      setNotice(
+        action === "advance_turn"
+          ? "Przekazano kolej następnemu uczestnikowi."
+          : action === "start"
+            ? "Konkurencja rozpoczęta."
+            : action === "pause"
+              ? "Konkurencja wstrzymana."
+              : action === "resume"
+                ? "Konkurencja wznowiona."
+                : action === "complete"
+                  ? "Konkurencja zakończona."
+                  : "Konkurencja przerwana."
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Nie udało się zmienić stanu konkurencji.";
+      if (message.includes("REVISION_CONFLICT")) {
+        await refresh();
+        setNotice("Stan zmienił się na innym ekranie. Pobrano najnowszą wersję; spróbuj ponownie.");
+      } else {
+        setNotice(message);
+      }
     } finally {
       setPending(false);
     }
@@ -562,6 +613,57 @@ export default function ControlRoomPage() {
                   <strong>{activeRun.phase_label}</strong>
                   <span>{activeRun.status.toUpperCase()}</span>
                 </div>
+                <div className="engine-timer">
+                  <small>POZOSTAŁY CZAS</small>
+                  <strong>{formatRemainingTime(getPersistedRemainingMs(activeRun, clockNow))}</strong>
+                </div>
+                {activeRun.status === "ready" && (
+                  <div className="engine-run-controls">
+                    <button className="button button-launch" type="button" disabled={pending} onClick={() => void performRunAction("start")}>
+                      Rozpocznij konkurencję <span>→</span>
+                    </button>
+                  </div>
+                )}
+                {activeRun.status === "running" && (
+                  <div className="engine-run-controls">
+                    <button className="button button-secondary" type="button" disabled={pending} onClick={() => void performRunAction("pause")}>
+                      Pauza
+                    </button>
+                    {activeRun.turn_order.length > 1 && (
+                      <button className="button button-secondary" type="button" disabled={pending} onClick={() => void performRunAction("advance_turn")}>
+                        Następny gracz →
+                      </button>
+                    )}
+                    <button className="button button-primary" type="button" disabled={pending} onClick={() => void performRunAction("complete")}>
+                      Zakończ
+                    </button>
+                  </div>
+                )}
+                {activeRun.status === "paused" && (
+                  <div className="engine-run-controls">
+                    <button className="button button-launch" type="button" disabled={pending} onClick={() => void performRunAction("resume")}>
+                      Wznów <span>→</span>
+                    </button>
+                    <button className="button button-primary" type="button" disabled={pending} onClick={() => void performRunAction("complete")}>
+                      Zakończ
+                    </button>
+                  </div>
+                )}
+                {(activeRun.status === "ready" || activeRun.status === "running" || activeRun.status === "paused") && (
+                  <div className="engine-abort-controls">
+                    <input
+                      value={runReason}
+                      maxLength={160}
+                      onChange={(event) => setRunReason(event.target.value)}
+                      aria-label="Powód przerwania konkurencji"
+                      placeholder="Powód przerwania"
+                      disabled={pending}
+                    />
+                    <button className="button-danger" type="button" disabled={pending || !runReason.trim()} onClick={() => void performRunAction("abort")}>
+                      Przerwij konkurencję
+                    </button>
+                  </div>
+                )}
                 <div className="room-setting"><span>Wersja zasad</span><strong>{activeRun.rules_version}</strong></div>
                 <div className="room-setting"><span>Runda</span><strong>{activeRun.round_number}</strong></div>
                 <div className="room-setting"><span>Faza</span><strong>{activeRun.phase_key}</strong></div>
