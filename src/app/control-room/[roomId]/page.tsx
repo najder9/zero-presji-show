@@ -393,8 +393,10 @@ export default function ControlRoomPage() {
     const turnId = activeMerlinTurn.id;
     const describerPlayerId = activeMerlinTurn.describer_player_id;
     setPending(true);
+    let cardResolved = false;
     try {
       const result = await resolveMerlinCard(turnId, activeMerlinTurn.revision, outcome);
+      cardResolved = true;
       const label = outcome === "correct" ? "Poprawna odpowiedź" : outcome === "foul" ? "Zakazane słowo" : "Pas";
       setNotice(`${label}: ${result.delta > 0 ? "+" : ""}${result.delta} pkt. Wynik drużyny: ${result.score}. AI przygotowuje następną kartę...`);
 
@@ -409,10 +411,12 @@ export default function ControlRoomPage() {
       const message = error instanceof Error ? error.message : "Nie udało się rozliczyć karty.";
       if (message.includes("REVISION_CONFLICT")) {
         setNotice("Stan tury zmienił się na innym ekranie. Nie naliczono punktów drugi raz.");
-      } else if (message.includes("TIMER_EXPIRED")) {
-        setNotice("Czas minął podczas przygotowania kolejnej karty. Tura zostanie zakończona.");
+      } else if (cardResolved && message.includes("TIMER_EXPIRED")) {
+        setNotice("Karta została rozliczona, ale czas minął przed wygenerowaniem następnej. Tura zostanie zakończona.");
+      } else if (cardResolved) {
+        setNotice(`Karta została rozliczona, ale AI nie przygotowało następnej. ${message} Możesz ponowić generowanie.`);
       } else {
-        setNotice(`Karta rozliczona lub nie została rozliczona. ${message} Jeśli karta nie pojawiła się, możesz ponowić generowanie.`);
+        setNotice(message);
       }
     } finally {
       setPending(false);
