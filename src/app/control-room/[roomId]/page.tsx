@@ -34,7 +34,14 @@ const EVENT_LABELS: Record<string, string> = {
   player_team_changed: "Zmiana drużyny",
   room_status_changed: "Zmiana statusu",
   room_configuration_changed: "Zmiana konfiguracji",
-  score_adjusted: "Korekta wyniku"
+  score_adjusted: "Korekta wyniku",
+  competition_run_created: "Konkurencja przygotowana",
+  run_started: "Konkurencja rozpoczęta",
+  run_paused: "Pauza konkurencji",
+  run_resumed: "Wznowiono konkurencję",
+  run_completed: "Konkurencja zakończona",
+  run_aborted: "Konkurencja przerwana",
+  turn_advanced: "Zmiana tury"
 };
 
 const STATUS_LABELS: Record<RoomPublicState["status"], string> = {
@@ -270,6 +277,19 @@ export default function ControlRoomPage() {
       const delta = typeof payload.delta === "number" ? payload.delta : 0;
       const team = teams.find((item) => item.id === payload.team_id);
       return `${team?.name ?? "Drużyna"}: ${delta > 0 ? "+" : ""}${delta} pkt.`;
+    }
+    if (event.event_type === "competition_run_created") {
+      return `Przygotowano ${String(payload.competition_key ?? "konkurencję")} — zasady ${String(payload.rules_version ?? "")}.`;
+    }
+    if (event.event_type === "turn_advanced") {
+      const nextPlayer = players.find((player) => player.id === payload.to_player_id);
+      return `Kolej przechodzi na ${nextPlayer?.nickname ?? "następnego gracza"}.`;
+    }
+    if (event.event_type === "run_aborted") {
+      return typeof payload.reason === "string" ? payload.reason : "Prowadzący przerwał konkurencję.";
+    }
+    if (event.event_type.startsWith("run_")) {
+      return `Status przebiegu: ${String(payload.status ?? "zmieniony")}.`;
     }
     return EVENT_LABELS[event.event_type] ?? "Zdarzenie w pokoju.";
   }
