@@ -9,6 +9,7 @@ import {
   getRoomPublicState,
   getRoomRoster,
   getActiveCompetitionRun,
+  getServerClockOffsetMs,
   getRoomScores,
   leaveRoom,
   subscribeToPrivatePlayerState,
@@ -31,6 +32,7 @@ export default function PlayerRoomPage() {
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [playerName, setPlayerName] = useState("");
   const [privateState, setPrivateState] = useState<PrivatePlayerState | null>(null);
@@ -39,12 +41,13 @@ export default function PlayerRoomPage() {
   const [leaving, setLeaving] = useState(false);
 
   const refresh = useCallback(async (currentPlayerId: string) => {
-    const [nextRoom, roster, nextPrivateState, nextScores, nextRun] = await Promise.all([
+    const [nextRoom, roster, nextPrivateState, nextScores, nextRun, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getPrivatePlayerState(currentPlayerId),
       getRoomScores(roomId),
-      getActiveCompetitionRun(roomId)
+      getActiveCompetitionRun(roomId),
+      getServerClockOffsetMs().catch(() => 0)
     ]);
     if (!roster.players.some((player) => player.id === currentPlayerId)) {
       setPrivateState(null);
@@ -60,6 +63,7 @@ export default function PlayerRoomPage() {
     setPrivateState(nextPrivateState);
     setScores(nextScores);
     setActiveRun(nextRun);
+    setClockOffsetMs(serverClockOffset);
   }, [roomId]);
 
   useEffect(() => {
@@ -183,7 +187,7 @@ export default function PlayerRoomPage() {
                 </div>
                 <div className="player-run-timer">
                   <small>POZOSTAŁY CZAS</small>
-                  <strong>{formatRemainingTime(getPersistedRemainingMs(activeRun, clockNow))}</strong>
+                  <strong>{formatRemainingTime(getPersistedRemainingMs(activeRun, clockNow + clockOffsetMs))}</strong>
                 </div>
                 {activeRun.active_turn_index !== null && (
                   <strong className="player-turn-callout">
