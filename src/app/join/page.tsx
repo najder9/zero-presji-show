@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { joinRoom } from "@/lib/supabase/room-api";
@@ -20,6 +20,13 @@ export default function JoinPage() {
   const [nickname, setNickname] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const invitedPin = new URLSearchParams(window.location.search).get("pin");
+    if (invitedPin) {
+      setPin(invitedPin.toUpperCase().replace(/[^A-F0-9]/g, "").slice(0, 8));
+    }
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
