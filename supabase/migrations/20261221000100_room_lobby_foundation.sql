@@ -517,6 +517,62 @@ begin
 end;
 $$;
 
+create or replace function public.auto_assign_room_players(
+  p_room_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $
+declare
+  v_status text;
+  v_team_count integer;
+begin
+  if not public.is_room_host(p_room_id) then
+    raise exception 'HOST_ONLY';
+  end if;
+
+  select status, team_count
+  into v_status, v_team_count
+  from public.rooms
+  where id = p_room_id
+  for update;
+
+  if not found then
+    raise exception 'ROOM_NOT_FOUND';
+  end if;
+
+  if v_status <> 'lobby' then
+    raise exception 'ROOM_ALREADY_STARTED';
+  end if;
+
+  with ordered_players as (
+    select p.id, row_number() over (order by random()) as position
+    from public.room_players p
+    where p.room_id = p_room_id
+  ),
+  ordered_teams as (
+    select t.id, row_number() over (order by t.sort_order) as position
+    from public.teams t
+    where t.room_id = p_room_id
+  ),
+  assignments as (
+    select
+      op.id as player_id,
+      ot.id as team_id
+    from ordered_players op
+    join ordered_teams ot
+      on ot.position = ((op.position - 1) % v_team_count) + 1
+  )
+  update public.room_players p
+  set team_id = a.team_id
+  from assignments a
+  where p.id = a.player_id;
+end;
+$;
+
 create or replace function public.assign_player_team(
   p_room_id uuid,
   p_player_id uuid,
@@ -600,13 +656,17 @@ begin
     raise exception 'INVALID_HOST_CONFIGURATION';
   end if;
 
-  update public.room_players set team_id = null where room_id = p_room_id;
-  delete from public.teams where room_id = p_room_id;
+  -- Only rebuild teams when the team count actually changes.
+  -- Host/persona/player-capacity edits must not erase a valid team assignment.
+  if p_team_count <> v_room.team_count then
+    update public.room_players set team_id = null where room_id = p_room_id;
+    delete from public.teams where room_id = p_room_id;
 
-  for v_index in 1..p_team_count loop
-    insert into public.teams (room_id, name, sort_order)
-    values (p_room_id, 'Drużyna ' || v_index, v_index);
-  end loop;
+    for v_index in 1..p_team_count loop
+      insert into public.teams (room_id, name, sort_order)
+      values (p_room_id, 'Drużyna ' || v_index, v_index);
+    end loop;
+  end if;
 
   update public.rooms
   set max_players = p_max_players,
@@ -821,6 +881,7 @@ revoke all on function public.create_room(integer, integer, text, text) from pub
 revoke all on function public.join_room(text, text) from public, anon;
 revoke all on function public.authorize_studio(uuid, text) from public, anon;
 revoke all on function public.assign_player_team(uuid, uuid, uuid) from public, anon;
+revoke all on function public.auto_assign_room_players(uuid) from public, anon;
 revoke all on function public.update_room_configuration(uuid, integer, integer, text, text) from public, anon;
 revoke all on function public.set_room_status(uuid, text) from public, anon;
 revoke all on function public.leave_room(uuid) from public, anon;
@@ -831,6 +892,7 @@ grant execute on function public.create_room(integer, integer, text, text) to au
 grant execute on function public.join_room(text, text) to authenticated;
 grant execute on function public.authorize_studio(uuid, text) to authenticated;
 grant execute on function public.assign_player_team(uuid, uuid, uuid) to authenticated;
+grant execute on function public.auto_assign_room_players(uuid) to authenticated;
 grant execute on function public.update_room_configuration(uuid, integer, integer, text, text) to authenticated;
 grant execute on function public.set_room_status(uuid, text) to authenticated;
 grant execute on function public.leave_room(uuid) to authenticated;
