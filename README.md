@@ -6,7 +6,7 @@ Cyfrowa wersja domówkowego show: telewizor jest ekranem programu, telefony ucze
 
 **Fundament lobby online jest zaimplementowany w repozytorium i przechodzi testy CI.** Aplikacja zawiera konfigurację pokoju, PIN/QR, ekran prowadzącego, Studio TV, ekran gracza, synchronizację publicznego rosteru przez Supabase Realtime oraz odseparowany prywatny stan graczy.
 
-Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie osiem migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
+Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie dziewięć migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Zasady konkurencji muszą zostać odtworzone z materiałów źródłowych przed ich implementacją. Nie wolno wyprowadzać reguł z samych nazw gier.
 
@@ -44,6 +44,7 @@ Bez konfiguracji Supabase strona główna działa w trybie lokalnego podglądu. 
 6. Gracz trafia na `/player/[roomId]` i widzi wyłącznie swój prywatny stan.
 7. Control Room pozwala prowadzącemu poprawiać wynik z podaniem powodu i cofać błędne korekty; Studio TV i telefony widzą tablicę na żywo.
 8. Gdy w bazie będzie dostępna zweryfikowana konkurencja, Control Room steruje jej przebiegiem. TV i telefony pokazują aktywną turę i wspólny zegar synchronizowany z PostgreSQL.
+9. Prototyp talii Merlin, Monro losuje postacie bez powtórek w obrębie pokoju i wysyła kartę oraz trzy zakazane słowa tylko na prywatny ekran wybranego opisującego. To jeszcze nie odblokowuje pełnej konkurencji ani jej punktacji.
 
 Szczegóły konfiguracji i ograniczenia są opisane w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
@@ -96,7 +97,9 @@ GitHub Actions sprawdza:
 - dziennik dołączeń, przydziałów drużyn oraz zmian konfiguracji/statusu;
 - neutralny model silnika oraz serwerowe przechowywanie zweryfikowanych przebiegów konkurencji; prowadzący ma sterowanie przebiegiem, a TV i telefony widzą wspólny zegar (brak dopuszczonych realnych gier);
 - separację danych prywatnych gracza od publicznego ekranu TV;
-- prywatność definicji konkurencji i host-only RPC zwracające wyłącznie włączone, zweryfikowane wpisy.
+- losowanie kart Merlin, Monro bez powtórek w obrębie pokoju i prywatną dostawę karty tylko na ekran opisującego;
+- prywatność definicji konkurencji i host-only RPC zwracające wyłącznie włączone, zweryfikowane wpisy;
+- prywatną talię Merlin, Monro z losowaniem bez powtórek aż do wyczerpania cyklu.
 
 [Historia testów CI](https://github.com/najder9/zero-presji-show/actions).
 
