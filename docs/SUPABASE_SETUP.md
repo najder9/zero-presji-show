@@ -16,7 +16,7 @@ An anonymous identity is tied to its browser/device session. Clearing site data 
 
 ## 3. Apply the migration
 
-Run all eight SQL files in chronological order in the Supabase SQL Editor:
+Run all nine SQL files in chronological order in the Supabase SQL Editor:
 
 1. `supabase/migrations/20261221000100_room_lobby_foundation.sql`
 2. `supabase/migrations/20261221000200_scoreboard.sql`
@@ -26,6 +26,7 @@ Run all eight SQL files in chronological order in the Supabase SQL Editor:
 6. `supabase/migrations/20261221000600_active_run_player_departure.sql`
 7. `supabase/migrations/20261221000700_server_clock.sql`
 8. `supabase/migrations/20261221000800_verified_competition_discovery.sql`
+9. `supabase/migrations/20261221000900_merlin_monro_card_deck.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
@@ -39,9 +40,10 @@ The migration creates:
 - a public team scoreboard with host-only point adjustments and reversible correction events;
 - guarded RPC functions for room creation, joining, Studio authorization, team assignment/randomization, configuration, status transitions, host removal, voluntary leave, private state, public events, score correction and persisted competition run transitions;
 - a private allow-list of verified competition definitions; it starts empty and can be populated only through reviewed database migrations;
-- a host-only discovery RPC used by Control Room to show enabled definitions without exposing the private table.
+- a host-only discovery RPC used by Control Room to show enabled definitions without exposing the private table;
+- a private Merlin, Monro card bank, room-scoped draw history and a host-only RPC that sends a randomly selected card to one player's private state, without repeats until the cycle is exhausted.
 
-The CI workflow applies all eight migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock and privacy separation between host, player and Studio TV.
+The CI workflow applies all nine migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock and privacy separation between host, player and Studio TV.
 
 ## 4. Configure the local app
 
@@ -86,6 +88,7 @@ The Studio link is a bearer credential: share it only with the intended TV. The 
 - The TV uses a restricted `studio` membership. It can read public room data and the scoreboard but cannot read `private_player_state`.
 - Score changes are host-only. Each adjustment and reversal is stored as a public `score_adjusted` event with a reason; the current total is kept in `game_scores`.
 - Competition definitions are held in a private allow-list. Browser clients cannot read the table directly; the host-only discovery RPC returns only enabled entries with non-empty verification metadata. A host cannot create a run unless the key is enabled and has a verified rules version, implementation key and source reference.
+- The Merlin card bank and draw history are private. `deal_merlin_card` is host-only, locks the room while drawing, assigns the answer and taboo words only to the selected player's private state, and starts a new deck cycle only after the current one is exhausted. Public event history records the recipient but never the answer or taboo words.
 - Run transitions are host-only and use an expected revision to reject stale/concurrent commands. Timer timestamps are measured by PostgreSQL after the run row lock is acquired.
 - A player can read only their own row in `private_player_state`; the room host can read private state for the room. Keep hidden game content out of `game_events.public_payload`.
 - Direct browser writes are revoked. Mutations go through authenticated RPCs that verify host/player permissions.
@@ -114,6 +117,7 @@ Still outstanding:
 - device/session recovery UX and host room recovery after browser storage is cleared;
 - edge/IP rate limiting, deployment and real-device/Wi-Fi testing;
 - game-engine competition phases, authoritative scoring, correction/undo UI and verified competition content;
-- Pan Presja commentary/TTS and full TV animations.
+- Pan Presja commentary/TTS and full TV animations;
+- Merlin, Monro still needs final rule verification and dedicated timer/scoring/round-flow implementation; the card-dealing prototype alone does not make the game launchable.
 
 Do not treat the first online lobby as proof that any competition has been implemented. Competition rules remain subject to source verification.
