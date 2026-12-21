@@ -25,6 +25,8 @@
 - Scoring is per correctly guessed word within the sentence: **1 point for each word guessed correctly**, not one point for the whole sentence.
 - Words may be guessed in **any order**; the team must identify every word in the sentence.
 - The team has **60 seconds** to guess the words in the sentence.
+- When time expires, the guesser says which words they managed to identify.
+- The team receives **1 point for each word** the guesser reports as correctly guessed; then the turn passes to the next team.
 - Each round contains exactly **one target phrase/sentence**.
 - Each correctly guessed word in the target sentence is worth **1 point**.
 
@@ -32,7 +34,7 @@ The source transcript describes a headphones/music variant with visual clues. Th
 
 ## Unresolved rules — confirm before implementation
 
-1. What happens when the 60-second timer expires with some words still unguessed?
+1. Are there any restrictions on repeating a word or changing an earlier guess before the final report?
 4. How are incorrect guesses and skips handled?
 5. Do players rotate roles, and does each team get the same number of turns?
 
