@@ -230,11 +230,11 @@ export default function PlayerRoomPage() {
                 </div>
                 <div className="room-setting">
                   <span>Opisuje</span>
-                  <strong>{players.find((player) => player.id === activeMerlinTurn.describer_player_id)?.nickname ?? "Uczestnik"}</strong>
+                  <strong>{players.find((player) => player.id === activeMerlinTurn.describer_player_id)?.nickname ?? activeMerlinTurn.describer_nickname}</strong>
                 </div>
                 <div className="room-setting">
                   <span>Zgaduję</span>
-                  <strong>{players.find((player) => player.id === activeMerlinTurn.guesser_player_id)?.nickname ?? "Uczestnik"}</strong>
+                  <strong>{players.find((player) => player.id === activeMerlinTurn.guesser_player_id)?.nickname ?? activeMerlinTurn.guesser_nickname}</strong>
                 </div>
                 {playerId === activeMerlinTurn.describer_player_id && (
                   <strong className="player-turn-callout">TO TY OPISUJESZ — TWOJA KARTA JEST PONIŻEJ</strong>
