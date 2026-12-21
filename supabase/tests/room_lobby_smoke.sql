@@ -552,6 +552,238 @@ where room_id = :'room_id'::uuid
   \quit 1
 \endif
 
+-- Exercise a complete Merlin turn: shared team pair, persisted timer, AI cards and provisional outcomes.
+select public.assign_player_team(
+  :'room_id'::uuid, :'player_two_id'::uuid, :'score_team_id'::uuid
+);
+
+select public.create_merlin_turn(
+  :'room_id'::uuid,
+  :'score_team_id'::uuid,
+  :'player_one_id'::uuid,
+  :'player_two_id'::uuid,
+  60000
+) as created_merlin_turn \gset
+select (:'created_merlin_turn'::jsonb ->> 'turn_id') as merlin_turn_id \gset
+select set_config('test.turn_id', :'merlin_turn_id', true);
+
+select (:'created_merlin_turn'::jsonb ->> 'status') = 'ready'
+  and (:'created_merlin_turn'::jsonb ->> 'revision')::integer = 0
+  as merlin_turn_initial_state \gset
+\if :merlin_turn_initial_state
+\else
+  \echo 'FAIL: Merlin turn was not created in ready state'
+  \quit 1
+\endif
+
+-- Only one live turn can exist in the room at a time.
+select set_config('test.team_id', :'score_team_id', true);
+select set_config('test.describer_id', :'player_one_id', true);
+select set_config('test.guesser_id', :'player_two_id', true);
+do $merlinone$
+declare
+  duplicate_turn_rejected boolean := false;
+begin
+  begin
+    perform public.create_merlin_turn(
+      current_setting('test.room_id')::uuid,
+      current_setting('test.team_id')::uuid,
+      current_setting('test.describer_id')::uuid,
+      current_setting('test.guesser_id')::uuid,
+      60000
+    );
+  exception when others then
+    duplicate_turn_rejected := sqlerrm = 'MERLIN_TURN_ALREADY_ACTIVE';
+  end;
+  if not duplicate_turn_rejected then
+    raise exception 'FAIL: a second active Merlin turn was allowed in the same room';
+  end if;
+end;
+$merlinone$;
+
+-- A normal player must not be able to start or score the host-controlled turn.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+do $merlingate$
+declare
+  start_rejected boolean := false;
+  score_rejected boolean := false;
+begin
+  begin
+    perform public.transition_merlin_turn(
+      current_setting('test.turn_id')::uuid, 'start', 0
+    );
+  exception when others then
+    start_rejected := sqlerrm = 'HOST_ONLY';
+  end;
+  begin
+    perform public.resolve_merlin_current_card(
+      current_setting('test.turn_id')::uuid, 0, 'correct'
+    );
+  exception when others then
+    score_rejected := sqlerrm = 'HOST_ONLY';
+  end;
+  if not start_rejected or not score_rejected then
+    raise exception 'FAIL: non-host could control or score a Merlin turn';
+  end if;
+end;
+$merlingate$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+
+select public.transition_merlin_turn(:'merlin_turn_id'::uuid, 'start', 0) as merlin_started \gset
+select (:'merlin_started'::jsonb ->> 'revision')::integer as merlin_revision \gset
+select public.transition_merlin_turn(:'merlin_turn_id'::uuid, 'pause', :merlin_revision) as merlin_paused \gset
+select (:'merlin_paused'::jsonb ->> 'revision')::integer as merlin_revision \gset
+select public.transition_merlin_turn(:'merlin_turn_id'::uuid, 'resume', :merlin_revision) as merlin_resumed \gset
+select (:'merlin_resumed'::jsonb ->> 'revision')::integer as merlin_revision \gset
+
+select public.begin_merlin_ai_turn_generation(
+  :'room_id'::uuid, :'merlin_turn_id'::uuid, :'player_one_id'::uuid
+) as turn_generation_context_1;
+
+select public.save_merlin_ai_turn_card(
+  :'room_id'::uuid,
+  :'merlin_turn_id'::uuid,
+  :'player_one_id'::uuid,
+  'Postać do poprawnej odpowiedzi',
+  'fictional_character',
+  array['Alias poprawnej'],
+  array['zakaz poprawna 1', 'zakaz poprawna 2', 'zakaz poprawna 3']
+) as merlin_turn_card_1 \gset
+select (:'merlin_turn_card_1'::jsonb ->> 'turn_revision')::integer as merlin_revision \gset
+
+select public.resolve_merlin_current_card(
+  :'merlin_turn_id'::uuid, :merlin_revision, 'correct'
+) as merlin_resolved_1 \gset
+select (:'merlin_resolved_1'::jsonb ->> 'revision')::integer as merlin_revision \gset
+select (:'merlin_resolved_1'::jsonb ->> 'delta')::integer = 1
+  and (:'merlin_resolved_1'::jsonb ->> 'score')::integer = 3
+  as merlin_correct_answer_awards_one_point \gset
+\if :merlin_correct_answer_awards_one_point
+\else
+  \echo 'FAIL: correct Merlin answer did not award exactly one provisional point'
+  \quit 1
+\endif
+
+-- An outdated revision must not resolve or score the same card a second time.
+do $merlinrevision$
+declare
+  stale_revision_rejected boolean := false;
+begin
+  begin
+    perform public.resolve_merlin_current_card(
+      current_setting('test.turn_id')::uuid, 4, 'correct'
+    );
+  exception when others then
+    stale_revision_rejected := sqlerrm = 'REVISION_CONFLICT';
+  end;
+  if not stale_revision_rejected then
+    raise exception 'FAIL: resolving the same Merlin card twice was not blocked';
+  end if;
+end;
+$merlinrevision$;
+
+select public.begin_merlin_ai_turn_generation(
+  :'room_id'::uuid, :'merlin_turn_id'::uuid, :'player_one_id'::uuid
+) as turn_generation_context_2;
+
+select public.save_merlin_ai_turn_card(
+  :'room_id'::uuid,
+  :'merlin_turn_id'::uuid,
+  :'player_one_id'::uuid,
+  'Postać do tabu',
+  'real_person',
+  array['Alias tabu'],
+  array['zakaz tabu 1', 'zakaz tabu 2', 'zakaz tabu 3']
+) as merlin_turn_card_2 \gset
+select (:'merlin_turn_card_2'::jsonb ->> 'turn_revision')::integer as merlin_revision \gset
+select public.resolve_merlin_current_card(
+  :'merlin_turn_id'::uuid, :merlin_revision, 'foul'
+) as merlin_resolved_2 \gset
+select (:'merlin_resolved_2'::jsonb ->> 'revision')::integer as merlin_revision \gset
+select (:'merlin_resolved_2'::jsonb ->> 'delta')::integer = -1
+  and (:'merlin_resolved_2'::jsonb ->> 'score')::integer = 2
+  as merlin_foul_subtracts_one_point \gset
+\if :merlin_foul_subtracts_one_point
+\else
+  \echo 'FAIL: Merlin foul did not subtract exactly one provisional point'
+  \quit 1
+\endif
+
+select public.begin_merlin_ai_turn_generation(
+  :'room_id'::uuid, :'merlin_turn_id'::uuid, :'player_one_id'::uuid
+) as turn_generation_context_3;
+
+select public.save_merlin_ai_turn_card(
+  :'room_id'::uuid,
+  :'merlin_turn_id'::uuid,
+  :'player_one_id'::uuid,
+  'Postać do pasa',
+  'fictional_character',
+  array['Alias pasa'],
+  array['zakaz pas 1', 'zakaz pas 2', 'zakaz pas 3']
+) as merlin_turn_card_3 \gset
+select (:'merlin_turn_card_3'::jsonb ->> 'turn_revision')::integer as merlin_revision \gset
+select public.resolve_merlin_current_card(
+  :'merlin_turn_id'::uuid, :merlin_revision, 'skip'
+) as merlin_resolved_3 \gset
+select (:'merlin_resolved_3'::jsonb ->> 'revision')::integer as merlin_revision \gset
+select (:'merlin_resolved_3'::jsonb ->> 'delta')::integer = -1
+  and (:'merlin_resolved_3'::jsonb ->> 'score')::integer = 1
+  as merlin_skip_subtracts_one_point \gset
+\if :merlin_skip_subtracts_one_point
+\else
+  \echo 'FAIL: Merlin skip did not subtract exactly one provisional point'
+  \quit 1
+\endif
+
+select public.transition_merlin_turn(
+  :'merlin_turn_id'::uuid, 'complete', :merlin_revision
+) as merlin_turn_completed \gset
+select (:'merlin_turn_completed'::jsonb ->> 'status') = 'completed'
+  as merlin_turn_can_complete \gset
+\if :merlin_turn_can_complete
+\else
+  \echo 'FAIL: Merlin turn did not complete successfully'
+  \quit 1
+\endif
+
+select (
+  select status = 'completed'
+    and revision = 10
+    and current_card_id is null
+    and timer_started_at is null
+  from public.merlin_turns
+  where id = :'merlin_turn_id'::uuid
+) as merlin_turn_final_snapshot_valid \gset
+\if :merlin_turn_final_snapshot_valid
+\else
+  \echo 'FAIL: Merlin turn final snapshot or revision is invalid'
+  \quit 1
+\endif
+
+select count(*) = 3
+  and count(*) filter (where resolution = 'correct' and score_delta = 1) = 1
+  and count(*) filter (where resolution = 'foul' and score_delta = -1) = 1
+  and count(*) filter (where resolution = 'skip' and score_delta = -1) = 1
+  as merlin_card_outcomes_are_persisted
+from public.merlin_ai_cards
+where turn_id = :'merlin_turn_id'::uuid \gset
+\if :merlin_card_outcomes_are_persisted
+\else
+  \echo 'FAIL: Merlin answer adjudications were not persisted'
+  \quit 1
+\endif
+
+-- Keep a second turn ready so the departure trigger can be tested below, in the existing player-removal scenario.
+select public.create_merlin_turn(
+  :'room_id'::uuid,
+  :'score_team_id'::uuid,
+  :'player_one_id'::uuid,
+  :'player_two_id'::uuid,
+  60000
+) as departure_merlin_turn \gset
+select (:'departure_merlin_turn'::jsonb ->> 'turn_id') as departure_merlin_turn_id \gset
+
 select count(*) = 1 as room_status_change_is_journaled
 from public.game_events
 where room_id = :'room_id'::uuid
@@ -631,6 +863,20 @@ select (:'turn_advanced'::jsonb ->> 'active_turn_index')::integer = 1
 select public.remove_room_player(
   :'room_id'::uuid, :'player_two_id'::uuid, 'Usunięty w trakcie konkurencji'
 );
+
+select (
+  select status = 'aborted'
+    and describer_player_id = :'player_one_id'::uuid
+    and guesser_player_id is null
+    and guesser_nickname = 'Olek'
+  from public.merlin_turns
+  where id = :'departure_merlin_turn_id'::uuid
+) as active_merlin_turn_aborted_after_player_departure \gset
+\if :active_merlin_turn_aborted_after_player_departure
+\else
+  \echo 'FAIL: active Merlin turn was not safely aborted when its participant left'
+  \quit 1
+\endif
 
 select (
   select cardinality(turn_order) = 1
@@ -764,8 +1010,8 @@ where room_id = :'room_id'::uuid \gset
   \quit 1
 \endif
 
-select count(*) = 1
-  and count(*) filter (where assigned_player_id is null) = 1
+select count(*) = 4
+  and count(*) filter (where assigned_player_id is null) = 4
   as ai_card_history_survives_recipient_departure
 from public.merlin_ai_cards
 where room_id = :'room_id'::uuid \gset
@@ -775,7 +1021,7 @@ where room_id = :'room_id'::uuid \gset
   \quit 1
 \endif
 
-select count(*) = 3 as ai_card_names_and_aliases_survive_departure
+select count(*) = 12 as ai_card_names_and_aliases_survive_departure
 from public.merlin_ai_card_names
 where room_id = :'room_id'::uuid \gset
 \if :ai_card_names_and_aliases_survive_departure
