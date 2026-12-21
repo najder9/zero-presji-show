@@ -89,7 +89,7 @@ create table public.merlin_room_card_draws (
   room_id uuid not null references public.rooms(id) on delete cascade,
   card_key varchar(64) not null references public.merlin_card_bank(card_key),
   cycle_number integer not null check (cycle_number > 0),
-  recipient_player_id uuid not null references public.room_players(id) on delete cascade,
+  recipient_player_id uuid references public.room_players(id) on delete set null,
   drawn_at timestamptz not null default now(),
   unique (room_id, cycle_number, card_key)
 );
