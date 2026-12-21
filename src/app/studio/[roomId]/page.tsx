@@ -25,21 +25,24 @@ export default function StudioPage() {
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextRun] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextRun, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
-      getActiveCompetitionRun(roomId)
+      getActiveCompetitionRun(roomId),
+      getServerClockOffsetMs().catch(() => 0)
     ]);
     setRoom(nextRoom);
     setPlayers(roster.players);
     setTeams(roster.teams);
     setScores(nextScores);
     setActiveRun(nextRun);
+    setClockOffsetMs(serverClockOffset);
   }, [roomId]);
 
   useEffect(() => {
@@ -143,7 +146,7 @@ export default function StudioPage() {
         {activeRun && (
           <div className={`tv-studio-timer ${activeRun.status === "paused" ? "is-paused" : ""}`}>
             <span>{activeRun.status === "paused" ? "PAUZA" : activeRun.status === "ready" ? "GOTOWI?" : activeRun.status === "completed" ? "KONIEC" : "POZOSTAŁO"}</span>
-            <strong>{formatRemainingTime(getPersistedRemainingMs(activeRun, clockNow))}</strong>
+            <strong>{formatRemainingTime(getPersistedRemainingMs(activeRun, clockNow + clockOffsetMs))}</strong>
           </div>
         )}
       </section>
