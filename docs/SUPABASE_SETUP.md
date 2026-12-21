@@ -16,13 +16,15 @@ An anonymous identity is tied to its browser/device session. Clearing site data 
 
 ## 3. Apply the migration
 
-Run both SQL files in chronological order in the Supabase SQL Editor:
+Run all seven SQL files in chronological order in the Supabase SQL Editor:
 
 1. `supabase/migrations/20261221000100_room_lobby_foundation.sql`
 2. `supabase/migrations/20261221000200_scoreboard.sql`
 3. `supabase/migrations/20261221000300_player_room_management.sql`
 4. `supabase/migrations/20261221000400_room_event_journal.sql`
 5. `supabase/migrations/20261221000500_competition_run_persistence.sql`
+6. `supabase/migrations/20261221000600_active_run_player_departure.sql`
+7. `supabase/migrations/20261221000700_server_clock.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
@@ -37,7 +39,7 @@ The migration creates:
 - guarded RPC functions for room creation, joining, Studio authorization, team assignment/randomization, configuration, status transitions, host removal, voluntary leave, private state, public events, score correction and persisted competition run transitions;
 - a private allow-list of verified competition definitions; it starts empty and can be populated only through reviewed database migrations.
 
-The CI workflow applies this migration to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, and privacy separation between host, player and Studio TV.
+The CI workflow applies all seven migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock and privacy separation between host, player and Studio TV.
 
 ## 4. Configure the local app
 
@@ -67,7 +69,7 @@ Do not put a Supabase service-role key or any secret key in a `NEXT_PUBLIC_*` va
 6. Open the separate **Studio TV** link on the television browser. It contains a one-time Studio access key in the URL fragment. The TV exchanges this key for a restricted `studio` membership, then reads only the public room state and roster.
 7. Players are redirected to `/player/[roomId]`. This screen reads their own private state only when a host assigns a role or prompt.
 8. The Control Room provides a generic scoreboard. Point adjustments require a reason and are added to the event history. The host can reverse an earlier adjustment without deleting the original event.
-9. Once a verified run exists, the Control Room exposes start/pause/resume/next-turn/complete/abort controls. TV and Player display the run phase, active participant and countdown. PostgreSQL validates every transition against the current revision; the UI countdown is only a display clock. No real competition definition is enabled yet, so the first real run still requires source verification and a reviewed definition migration.
+9. Once a verified run exists, the Control Room exposes start/pause/resume/next-turn/complete/abort controls. TV and Player display the run phase, active participant and countdown. The clients estimate clock offset against PostgreSQL so TV and phones use a shared clock; PostgreSQL validates every transition against the current revision. No real competition definition is enabled yet, so the first real run still requires source verification and a reviewed definition migration.
 
 The Studio link is a bearer credential: share it only with the intended TV. The PIN is a separate credential and only permits joining while the room is in the lobby.
 
