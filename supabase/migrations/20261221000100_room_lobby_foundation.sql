@@ -287,8 +287,13 @@ begin
     );
   end loop;
 
-  v_studio_key := upper(encode(extensions.gen_random_bytes(24), 'hex'));
-  v_studio_key_hash := encode(extensions.digest(v_studio_key, 'sha256'), 'hex');
+  loop
+    v_studio_key := upper(encode(extensions.gen_random_bytes(24), 'hex'));
+    v_studio_key_hash := encode(extensions.digest(v_studio_key, 'sha256'), 'hex');
+    exit when not exists (
+      select 1 from public.rooms r where r.studio_key_hash = v_studio_key_hash
+    );
+  end loop;
 
   insert into public.rooms (
     pin_hash, studio_key_hash, host_user_id,
@@ -348,6 +353,10 @@ begin
     raise exception 'AUTH_REQUIRED';
   end if;
 
+  delete from public.room_join_attempts a
+  where a.user_id = v_user_id
+    and a.attempted_at < now() - interval '1 day';
+
   if char_length(v_nickname) < 2 or char_length(v_nickname) > 20 then
     return jsonb_build_object('ok', false, 'code', 'INVALID_NICKNAME');
   end if;
@@ -370,7 +379,7 @@ begin
   )
   for update;
 
-  if not found or v_room.status <> 'lobby' or v_room.expires_at <= now() then
+  if not found or v_room.expires_at <= now() then
     insert into public.room_join_attempts (user_id, successful)
     values (v_user_id, false);
     return jsonb_build_object('ok', false, 'code', 'ROOM_NOT_AVAILABLE');
@@ -397,6 +406,14 @@ begin
     end if;
 
     return jsonb_build_object('ok', false, 'code', 'ALREADY_MEMBER');
+  end if;
+
+  -- Existing players may reconnect after the host has started or paused the show.
+  -- New participants can join only while the room is still in the lobby.
+  if v_room.status <> 'lobby' then
+    insert into public.room_join_attempts (user_id, successful)
+    values (v_user_id, false);
+    return jsonb_build_object('ok', false, 'code', 'ROOM_NOT_AVAILABLE');
   end if;
 
   if (
