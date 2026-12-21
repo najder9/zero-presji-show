@@ -7,6 +7,7 @@ create extension if not exists pgcrypto with schema extensions;
 create table public.rooms (
   id uuid primary key default gen_random_uuid(),
   pin_hash text not null unique,
+  studio_key_hash text not null unique,
   host_user_id uuid not null references auth.users(id) on delete cascade,
   status text not null default 'lobby'
     check (status in ('lobby', 'in_progress', 'paused', 'finished')),
@@ -67,13 +68,13 @@ create table public.room_memberships (
   id uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.rooms(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
-  role text not null check (role in ('host', 'player')),
+  role text not null check (role in ('host', 'player', 'studio')),
   player_id uuid references public.room_players(id) on delete cascade,
   joined_at timestamptz not null default now(),
   unique (room_id, user_id),
   unique (player_id),
   check (
-    (role = 'host' and player_id is null)
+    (role in ('host', 'studio') and player_id is null)
     or (role = 'player' and player_id is not null)
   )
 );
@@ -252,6 +253,8 @@ declare
   v_room_id uuid;
   v_pin text;
   v_pin_hash text;
+  v_studio_key text;
+  v_studio_key_hash text;
   v_team_id uuid;
   v_index integer;
 begin
@@ -284,11 +287,16 @@ begin
     );
   end loop;
 
+  v_studio_key := upper(encode(extensions.gen_random_bytes(24), 'hex'));
+  v_studio_key_hash := encode(extensions.digest(v_studio_key, 'sha256'), 'hex');
+
   insert into public.rooms (
-    pin_hash, host_user_id, max_players, team_count, host_mode, host_persona
+    pin_hash, studio_key_hash, host_user_id,
+    max_players, team_count, host_mode, host_persona
   )
   values (
-    v_pin_hash, v_user_id, p_max_players, p_team_count, p_host_mode, p_host_persona
+    v_pin_hash, v_studio_key_hash, v_user_id,
+    p_max_players, p_team_count, p_host_mode, p_host_persona
   )
   returning id into v_room_id;
 
@@ -311,6 +319,7 @@ begin
     'ok', true,
     'room_id', v_room_id,
     'pin', v_pin,
+    'studio_key', v_studio_key,
     'expires_at', now() + interval '8 hours'
   );
 end;
@@ -387,7 +396,7 @@ begin
       );
     end if;
 
-    return jsonb_build_object('ok', false, 'code', 'HOST_CANNOT_JOIN_AS_PLAYER');
+    return jsonb_build_object('ok', false, 'code', 'ALREADY_MEMBER');
   end if;
 
   if (
@@ -426,6 +435,57 @@ begin
   );
 end;
 $$;
+
+
+create or replace function public.authorize_studio(
+  p_room_id uuid,
+  p_studio_key text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+set row_security = off
+as $
+declare
+  v_user_id uuid := auth.uid();
+  v_existing public.room_memberships%rowtype;
+begin
+  if v_user_id is null then
+    raise exception 'AUTH_REQUIRED';
+  end if;
+
+  if not exists (
+    select 1
+    from public.rooms r
+    where r.id = p_room_id
+      and r.studio_key_hash = encode(
+        extensions.digest(upper(btrim(coalesce(p_studio_key, ''))), 'sha256'),
+        'hex'
+      )
+      and r.expires_at > now()
+  ) then
+    return jsonb_build_object('ok', false, 'code', 'INVALID_STUDIO_KEY');
+  end if;
+
+  select * into v_existing
+  from public.room_memberships m
+  where m.room_id = p_room_id and m.user_id = v_user_id;
+
+  if found then
+    if v_existing.role in ('host', 'studio') then
+      return jsonb_build_object('ok', true, 'already_authorized', true);
+    end if;
+
+    return jsonb_build_object('ok', false, 'code', 'PLAYER_SESSION_ALREADY_ACTIVE');
+  end if;
+
+  insert into public.room_memberships (room_id, user_id, role)
+  values (p_room_id, v_user_id, 'studio');
+
+  return jsonb_build_object('ok', true, 'already_authorized', false);
+end;
+$;
 
 create or replace function public.assign_player_team(
   p_room_id uuid,
@@ -631,7 +691,10 @@ begin
   end if;
 
   delete from public.room_memberships where id = v_membership.id;
-  delete from public.room_players where id = v_membership.player_id;
+
+  if v_membership.role = 'player' then
+    delete from public.room_players where id = v_membership.player_id;
+  end if;
 end;
 $$;
 
@@ -726,6 +789,7 @@ $$;
 -- Only signed-in (including Supabase anonymous-auth) users may invoke room RPCs.
 revoke all on function public.create_room(integer, integer, text, text) from public, anon;
 revoke all on function public.join_room(text, text) from public, anon;
+revoke all on function public.authorize_studio(uuid, text) from public, anon;
 revoke all on function public.assign_player_team(uuid, uuid, uuid) from public, anon;
 revoke all on function public.update_room_configuration(uuid, integer, integer, text, text) from public, anon;
 revoke all on function public.set_room_status(uuid, text) from public, anon;
@@ -735,6 +799,7 @@ revoke all on function public.record_public_event(uuid, text, jsonb, uuid) from 
 
 grant execute on function public.create_room(integer, integer, text, text) to authenticated;
 grant execute on function public.join_room(text, text) to authenticated;
+grant execute on function public.authorize_studio(uuid, text) to authenticated;
 grant execute on function public.assign_player_team(uuid, uuid, uuid) to authenticated;
 grant execute on function public.update_room_configuration(uuid, integer, integer, text, text) to authenticated;
 grant execute on function public.set_room_status(uuid, text) to authenticated;
