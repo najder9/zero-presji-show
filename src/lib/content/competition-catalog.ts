@@ -109,11 +109,12 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
       "Karta zawiera trzy zakazane słowa przypisane do postaci.",
       "Użycie zakazanego słowa lub odrzucenie karty skutkuje punktem ujemnym według opisów w odcinkach #2 i #9.",
       "W odcinkach #2 i #9 tura jest ograniczona do około jednej minuty; celem jest odgadnięcie jak największej liczby postaci.",
-      "Drużyny grają naprzemiennie, co widać w przebiegu odcinka #2.",
+      "Drużyny grają naprzemiennie; w #2 kolejna osoba rozpoczyna nową turę po zakończeniu poprzedniej.",
+      "Dialog o punktach w #2 jest zgodny z hipotezą +1 za poprawnie odgadniętą kartę, ale wymaga sprawdzenia na nagraniu.",
       "W materiałach pojawiają się postaci prawdziwe i fikcyjne."
     ],
     openQuestions: [
-      "Czy poprawne odgadnięcie zawsze daje dokładnie +1 punkt i czy istnieją inne kary lub bonusy.",
+      "Potwierdzić na nagraniu, że poprawna odpowiedź zawsze daje dokładnie +1 punkt; transkrypcja #2 jedynie mocno to sugeruje.",
       "Czy drużyny grają naprzemiennie pełnymi minutowymi turami oraz jak dokładnie zmieniają się role opisującego i zgadującego.",
       "Czy można wrócić do wcześniej odrzuconej karty lub hasła.",
       "Jak rozstrzygać nazwiska, pseudonimy, warianty odpowiedzi i częściowo poprawne odpowiedzi.",
