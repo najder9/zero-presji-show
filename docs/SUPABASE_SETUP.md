@@ -1,6 +1,8 @@
 # Supabase setup — Zero Presji Show
 
-The repository now contains the database migration and the browser/server client foundation. The live room flow is not connected to the lobby screen yet; that integration is the next implementation step.
+The repository contains a working client integration for the first room lifecycle, a database migration and a PostgreSQL smoke test. The app can create a room, let guests join with a PIN, show the live roster on the host/TV screens and display each player's own private state.
+
+**Important:** this repository does not yet have a live Supabase project attached. The migration must be applied to your own project before the online flow can be used.
 
 ## 1. Create a Supabase project
 
@@ -8,26 +10,28 @@ Create a project in the Supabase dashboard. Keep the project URL and publishable
 
 ## 2. Enable anonymous sign-ins
 
-In Authentication settings, enable **Anonymous Sign-Ins**. A host and each phone use a lightweight anonymous Supabase identity so the database can authorize room membership without asking party guests to register.
+In Authentication settings, enable **Anonymous Sign-Ins**. A host, each phone and a separate TV browser use lightweight Supabase anonymous identities so party guests do not need to register.
 
-An anonymous identity is tied to its browser/device session. Clearing site data or changing browser can lose that identity; account linking and recovery can be considered later.
+An anonymous identity is tied to its browser/device session. Clearing site data or changing browser can lose that identity. The join RPC supports reconnecting the same anonymous identity, but a full device/session recovery flow is still outstanding.
 
 ## 3. Apply the migration
 
-Run the SQL file below in the Supabase SQL Editor:
+Run this SQL file in the Supabase SQL Editor:
 
 `supabase/migrations/20261221000100_room_lobby_foundation.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
 The migration creates:
-- private room records with a hashed join PIN and host identity;
+- private room records with hashed join PIN and TV studio key;
 - a separate public room state table for TV/player lobby updates;
 - public team and player roster records;
-- a private membership table connecting Supabase users to a room and player;
+- a private membership table connecting Supabase users to a room and role;
 - private player state for roles, secret words and hidden prompts;
 - public event history for safe, non-secret events;
-- guarded RPC functions for room creation, joining, team assignment, configuration, status transitions, leaving, private state and public events.
+- guarded RPC functions for room creation, joining, Studio authorization, team assignment, configuration, status transitions, leaving, private state and public events.
+
+The CI workflow applies this migration to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, and privacy separation between host, player and Studio TV.
 
 ## 4. Configure the local app
 
@@ -47,25 +51,53 @@ npm run dev
 
 Do not put a Supabase service-role key or any secret key in a `NEXT_PUBLIC_*` variable or in the browser. The app only needs the publishable key; authorization is enforced by Supabase Auth, RLS and security-definer RPCs.
 
+## 5. First session flow
+
+1. Open `/` and configure the participant capacity (default 8, range 2–32), number of teams, host mode and optional Pan Presja persona.
+2. Select **Stwórz pokój online**. The browser signs in anonymously and creates the room.
+3. The host is redirected to `/control-room/[roomId]`. The join PIN is shown once to the room creator and is kept in that browser tab's session storage.
+4. The Control Room displays a QR code and shareable join link. Guests open `/join` or scan the QR code, enter a nickname and join.
+5. The host assigns players to teams. The roster updates through Supabase Realtime.
+6. Open the separate **Studio TV** link on the television browser. It contains a one-time Studio access key in the URL fragment. The TV exchanges this key for a restricted `studio` membership, then reads only the public room state and roster.
+7. Players are redirected to `/player/[roomId]`. This screen reads their own private state only when a host assigns a role or prompt.
+
+The Studio link is a bearer credential: share it only with the intended TV. The PIN is a separate credential and only permits joining while the room is in the lobby.
+
 ## Security model
 
-- The `rooms` table stores the PIN hash and is not readable by browser clients.
-- The PIN is generated as an eight-character uppercase hexadecimal code. Only the room creator receives the plain code from `create_room`; only its SHA-256 hash is stored.
-- Public lobby state is stored separately in `room_public_state`, without the PIN hash or host user ID.
+- The `rooms` table stores PIN and Studio key hashes and is not readable by browser clients.
+- The PIN is an eight-character uppercase hexadecimal code. Only the creator receives the plain code from `create_room`; only its SHA-256 hash is stored.
+- The Studio access key is generated independently and is not the join PIN. Its hash is stored in the database; the plain key is returned only at room creation.
+- Public lobby state is stored separately in `room_public_state`, without PIN hash, Studio key hash or host user ID.
 - `room_memberships` is private and is not directly readable by clients.
 - The public player roster contains only player ID, nickname, team assignment and join time. It does not expose Supabase user IDs.
+- The TV uses a restricted `studio` membership. It can read public room data but cannot read `private_player_state`.
 - A player can read only their own row in `private_player_state`; the room host can read private state for the room. Keep hidden game content out of `game_events.public_payload`.
 - Direct browser writes are revoked. Mutations go through authenticated RPCs that verify host/player permissions.
 - The join RPC has a basic per-anonymous-user failed-attempt limit (8 failures in 10 minutes). This is not a substitute for IP/device rate limiting at the edge; add that before exposing room creation/joining to the public internet.
 
 ## Room lifecycle
 
-The database supports `lobby`, `in_progress`, `paused` and `finished` states. A host can start only with at least two players and all players assigned to teams. A finished room cannot be restarted using the same lifecycle.
+The database supports `lobby`, `in_progress`, `paused` and `finished` states. A host can start only with at least two players and all players assigned to teams. Existing players can reconnect after a start/pause, but new players can join only while the room remains in the lobby. A finished room cannot be restarted using the same lifecycle.
 
-## What is not done yet
+## Current implementation boundary
 
-- No Supabase project has been provisioned for this repository.
-- No production credentials are stored in GitHub.
-- The migration has not yet been applied to a live Supabase database.
-- The UI still uses local React state; next step is to connect create/join/roster/realtime to these RPCs and public tables.
-- QR generation, room recovery UI, edge rate limiting, deployment and device testing remain outstanding.
+Implemented in this milestone:
+- lobby setup with configurable max player count and team count;
+- online room creation and anonymous participant joining;
+- join PIN, QR code and invite link;
+- separate Control Room, Studio TV and Player screens;
+- live public roster/team/status updates;
+- host team assignment and room start/pause/resume/end;
+- private player-state storage/read permissions;
+- a restricted TV role that cannot read private player data.
+
+Still outstanding:
+- no Supabase project has been provisioned for this repository and no live migration has been applied;
+- no production credentials are stored in GitHub;
+- device/session recovery UX and host room recovery after browser storage is cleared;
+- edge/IP rate limiting, deployment and real-device/Wi-Fi testing;
+- game-engine competition phases, authoritative scoring, correction/undo UI and verified competition content;
+- Pan Presja commentary/TTS and full TV animations.
+
+Do not treat the first online lobby as proof that any competition has been implemented. Competition rules remain subject to source verification.
