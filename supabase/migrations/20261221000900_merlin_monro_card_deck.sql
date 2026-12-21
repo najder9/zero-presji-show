@@ -66,7 +66,7 @@ values
   ('mario', 'Mario', 'fictional_character', array['Nintendo', 'Luigi', 'hydraulik']),
   ('pikachu', 'Pikachu', 'fictional_character', array['Pokemon', 'elektryczny', 'żółty']),
   ('geralt-z-rivii', 'Geralt z Rivii', 'fictional_character', array['wiedźmin', 'dwa miecze', 'Ciri']),
-  ('kubus-puchatek', 'Kubuś Puchatek', 'fictional_character', array['miód', 'Stumilowy Las', 'Krzys']),
+  ('kubus-puchatek', 'Kubuś Puchatek', 'fictional_character', array['miód', 'Stumilowy Las', 'Krzyś']),
   ('reksio', 'Reksio', 'fictional_character', array['pies', 'kreskówka', 'podwórko']),
   ('kaczor-donald', 'Kaczor Donald', 'fictional_character', array['kaczka', 'Disney', 'Daisy']),
   ('pszczolka-maja', 'Pszczółka Maja', 'fictional_character', array['pszczoła', 'Gucio', 'łąka']),
