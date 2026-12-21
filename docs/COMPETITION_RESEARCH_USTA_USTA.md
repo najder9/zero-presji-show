@@ -18,7 +18,7 @@
 
 ## Core mechanic — user-confirmed rules
 
-- Each team uses a pair of **two randomly selected players** for its turn: one clue-giver and one guesser.
+- Each team uses a pair of **two randomly selected players** for each turn: one clue-giver and one guesser. Draw a fresh pair every time that team plays.
 - The clue-giver must remain completely silent.
 - The target is communicated by the movement of the clue-giver's lips; the guesser reads the lips.
 - No gestures or body-language clues are allowed.
@@ -37,7 +37,7 @@ The source transcript describes a headphones/music variant with visual clues. Th
 
 1. Are there any restrictions on repeating a word or changing an earlier guess before the final report?
 4. How are incorrect guesses and skips handled?
-5. Should the random pair be drawn anew for each team's turn, or should the same pair stay assigned for the whole game?
+5. A new random pair is drawn for each team's turn; do not keep the same pair assigned for the whole game.
 
 ## Digital adaptation considerations (not official rules)
 
