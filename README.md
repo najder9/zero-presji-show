@@ -26,7 +26,7 @@ Wymagany Node.js: 20.9 lub nowszy.
 ```bash
 npm install
 cp .env.example .env.local
-# Uzupełnij URL projektu i publishable key Supabase
+# Uzupełnij Supabase oraz serwerowy OPENAI_API_KEY w .env.local
 npm run dev
 ```
 
@@ -99,7 +99,8 @@ GitHub Actions sprawdza:
 - separację danych prywatnych gracza od publicznego ekranu TV;
 - generowanie kart Merlin, Monro przez AI, trwałe wykrywanie powtórek po nazwie/aliasach i prywatną dostawę karty tylko na ekran opisującego;
 - prywatność definicji konkurencji i host-only RPC zwracające wyłącznie włączone, zweryfikowane wpisy;
-- generowanie kart Merlin, Monro przez OpenAI, prywatne dostarczanie i trwałe blokowanie powtórek po nazwie oraz aliasach.
+- generowanie kart Merlin, Monro przez OpenAI, prywatne dostarczanie i trwałe blokowanie powtórek po nazwie oraz aliasach;
+- walidację kart AI, ochronę przed powtórkami i limity kosztowe po stronie bazy.
 
 [Historia testów CI](https://github.com/najder9/zero-presji-show/actions).
 
