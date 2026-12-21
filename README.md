@@ -39,7 +39,7 @@ Bez konfiguracji Supabase strona główna działa w trybie lokalnego podglądu. 
 1. Strona `/` tworzy pokój i przekierowuje prowadzącego do `/control-room/[roomId]`.
 2. Control Room pokazuje PIN, QR i link do dołączenia.
 3. Uczestnicy skanują QR lub wchodzą na `/join`, wpisują pseudonim i dołączają z telefonu.
-4. Prowadzący ręcznie przydziela graczy do drużyn albo losuje zrównoważone składy.
+4. Prowadzący ręcznie przydziela graczy do drużyn albo losuje zrównoważone składy; może też usunąć uczestnika, a gracz może sam opuścić pokój.
 5. Studio TV otwierane jest osobnym linkiem dostępowym; ma dostęp do publicznego stanu, ale nie do prywatnych haseł i ról.
 6. Gracz trafia na `/player/[roomId]` i widzi wyłącznie swój prywatny stan.
 7. Control Room pozwala prowadzącemu poprawiać wynik z podaniem powodu i cofać błędne korekty; Studio TV i telefony widzą tablicę na żywo.
@@ -59,7 +59,7 @@ src/
     domain/                 # Modele domenowe lobby i pokoju
     supabase/               # Klient, auth, RPC i realtime
 supabase/
-  migrations/               # Schemat lobby i scoreboard, RLS oraz RPC
+  migrations/               # Schemat lobby, scoreboard, zarządzanie uczestnikami, RLS i RPC
   tests/                    # Testy migracji i izolacji danych
 docs/
   PRODUCT_SPEC.md
@@ -83,7 +83,7 @@ GitHub Actions sprawdza:
 - build produkcyjny Next.js;
 - zastosowanie migracji do czystego PostgreSQL 17;
 - tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
-- możliwość ponownego połączenia gracza;
+- możliwość ponownego połączenia gracza, usunięcia go przez prowadzącego i dobrowolnego wyjścia;
 - korekty wyniku, cofanie korekt i odczyt tablicy przez TV;
 - separację danych prywatnych gracza od publicznego ekranu TV.
 
