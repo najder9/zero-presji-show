@@ -60,5 +60,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_scoreboard.sql
       - name: Apply room management migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000300_player_room_management.sql
+      - name: Apply room event journal migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000400_room_event_journal.sql
       - name: Verify lobby lifecycle and data isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/room_lobby_smoke.sql
