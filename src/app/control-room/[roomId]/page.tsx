@@ -6,13 +6,18 @@ import { QRCodeSVG } from "qrcode.react";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { HostMode, HostPersona, Team } from "@/lib/domain/lobby";
 import {
+  adjustTeamScore,
   assignPlayerTeam,
   autoAssignRoomPlayers,
+  getRecentScoreEvents,
   getRoomPublicState,
   getRoomRoster,
+  getRoomScores,
   setRoomStatus,
   subscribeToRoom,
-  updateRoomConfiguration
+  updateRoomConfiguration,
+  type ScoreEvent,
+  type TeamScore
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 
@@ -30,6 +35,9 @@ export default function ControlRoomPage() {
   const [room, setRoom] = useState<RoomPublicState | null>(null);
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [scores, setScores] = useState<TeamScore[]>([]);
+  const [scoreEvents, setScoreEvents] = useState<ScoreEvent[]>([]);
+  const [scoreReason, setScoreReason] = useState("Korekta prowadzącego");
   const [pin, setPin] = useState<string | null>(null);
   const [studioKey, setStudioKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,13 +45,17 @@ export default function ControlRoomPage() {
   const [notice, setNotice] = useState("Łączenie z pokojem...");
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents] = await Promise.all([
       getRoomPublicState(roomId),
-      getRoomRoster(roomId)
+      getRoomRoster(roomId),
+      getRoomScores(roomId),
+      getRecentScoreEvents(roomId)
     ]);
     setRoom(nextRoom);
     setPlayers(roster.players);
     setTeams(roster.teams);
+    setScores(nextScores);
+    setScoreEvents(nextScoreEvents);
   }, [roomId]);
 
   useEffect(() => {
@@ -140,6 +152,46 @@ export default function ControlRoomPage() {
       );
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Nie udało się zapisać ustawień.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function changeScore(teamId: string, delta: number) {
+    setPending(true);
+    try {
+      await adjustTeamScore(roomId, teamId, delta, scoreReason);
+      await refresh();
+      setNotice(`Wynik skorygowany o ${delta > 0 ? "+" : ""}${delta} pkt.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się zmienić wyniku.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function undoScoreEvent(event: ScoreEvent) {
+    const teamId = event.public_payload.team_id;
+    const delta = event.public_payload.delta;
+
+    if (!teamId || typeof delta !== "number") {
+      setNotice("Nie można cofnąć tego wpisu wyniku.");
+      return;
+    }
+
+    setPending(true);
+    try {
+      await adjustTeamScore(
+        roomId,
+        teamId,
+        -delta,
+        `Cofnięcie: ${event.public_payload.reason ?? "korekta prowadzącego"}`,
+        event.id
+      );
+      await refresh();
+      setNotice("Korekta została cofnięta. Historia pozostała w dzienniku.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się cofnąć korekty.");
     } finally {
       setPending(false);
     }
@@ -318,6 +370,87 @@ export default function ControlRoomPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          <div className="panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">WYNIK / DZIENNIK ZDARZEŃ</p>
+                <h2>Tablica wyników</h2>
+              </div>
+            </div>
+            <label className="score-reason-label" htmlFor="score-reason">Powód korekty (zapisany w historii)</label>
+            <input
+              id="score-reason"
+              className="score-reason-input"
+              value={scoreReason}
+              maxLength={160}
+              onChange={(event) => setScoreReason(event.target.value)}
+              placeholder="Np. poprawka po decyzji prowadzącego"
+              disabled={pending}
+            />
+            <div className="scoreboard-control-list">
+              {teams.map((team, index) => {
+                const teamScore = scores.find((score) => score.team_id === team.id)?.score ?? 0;
+                return (
+                  <div className="scoreboard-control-row" key={team.id}>
+                    <span className={`team-dot team-dot-${index + 1}`} />
+                    <strong>{team.name}</strong>
+                    <output>{teamScore}</output>
+                    <button
+                      type="button"
+                      aria-label={`Odejmij punkt drużynie ${team.name}`}
+                      disabled={pending || teamScore <= 0 || !scoreReason.trim()}
+                      onClick={() => void changeScore(team.id, -1)}
+                    >−</button>
+                    <button
+                      type="button"
+                      aria-label={`Dodaj punkt drużynie ${team.name}`}
+                      disabled={pending || !scoreReason.trim()}
+                      onClick={() => void changeScore(team.id, 1)}
+                    >+</button>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="score-event-list">
+              <div className="score-event-heading">
+                <strong>Ostatnie korekty</strong>
+                <span>{scoreEvents.length} wpisów</span>
+              </div>
+              {scoreEvents.length === 0 ? (
+                <p className="room-hint">Historia punktów jest na razie pusta.</p>
+              ) : (
+                scoreEvents.map((event) => {
+                  const teamName = teams.find((team) => team.id === event.public_payload.team_id)?.name ?? "Drużyna";
+                  const delta = event.public_payload.delta ?? 0;
+                  const wasReversed = scoreEvents.some(
+                    (candidate) => candidate.public_payload.reverses_event_id === event.id
+                  );
+                  const canUndo = !event.public_payload.reverses_event_id && !wasReversed;
+                  return (
+                    <div className="score-event-row" key={event.id}>
+                      <div>
+                        <strong>{teamName} · {delta > 0 ? "+" : ""}{delta} pkt</strong>
+                        <small>{event.public_payload.reason ?? "Bez opisu"}</small>
+                      </div>
+                      {wasReversed ? (
+                        <span className="score-reversed-label">Cofnięto</span>
+                      ) : canUndo ? (
+                        <button
+                          className="text-button"
+                          type="button"
+                          disabled={pending}
+                          onClick={() => void undoScoreEvent(event)}
+                        >Cofnij</button>
+                      ) : (
+                        <span className="score-reversed-label">Korekta</span>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
 
