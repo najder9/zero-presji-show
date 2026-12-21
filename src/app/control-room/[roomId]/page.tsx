@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { competitionCatalog, canLaunchCompetition } from "@/lib/content/competition-catalog";
+import { competitionCatalog } from "@/lib/content/competition-catalog";
 import { QRCodeSVG } from "qrcode.react";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { HostMode, HostPersona, Team } from "@/lib/domain/lobby";
@@ -11,6 +11,7 @@ import {
   assignPlayerTeam,
   autoAssignRoomPlayers,
   getActiveCompetitionRun,
+  getLaunchableCompetitions,
   getServerClockOffsetMs,
   getRecentRoomEvents,
   getRecentScoreEvents,
@@ -23,6 +24,7 @@ import {
   transitionPersistedCompetitionRun,
   updateRoomConfiguration,
   type CompetitionRunAction,
+  type LaunchableCompetitionDefinition,
   type PersistedCompetitionRun,
   type RoomEvent,
   type ScoreEvent,
@@ -64,6 +66,7 @@ export default function ControlRoomPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
+  const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
@@ -77,13 +80,14 @@ export default function ControlRoomPage() {
   const [notice, setNotice] = useState("Łączenie z pokojem...");
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
       getRecentScoreEvents(roomId),
       getRecentRoomEvents(roomId),
       getActiveCompetitionRun(roomId),
+      getLaunchableCompetitions(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
     setRoom(nextRoom);
@@ -93,6 +97,7 @@ export default function ControlRoomPage() {
     setScoreEvents(nextScoreEvents);
     setRoomEvents(nextRoomEvents);
     setActiveRun(nextRun);
+    setLaunchableCompetitions(nextLaunchableCompetitions);
     setClockOffsetMs(serverClockOffset);
   }, [roomId]);
 
@@ -608,7 +613,7 @@ export default function ControlRoomPage() {
                 <h2>Aktywna konkurencja</h2>
               </div>
               <span className="panel-counter">
-                {competitionCatalog.some(canLaunchCompetition) ? "READY" : "RESEARCH"}
+                {launchableCompetitions.length > 0 ? `${launchableCompetitions.length} VERIFIED` : "RESEARCH"}
               </span>
             </div>
             {activeRun ? (
@@ -684,21 +689,35 @@ export default function ControlRoomPage() {
             ) : (
               <>
                 <p className="room-hint">
-                  Nie ma aktywnej konkurencji. Silnik nie uruchamia gier, dopóki zasady i implementacja nie zostaną zatwierdzone.
+                  Nie ma aktywnego przebiegu. Dostępność konkurencji jest odczytywana z prywatnej listy w bazie — sam opis lub częściowe rozpoznanie nie wystarcza do uruchomienia gry.
                 </p>
                 <div className="engine-research-summary">
-                  <strong>{competitionCatalog.filter(canLaunchCompetition).length} / {competitionCatalog.length}</strong>
-                  <span>konkurencji dopuszczonych do gry</span>
+                  <strong>{launchableCompetitions.length}</strong>
+                  <span>zweryfikowanych definicji włączonych w bazie</span>
                 </div>
-                <div className="engine-locked-games">
-                  {competitionCatalog.slice(0, 5).map((item) => (
-                    <div className="engine-locked-game" key={item.key}>
-                      <span>{item.title}</span>
-                      <small>{item.researchStatus === "partially-understood" ? "CZĘŚCIOWO ROZPOZNANA" : "DO ZBADANIA"}</small>
-                    </div>
-                  ))}
-                  <p>Pełny katalog i pytania badawcze znajdują się w kodzie projektu.</p>
-                </div>
+                {launchableCompetitions.length > 0 ? (
+                  <div className="engine-locked-games">
+                    {launchableCompetitions.map((item) => (
+                      <div className="engine-locked-game" key={item.key}>
+                        <span>{item.title}</span>
+                        <small>{item.rules_version} · {item.implementation_key}</small>
+                        <small>Źródło: {item.verification_reference}</small>
+                      </div>
+                    ))}
+                    <p>Definicje są zatwierdzone po stronie bazy. Sterowanie właściwymi ekranami i punktacją konkurencji będzie dodawane osobno.</p>
+                  </div>
+                ) : (
+                  <div className="engine-locked-games">
+                    <strong>Na razie żadna gra nie jest dopuszczona.</strong>
+                    {competitionCatalog.slice(0, 5).map((item) => (
+                      <div className="engine-locked-game" key={item.key}>
+                        <span>{item.title}</span>
+                        <small>{item.researchStatus === "partially-understood" ? "CZĘŚCIOWO ROZPOZNANA" : "DO ZBADANIA"}</small>
+                      </div>
+                    ))}
+                    <p>Pełny katalog i pytania badawcze znajdują się w dokumentacji projektu.</p>
+                  </div>
+                )}
               </>
             )}
           </div>
