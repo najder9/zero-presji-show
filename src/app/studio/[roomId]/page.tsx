@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { Team } from "@/lib/domain/lobby";
-import { authorizeStudio, getRoomPublicState, getRoomRoster, getRoomScores, subscribeToRoom, type TeamScore } from "@/lib/supabase/room-api";
+import { authorizeStudio, getActiveCompetitionRun, getRoomPublicState, getRoomRoster, getRoomScores, subscribeToRoom, type PersistedCompetitionRun, type TeamScore } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 
 const STATUS_LABELS: Record<RoomPublicState["status"], string> = {
@@ -22,19 +22,22 @@ export default function StudioPage() {
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
+  const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextRun] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
-      getRoomScores(roomId)
+      getRoomScores(roomId),
+      getActiveCompetitionRun(roomId)
     ]);
     setRoom(nextRoom);
     setPlayers(roster.players);
     setTeams(roster.teams);
     setScores(nextScores);
+    setActiveRun(nextRun);
   }, [roomId]);
 
   useEffect(() => {
@@ -115,14 +118,21 @@ export default function StudioPage() {
         <p className="tv-studio-subtitle">
           {loading
             ? "Przygotowujemy studio..."
-            : room?.status === "lobby"
-              ? "ZBIERAMY EKIPĘ. ZA CHWILĘ ZACZYNAMY."
-              : room?.status === "in_progress"
-                ? "CZAS NA GRĘ. ZERO TARYFY ULGOWEJ."
-                : room?.status === "paused"
-                  ? "ODDYCHAJCIE. ZARAZ WRACAMY."
-                  : "DZIĘKUJEMY ZA WSPÓLNĄ GRĘ."}
+            : activeRun
+              ? `${activeRun.phase_label.toUpperCase()} · RUNDA ${activeRun.round_number}`
+              : room?.status === "lobby"
+                ? "ZBIERAMY EKIPĘ. ZA CHWILĘ ZACZYNAMY."
+                : room?.status === "in_progress"
+                  ? "CZAS NA GRĘ. ZERO TARYFY ULGOWEJ."
+                  : room?.status === "paused"
+                    ? "ODDYCHAJCIE. ZARAZ WRACAMY."
+                    : "DZIĘKUJEMY ZA WSPÓLNĄ GRĘ."}
         </p>
+        {activeRun && activeRun.active_turn_index !== null && (
+          <p className="tv-studio-turn">
+            TERAZ: {players.find((player) => player.id === activeRun.turn_order[activeRun.active_turn_index!])?.nickname ?? "NASTĘPNY GRACZ"}
+          </p>
+        )}
       </section>
 
       <section className="tv-studio-roster">
