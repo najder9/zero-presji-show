@@ -182,11 +182,16 @@ export default function Home() {
               <div className="panel-icon">01</div>
               <div>
                 <h3>Ekipa</h3>
-                <p>Kto dzisiaj gra?</p>
+                <p>{supabaseConfigured ? "Kto dołączy z telefonu po utworzeniu pokoju?" : "Kto dzisiaj gra w lokalnym podglądzie?"}</p>
               </div>
               <span className="panel-counter">{players.length.toString().padStart(2, "0")} / {maxPlayers}</span>
             </div>
 
+            {supabaseConfigured && (
+              <p className="online-lobby-note">
+                W trybie online uczestnicy dołączą samodzielnie przez PIN lub QR po utworzeniu pokoju. Ta lista służy wyłącznie do lokalnego podglądu.
+              </p>
+            )}
             <form
               className="add-player-form"
               onSubmit={(event) => {
