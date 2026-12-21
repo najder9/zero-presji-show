@@ -74,5 +74,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000800_verified_competition_discovery.sql
       - name: Apply Merlin card deck migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000900_merlin_monro_card_deck.sql
+      - name: Apply Merlin AI generation migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221001000_merlin_ai_generated_cards.sql
       - name: Verify lobby lifecycle and data isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/room_lobby_smoke.sql
