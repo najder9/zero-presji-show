@@ -1,0 +1,214 @@
+import type {
+  CreateRoomResult,
+  JoinRoomResult,
+  RoomConfiguration,
+  RoomPlayer,
+  RoomPublicState,
+  RoomStatus
+} from "@/lib/domain/room";
+import type { HostMode } from "@/lib/domain/lobby";
+import { createClient } from "./client";
+
+export async function createRoom(
+  configuration: Partial<RoomConfiguration> = {}
+): Promise<CreateRoomResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_room", {
+    p_max_players: configuration.maxPlayers ?? 8,
+    p_team_count: configuration.teamCount ?? 2,
+    p_host_mode: configuration.hostMode ?? "human",
+    p_host_persona: configuration.hostPersona ?? "showman"
+  });
+
+  if (error) throw error;
+  return data as CreateRoomResult;
+}
+
+export async function joinRoom(
+  pin: string,
+  nickname: string
+): Promise<JoinRoomResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("join_room", {
+    p_pin: pin.trim().toUpperCase(),
+    p_nickname: nickname.trim()
+  });
+
+  if (error) throw error;
+  return data as JoinRoomResult;
+}
+
+export async function getRoomPublicState(
+  roomId: string
+): Promise<RoomPublicState> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("room_public_state")
+    .select(
+      "room_id,status,max_players,team_count,host_mode,host_persona,created_at,expires_at"
+    )
+    .eq("room_id", roomId)
+    .single();
+
+  if (error) throw error;
+  return data as RoomPublicState;
+}
+
+export async function getRoomPlayers(roomId: string): Promise<RoomPlayer[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("room_players")
+    .select("id,room_id,nickname,team_id,joined_at")
+    .eq("room_id", roomId)
+    .order("joined_at", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as RoomPlayer[];
+}
+
+export async function assignPlayerTeam(
+  roomId: string,
+  playerId: string,
+  teamId: string | null
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("assign_player_team", {
+    p_room_id: roomId,
+    p_player_id: playerId,
+    p_team_id: teamId
+  });
+
+  if (error) throw error;
+}
+
+export async function updateRoomConfiguration(
+  roomId: string,
+  configuration: RoomConfiguration
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("update_room_configuration", {
+    p_room_id: roomId,
+    p_max_players: configuration.maxPlayers,
+    p_team_count: configuration.teamCount,
+    p_host_mode: configuration.hostMode,
+    p_host_persona: configuration.hostPersona
+  });
+
+  if (error) throw error;
+}
+
+export async function setRoomStatus(
+  roomId: string,
+  status: RoomStatus
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("set_room_status", {
+    p_room_id: roomId,
+    p_status: status
+  });
+
+  if (error) throw error;
+}
+
+export async function leaveRoom(roomId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("leave_room", {
+    p_room_id: roomId
+  });
+
+  if (error) throw error;
+}
+
+export async function setPlayerPrivateState(
+  roomId: string,
+  playerId: string,
+  privateKind: string,
+  privatePayload: Record<string, unknown>
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("set_player_private_state", {
+    p_room_id: roomId,
+    p_player_id: playerId,
+    p_private_kind: privateKind,
+    p_private_payload: privatePayload
+  });
+
+  if (error) throw error;
+}
+
+export async function recordPublicEvent(
+  roomId: string,
+  eventType: string,
+  publicPayload: Record<string, unknown>,
+  actorPlayerId: string | null = null
+): Promise<number> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("record_public_event", {
+    p_room_id: roomId,
+    p_event_type: eventType,
+    p_public_payload: publicPayload,
+    p_actor_player_id: actorPlayerId
+  });
+
+  if (error) throw error;
+  return data as number;
+}
+
+export function subscribeToRoom(
+  roomId: string,
+  onChange: () => void
+): () => void {
+  const supabase = createClient();
+  const channel = supabase
+    .channel(`room:${roomId}`)
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "room_public_state",
+        filter: `room_id=eq.${roomId}`
+      },
+      onChange
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "room_players",
+        filter: `room_id=eq.${roomId}`
+      },
+      onChange
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "teams",
+        filter: `room_id=eq.${roomId}`
+      },
+      onChange
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "game_events",
+        filter: `room_id=eq.${roomId}`
+      },
+      onChange
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}
+
+export async function getHostMode(roomId: string): Promise<HostMode> {
+  const state = await getRoomPublicState(roomId);
+  return state.host_mode;
+}
