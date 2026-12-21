@@ -488,6 +488,15 @@ select (:'ai_card_saved'::jsonb ->> 'generated_count')::integer = 1
   \quit 1
 \endif
 
+select count(*) = 0 as host_cannot_read_merlin_answer
+from public.private_player_state
+where player_id = :'player_one_id'::uuid \gset
+\if :host_cannot_read_merlin_answer
+\else
+  \echo 'FAIL: host can directly read the describer private Merlin card'
+  \quit 1
+\endif
+
 -- The primary name cannot return later under one of its aliases.
 select set_config('test.room_id', :'room_id', true);
 select set_config('test.player_id', :'player_one_id', true);
