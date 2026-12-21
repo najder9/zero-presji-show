@@ -230,6 +230,29 @@ export async function getServerClockOffsetMs(): Promise<number> {
   return serverTimeMs - clientMidpoint;
 }
 
+export type MerlinCardDealResult = {
+  ok: true;
+  recipient_player_id: string;
+  recipient_nickname: string;
+  cycle_number: number;
+  cards_remaining: number;
+  total_cards: number;
+};
+
+export async function dealMerlinCard(
+  roomId: string,
+  playerId: string
+): Promise<MerlinCardDealResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("deal_merlin_card", {
+    p_room_id: roomId,
+    p_player_id: playerId
+  });
+
+  if (error) throw error;
+  return data as MerlinCardDealResult;
+}
+
 export type LaunchableCompetitionDefinition = {
   key: string;
   title: string;
