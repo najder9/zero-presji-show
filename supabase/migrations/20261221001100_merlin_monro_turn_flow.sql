@@ -685,6 +685,40 @@ grant execute on function public.resolve_merlin_current_card(uuid, integer, text
 
 
 
+-- The host can inspect ordinary private assignments, but must not be able to read a Merlin answer/taboo card.
+create or replace function public.can_read_private_player_state(p_player_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $
+  select exists (
+    select 1
+    from public.room_players p
+    where p.id = p_player_id
+      and (
+        exists (
+          select 1
+          from public.room_memberships m
+          where m.player_id = p.id
+            and m.user_id = auth.uid()
+            and m.role = 'player'
+        )
+        or (
+          public.is_room_host(p.room_id)
+          and not exists (
+            select 1
+            from public.private_player_state s
+            where s.player_id = p.id
+              and s.private_kind = 'merlin-monro-card'
+          )
+        )
+      )
+  );
+$;
+
 -- If a participant leaves or is removed mid-turn, abort the turn atomically but keep its history.
 create or replace function public.abort_merlin_turn_on_player_departure()
 returns trigger
