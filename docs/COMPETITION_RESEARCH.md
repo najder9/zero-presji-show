@@ -68,7 +68,7 @@ These are product decisions, not established show rules. Do not silently turn th
 
 A first technical slice is now implemented without changing the research gate above:
 
-- A curated prototype bank contains real and fictional characters, each with three original taboo prompts selected for this adaptation. It is not a copy of the show's physical card pack.
+- A curated prototype bank contains 59 cards (20 real people and 39 fictional characters), each with three original taboo prompts selected for this adaptation. It is not a copy of the show's physical card pack.
 - The host selects the describer in Control Room and deals a random card to that player's private screen.
 - The answer and forbidden words are stored in the existing private player-state table. The other participants and Studio TV do not receive the card in their public data.
 - The database records each card drawn per room and cycle. It serializes concurrent draws by locking the room row, so simultaneous host clicks cannot issue the same card twice.
