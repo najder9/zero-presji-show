@@ -41,6 +41,11 @@ export default function PlayerRoomPage() {
       getRoomScores(roomId)
     ]);
     if (!roster.players.some((player) => player.id === currentPlayerId)) {
+      setPrivateState(null);
+      setPlayerId(null);
+      setPlayers([]);
+      sessionStorage.removeItem(`zp-player-id:${roomId}`);
+      sessionStorage.removeItem(`zp-player-name:${roomId}`);
       throw new Error("Nie należysz już do tego pokoju. Prowadzący mógł usunąć Cię z lobby.");
     }
     setRoom(nextRoom);
