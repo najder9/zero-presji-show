@@ -58,6 +58,7 @@ These are product decisions, not established show rules. Do not silently turn th
 - The clue-giver's phone should privately show the character and its three forbidden words. The guesser and TV must not see the hidden answer or taboo list.
 - The host/Control Room needs a manual adjudication path for correct answer, foul and skip. A foul is a single −1 resolution per card regardless of whether one, two or all three taboo words were spoken; the card is then replaced automatically.
 - The user confirmed that a turn is a continuous sequence of cards for one uninterrupted minute. Correct, foul and skip all resolve the current card and immediately trigger AI generation of the next one; the server timer keeps running during generation. Timer expiry automatically completes the turn and blocks further scoring.
+- When the minute ends, the round is summarized and play then passes to the next team. The exact team-order/selection rule is still to be confirmed.
 - The TV can show the public timer, team currently playing and score, but not the hidden card.
 - Timer expiry should end the turn deterministically; the resulting scoring must follow the verified source rule.
 - Every card needs a server-side status (unseen, active, guessed, skipped/fouled) and event history, with reuse only if the original format permits it.
