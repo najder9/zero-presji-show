@@ -213,6 +213,29 @@ export async function recordPublicEvent(
   return data as number;
 }
 
+export type RoomEvent = {
+  id: number;
+  event_type: string;
+  public_payload: Record<string, unknown>;
+  created_at: string;
+};
+
+export async function getRecentRoomEvents(
+  roomId: string,
+  limit = 20
+): Promise<RoomEvent[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("game_events")
+    .select("id,event_type,public_payload,created_at")
+    .eq("room_id", roomId)
+    .order("id", { ascending: false })
+    .limit(Math.min(50, Math.max(1, limit)));
+
+  if (error) throw error;
+  return (data ?? []) as RoomEvent[];
+}
+
 export type TeamScore = {
   room_id: string;
   team_id: string;
