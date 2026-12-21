@@ -234,7 +234,7 @@ set row_security = off
 as $$
 declare
   v_run public.competition_runs%rowtype;
-  v_now timestamptz := clock_timestamp();
+  v_now timestamptz;
   v_remaining integer;
   v_next_index integer;
   v_next_round integer;
@@ -262,6 +262,8 @@ begin
     raise exception 'REVISION_CONFLICT';
   end if;
 
+  -- Start measuring time only after the row lock is acquired.
+  v_now := clock_timestamp();
   v_remaining := v_run.timer_remaining_ms;
 
   if v_run.status = 'running' and v_run.timer_duration_ms is not null then
@@ -361,6 +363,9 @@ begin
       if cardinality(v_run.turn_order) < 2 or v_run.active_turn_index is null then
         raise exception 'TURN_ORDER_NOT_CONFIGURED';
       end if;
+      if v_run.timer_duration_ms is not null and v_remaining <= 0 then
+        raise exception 'TIMER_EXPIRED';
+      end if;
 
       v_from_player := v_run.turn_order[v_run.active_turn_index + 1];
       v_next_index := (v_run.active_turn_index + 1) % cardinality(v_run.turn_order);
@@ -383,7 +388,8 @@ begin
       v_event_payload := jsonb_build_object(
         'from_player_id', v_from_player,
         'to_player_id', v_to_player,
-        'round_number', v_next_round
+        'round_number', v_next_round,
+        'timer_remaining_ms', v_remaining
       );
 
     else
@@ -421,7 +427,7 @@ begin
     'revision', v_run.revision,
     'round_number', v_run.round_number,
     'active_turn_index', v_run.active_turn_index,
-    'timer_remaining_ms', v_run.timer_remaining_ms,
+    'timer_remaining_ms', v_remaining,
     'event_id', v_event_id
   );
 end;
