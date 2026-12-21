@@ -51,6 +51,20 @@ alter table public.merlin_ai_cards
     check (score_delta in (-1, 1)),
   add column resolution_event_id bigint references public.game_events(id) on delete set null;
 
+alter table public.merlin_turns
+  add constraint merlin_turns_current_card_fk
+  foreign key (current_card_id)
+  references public.merlin_ai_cards(id)
+  on delete set null;
+
+alter table public.merlin_ai_cards
+  add constraint merlin_ai_cards_resolution_snapshot_check
+  check (
+    (resolved_at is null and resolution is null and score_delta is null and resolution_event_id is null)
+    or
+    (resolved_at is not null and resolution is not null and score_delta is not null and resolution_event_id is not null)
+  );
+
 create index merlin_ai_cards_turn
   on public.merlin_ai_cards (turn_id, created_at desc)
   where turn_id is not null;
