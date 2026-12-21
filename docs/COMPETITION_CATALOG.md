@@ -14,7 +14,7 @@
 | **Bomba / Tykająca Bomba** | S4E12, S4E14, S5E8; S5E6; S3E3; S5E13 | Finale only — research/implementation postponed; [research note](COMPETITION_RESEARCH_BOMBA.md) |
 | **9,5 sekundy** | S5E8, S5E6 | Partially understood — [research note](COMPETITION_RESEARCH_9_5_SEKUNDY.md) |
 | **Rewolwer** | S5E14; S4E12; S5E7, S5E11, S5E13 | Researching — [research note](COMPETITION_RESEARCH_REWOLWER.md) |
-| **Cicho tam! / Quiet there!** | S5E14 (nazwa w rozdziałach: „Quiet there!”) | Potwierdzić polską nazwę i zasady |
+| **Cicho tam! / Quiet there!** | S5E14, #15, #16 | Researching — [research note](COMPETITION_RESEARCH_CICHO_TAM.md) |
 | **Strzał w oponę / Tire Shot** | S5E8 | Potwierdzić nazwę i zasady |
 | **Usta Usta** | S4E12, S4E14 | Do rozpracowania |
 | **Gra Nerda / Zegar Nerda** | S4E10, S4E14; S5E15; #7 | Partially understood — [research note](COMPETITION_RESEARCH_ZEGAR_NERDA.md); wygląda na dwa różne formaty |
@@ -62,4 +62,4 @@ Każda gra musi mieć osobną kartę researchu z odpowiedziami na poniższe pyta
 
 **Statusy:** `candidate` → `researching` → `partially-understood` → `verified` → `implemented` → `playtested`.
 
-Notatki badawcze istnieją dla [Merlin, Monro](COMPETITION_RESEARCH.md), [Szpiega](COMPETITION_RESEARCH_SZPIEG.md), [Bomby](COMPETITION_RESEARCH_BOMBA.md), [Gry na P](COMPETITION_RESEARCH_GRA_NA_P.md), [9,5 sekundy](COMPETITION_RESEARCH_9_5_SEKUNDY.md), [Rewolweru](COMPETITION_RESEARCH_REWOLWER.md) i [Gra Nerda / Zegar Nerda](COMPETITION_RESEARCH_ZEGAR_NERDA.md). Pozostałe pozycje są wyłącznie listą do sprawdzenia.
+Notatki badawcze istnieją dla [Merlin, Monro](COMPETITION_RESEARCH.md), [Szpiega](COMPETITION_RESEARCH_SZPIEG.md), [Bomby](COMPETITION_RESEARCH_BOMBA.md), [Gry na P](COMPETITION_RESEARCH_GRA_NA_P.md), [9,5 sekundy](COMPETITION_RESEARCH_9_5_SEKUNDY.md), [Rewolweru](COMPETITION_RESEARCH_REWOLWER.md) i [Gra Nerda / Zegar Nerda](COMPETITION_RESEARCH_ZEGAR_NERDA.md) i [Cicho tam!](COMPETITION_RESEARCH_CICHO_TAM.md). Pozostałe pozycje są wyłącznie listą do sprawdzenia.
