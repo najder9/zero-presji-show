@@ -59,7 +59,7 @@ src/
     domain/                 # Modele domenowe lobby i pokoju
     supabase/               # Klient, auth, RPC i realtime
 supabase/
-  migrations/               # Schemat lobby, scoreboard, zarządzanie uczestnikami, RLS i RPC
+  migrations/               # Lobby, scoreboard, uczestnicy, event journal, RLS i RPC
   tests/                    # Testy migracji i izolacji danych
 docs/
   PRODUCT_SPEC.md
@@ -85,6 +85,7 @@ GitHub Actions sprawdza:
 - tworzenie pokoju, dołączanie uczestników, losowanie drużyn i zmianę konfiguracji;
 - możliwość ponownego połączenia gracza, usunięcia go przez prowadzącego i dobrowolnego wyjścia;
 - korekty wyniku, cofanie korekt i odczyt tablicy przez TV;
+- dziennik dołączeń, przydziałów drużyn oraz zmian konfiguracji/statusu;
 - separację danych prywatnych gracza od publicznego ekranu TV.
 
 [Historia testów CI](https://github.com/najder9/zero-presji-show/actions).
