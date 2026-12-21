@@ -5,8 +5,10 @@ create table public.merlin_turns (
   id uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.rooms(id) on delete cascade,
   team_id uuid not null references public.teams(id) on delete cascade,
-  describer_player_id uuid not null references public.room_players(id) on delete restrict,
-  guesser_player_id uuid not null references public.room_players(id) on delete restrict,
+  describer_player_id uuid references public.room_players(id) on delete set null,
+  describer_nickname varchar(20) not null,
+  guesser_player_id uuid references public.room_players(id) on delete set null,
+  guesser_nickname varchar(20) not null,
   status text not null default 'ready'
     check (status in ('ready', 'running', 'paused', 'completed', 'aborted')),
   timer_duration_ms integer not null default 60000
@@ -19,7 +21,14 @@ create table public.merlin_turns (
   created_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (describer_player_id <> guesser_player_id),
+  check (
+    describer_player_id is null or guesser_player_id is null
+    or describer_player_id <> guesser_player_id
+  ),
+  check (
+    status not in ('ready', 'running', 'paused')
+    or (describer_player_id is not null and guesser_player_id is not null)
+  ),
   check (
     (status = 'running' and timer_started_at is not null)
     or (status <> 'running' and timer_started_at is null)
@@ -133,11 +142,13 @@ begin
   end if;
 
   insert into public.merlin_turns (
-    room_id, team_id, describer_player_id, guesser_player_id,
+    room_id, team_id, describer_player_id, describer_nickname,
+    guesser_player_id, guesser_nickname,
     status, timer_duration_ms, timer_remaining_ms, created_by
   )
   values (
-    p_room_id, p_team_id, p_describer_player_id, p_guesser_player_id,
+    p_room_id, p_team_id, p_describer_player_id, v_describer.nickname,
+    p_guesser_player_id, v_guesser.nickname,
     'ready', p_timer_duration_ms, p_timer_duration_ms, v_user_id
   )
   returning * into v_turn;
@@ -556,6 +567,77 @@ grant execute on function public.save_merlin_ai_turn_card(uuid, uuid, uuid, text
   to authenticated;
 grant execute on function public.resolve_merlin_current_card(uuid, integer, text)
   to authenticated;
+
+
+
+-- If a participant leaves or is removed mid-turn, abort the turn atomically but keep its history.
+create or replace function public.abort_merlin_turn_on_player_departure()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set row_security = off
+as $
+declare
+  v_turn public.merlin_turns%rowtype;
+  v_now timestamptz;
+  v_remaining integer;
+begin
+  for v_turn in
+    select *
+    from public.merlin_turns t
+    where t.room_id = old.room_id
+      and t.status in ('ready', 'running', 'paused')
+      and (
+        t.describer_player_id = old.id
+        or t.guesser_player_id = old.id
+      )
+    for update
+  loop
+    v_now := clock_timestamp();
+    v_remaining := v_turn.timer_remaining_ms;
+    if v_turn.status = 'running' then
+      v_remaining := greatest(
+        0,
+        v_turn.timer_remaining_ms
+          - floor(extract(epoch from (v_now - v_turn.timer_started_at)) * 1000)::integer
+      );
+    end if;
+
+    update public.merlin_turns
+    set status = 'aborted',
+        timer_remaining_ms = v_remaining,
+        timer_started_at = null,
+        describer_player_id = case when describer_player_id = old.id then null else describer_player_id end,
+        guesser_player_id = case when guesser_player_id = old.id then null else guesser_player_id end,
+        revision = revision + 1,
+        updated_at = v_now
+    where id = v_turn.id;
+
+    insert into public.game_events (room_id, event_type, public_payload)
+    values (
+      old.room_id,
+      'merlin_turn_aborted',
+      jsonb_build_object(
+        'turn_id', v_turn.id,
+        'reason', 'Uczestnik opuścił pokój.',
+        'departed_nickname', old.nickname,
+        'revision', v_turn.revision + 1
+      )
+    );
+  end loop;
+
+  return old;
+end;
+$;
+
+revoke all on function public.abort_merlin_turn_on_player_departure()
+  from public, anon, authenticated;
+
+create trigger room_player_aborts_active_merlin_turn
+  before delete on public.room_players
+  for each row
+  execute function public.abort_merlin_turn_on_player_departure();
 
 alter table public.merlin_turns replica identity full;
 
