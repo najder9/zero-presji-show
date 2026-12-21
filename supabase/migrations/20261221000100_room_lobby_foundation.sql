@@ -2,6 +2,7 @@
 -- Apply with the Supabase SQL editor or Supabase CLI migrations.
 -- Public lobby rows are deliberately separated from PIN hashes and player secrets.
 
+create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
 create table public.rooms (
