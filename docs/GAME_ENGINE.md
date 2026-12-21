@@ -58,10 +58,16 @@ The domain layer is now paired with a PostgreSQL persistence layer:
 
 The SQL integration test uses a synthetic `test-only` definition inside a rolled-back transaction. It does not enable any real competition.
 
+The persisted run API is now exposed in the Control Room and reflected on both Player and Studio screens:
+- the host can start, pause, resume, advance a turn, complete or abort an active run;
+- stale commands are rejected by expected-revision checks and the Control Room refreshes on conflict;
+- TV and Player show the run phase, current player and a countdown derived from the database timer snapshot;
+- the countdown is a display clock; PostgreSQL remains authoritative for accepted transitions.
+
 Still outstanding:
-- Control Room does not yet expose the persisted run transitions;
-- the Player and Studio screens do not yet render a running phase or per-turn instructions;
-- no actual game-specific phase, rule validation or scoring has been implemented;
+- no real competition definition is enabled in the database, so no real run can currently be created;
+- Control Room does not yet offer a chooser populated from the database allow-list;
+- no actual game-specific phase, rule validation, hidden card/role assignment or scoring has been implemented;
 - score changes still use the generic host correction ledger, not competition-specific scoring.
 
-The next engine step is to expose the persisted run API to Control Room and TV, then implement an individual competition only after its complete rules/version are verified.
+The next engine step is to verify the first competition against original recordings, register its versioned definition and only then add its dedicated setup/phase/role/score logic.
