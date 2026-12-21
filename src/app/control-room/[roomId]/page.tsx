@@ -11,6 +11,7 @@ import {
   assignPlayerTeam,
   autoAssignRoomPlayers,
   getActiveCompetitionRun,
+  getServerClockOffsetMs,
   getRecentRoomEvents,
   getRecentScoreEvents,
   getRoomPublicState,
@@ -65,6 +66,7 @@ export default function ControlRoomPage() {
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [roomEvents, setRoomEvents] = useState<RoomEvent[]>([]);
   const [scoreEvents, setScoreEvents] = useState<ScoreEvent[]>([]);
   const [scoreReason, setScoreReason] = useState("Korekta prowadzącego");
@@ -75,13 +77,14 @@ export default function ControlRoomPage() {
   const [notice, setNotice] = useState("Łączenie z pokojem...");
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
       getRecentScoreEvents(roomId),
       getRecentRoomEvents(roomId),
-      getActiveCompetitionRun(roomId)
+      getActiveCompetitionRun(roomId),
+      getServerClockOffsetMs().catch(() => 0)
     ]);
     setRoom(nextRoom);
     setPlayers(roster.players);
@@ -90,6 +93,7 @@ export default function ControlRoomPage() {
     setScoreEvents(nextScoreEvents);
     setRoomEvents(nextRoomEvents);
     setActiveRun(nextRun);
+    setClockOffsetMs(serverClockOffset);
   }, [roomId]);
 
   useEffect(() => {
@@ -615,7 +619,7 @@ export default function ControlRoomPage() {
                 </div>
                 <div className="engine-timer">
                   <small>POZOSTAŁY CZAS</small>
-                  <strong>{formatRemainingTime(getPersistedRemainingMs(activeRun, clockNow))}</strong>
+                  <strong>{formatRemainingTime(getPersistedRemainingMs(activeRun, clockNow + clockOffsetMs))}</strong>
                 </div>
                 {activeRun.status === "ready" && (
                   <div className="engine-run-controls">
