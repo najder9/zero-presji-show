@@ -68,14 +68,14 @@ These are product decisions, not established show rules. Do not silently turn th
 
 A first technical slice is now implemented without changing the research gate above:
 
-- A curated prototype bank contains 59 cards (20 real people and 39 fictional characters), each with three original taboo prompts selected for this adaptation. It is not a copy of the show's physical card pack.
-- The host selects the describer in Control Room and deals a random card to that player's private screen.
+- The earlier prototype had a curated bank of 59 cards (20 real people and 39 fictional characters). The active Control Room flow now asks AI for a fresh card at each click instead of relying on that fixed bank.
+- The host selects the describer in Control Room; the server asks the OpenAI Responses API for a new card in strict JSON and sends it to that player's private screen.
 - The answer and forbidden words are stored in the existing private player-state table. The other participants and Studio TV do not receive the card in their public data.
-- The database records each card drawn per room and cycle. It serializes concurrent draws by locking the room row, so simultaneous host clicks cannot issue the same card twice.
-- A card cannot repeat in the same room until every enabled card has been drawn. Only the next draw after exhaustion opens a new cycle. Draw history remains even if the player who received a card leaves the room.
+- The database records each AI-generated card and its aliases per room. It serializes writes by locking the room row and rejects a previously used name or alias, including concurrent requests.
+- A character or any registered alias cannot repeat in the same room session. There is no fixed deck to exhaust; the AI is asked for a genuinely different character. History remains even if the player who received a card leaves the room.
 - Public event history records the recipient and remaining deck count, but never stores the character or forbidden words.
 
-This is a card-delivery prototype, **not a verified or complete implementation of Merlin, Monro**. The game remains blocked in the competition catalogue. The round timer, exact correct-answer score, foul adjudication, skip handling, role rotation and end-of-round logic still need final approval from the original recordings. The timer and score must not be inferred solely from the current AI transcripts.
+This is an AI card-generation and private-delivery prototype, **not a verified or complete implementation of Merlin, Monro**. The game remains blocked in the competition catalogue. The round timer, exact correct-answer score, foul adjudication, skip handling, role rotation and end-of-round logic still need final approval from the original recordings. The timer and score must not be inferred solely from the current AI transcripts.
 
 ## Implementation gate
 
