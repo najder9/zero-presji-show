@@ -20,18 +20,18 @@
 
 - There is one shared secret word for both teams in a round.
 - Each team has one clue-giver for that round; each clue-giver knows the same word.
-- The clue-giver gives their own teammate a clue consisting of exactly one word.
+- One designated clue-giver gives a clue consisting of exactly one word; the rest of their own team collectively try to guess the answer.
 - After one guess/attempt, the right to guess passes to the other team; teams alternate.
 - On each return to its turn, a clue-giver provides a new one-word association, rather than repeating the previous clue.
 - The clue-giver's aim is to lead their own teammate to the answer while misleading the opposing team, which hears the clue too.
 - A point goes to the team that guesses the word.
 - After a round, clue-givers change for the next round.
 
-The transcript confirms the shared word, one-word clues, alternating guesses and point awarded to the team that solves it. The user confirms that each team fields one clue-giver per round, the clue-giver changes for the next round, and both teams receive the same word.
+The transcript confirms the shared word, one-word clues, alternating guesses and point awarded to the team that solves it. The user confirms that each team fields one clue-giver per round, the clue-giver changes for the next round, both teams receive the same word, and the rest of the clue-giver's team guess together.
 
 ## User-confirmed rules
 
-- Each team has one clue-giver in a round.
+- Each team has one clue-giver in a round; the rest of that team guess together.
 - The clue-giver changes in the following round.
 - Both teams have the same secret word in that round.
 - Each time their team gets another attempt, the clue-giver gives a new one-word association, trying to guide their teammate to the answer while misleading the opposing team.
