@@ -1501,6 +1501,115 @@ export default function ControlRoomPage() {
           <div className="panel merlin-deck-panel">
             <div className="room-panel-heading">
               <div>
+                <p className="eyebrow">BOMBA / FINAŁ PROGRAMU</p>
+                <h2>Przekazuj bombę — nie zatrzymuj zegara</h2>
+              </div>
+              <span className="panel-counter">60 SEK. + PRZEWAGA</span>
+            </div>
+            <p className="room-hint">Czas finału jest liczony raz: 60 sekund plus różnica punktów z wcześniejszych konkurencji. Po poprawnym odgadnięciu bomba przechodzi do drugiej drużyny i pojawia się kolejne hasło. Nie ma pasowania ani zakazanych słów. To prototyp sterowania przez prowadzącego — role opisującego i zgadującego nie są jeszcze automatycznie przydzielane.</p>
+            <div className="engine-run-controls">
+              <div className="room-config-select">
+                <label htmlFor="bomba-team-one">Drużyna 1</label>
+                <select id="bomba-team-one" className="merlin-turn-select" value={bombaTeamOneId}
+                  disabled={pending || bombaRound?.status === "running"}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setBombaTeamOneId(id);
+                    if (id === bombaTeamTwoId) setBombaTeamTwoId(teams.find((team) => team.id !== id)?.id ?? "");
+                  }}>
+                  <option value="">Wybierz drużynę</option>
+                  {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="bomba-team-two">Drużyna 2</label>
+                <select id="bomba-team-two" className="merlin-turn-select" value={bombaTeamTwoId}
+                  disabled={pending || bombaRound?.status === "running"}
+                  onChange={(event) => setBombaTeamTwoId(event.target.value)}>
+                  <option value="">Wybierz drugą drużynę</option>
+                  {teams.filter((team) => team.id !== bombaTeamOneId).map((team) =>
+                    <option key={team.id} value={team.id}>{team.name}</option>
+                  )}
+                </select>
+              </div>
+            </div>
+            <div className="engine-run-controls">
+              <div className="room-config-select">
+                <label htmlFor="bomba-starting-team">Drużyna rozpoczynająca</label>
+                <select id="bomba-starting-team" className="merlin-turn-select" value={bombaStartingTeamIndex}
+                  disabled={pending || bombaRound?.status === "running"}
+                  onChange={(event) => setBombaStartingTeamIndex(Number(event.target.value) as 0 | 1)}>
+                  <option value={0}>{teams.find((team) => team.id === bombaTeamOneId)?.name ?? "Drużyna 1"}</option>
+                  <option value={1}>{teams.find((team) => team.id === bombaTeamTwoId)?.name ?? "Drużyna 2"}</option>
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="bomba-first-prompt">Pierwsze hasło</label>
+                <input id="bomba-first-prompt" className="merlin-turn-select" value={bombaFirstPrompt}
+                  onChange={(event) => setBombaFirstPrompt(event.target.value)} maxLength={500}
+                  disabled={pending || bombaRound?.status === "running"} placeholder="Wpisz hasło / wyrażenie" />
+              </div>
+            </div>
+            {bombaRound?.status === "running" ? (
+              <>
+                <div className="room-setting">
+                  <span>Pozostały czas</span>
+                  <strong className="room-timer-value">
+                    {formatRemainingTime(getBombaRemainingMs({
+                      teamIds: [bombaRound.team_one_id, bombaRound.team_two_id],
+                      scoreAtStart: [bombaRound.score_one_at_start, bombaRound.score_two_at_start],
+                      durationMs: bombaRound.duration_ms,
+                      startedAt: Date.parse(bombaRound.started_at),
+                      activeTeamIndex: bombaRound.active_team_index,
+                      currentPrompt: bombaRound.current_prompt,
+                      promptsUsed: bombaRound.prompts_used,
+                      status: "running",
+                      winnerTeamId: null,
+                      completedAt: null
+                    }, clockNow + clockOffsetMs))}
+                  </strong>
+                </div>
+                <div className="room-setting">
+                  <span>Bomba u</span>
+                  <strong>{teams.find((team) => team.id === (bombaRound.active_team_index === 0 ? bombaRound.team_one_id : bombaRound.team_two_id))?.name ?? "Drużyny"}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Hasło dla prowadzącego</span>
+                  <strong>{bombaRound.current_prompt}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Czas startowy</span>
+                  <strong>{Math.ceil(bombaRound.duration_ms / 1000)} s · przewaga {Math.abs(bombaRound.score_one_at_start - bombaRound.score_two_at_start)} pkt</strong>
+                </div>
+                <div className="engine-run-controls">
+                  <div className="room-config-select">
+                    <label htmlFor="bomba-next-prompt">Kolejne hasło (wymagane po poprawnej odpowiedzi)</label>
+                    <input id="bomba-next-prompt" className="merlin-turn-select" value={bombaNextPrompt}
+                      onChange={(event) => setBombaNextPrompt(event.target.value)} maxLength={500}
+                      disabled={pending} placeholder="Następne hasło" />
+                  </div>
+                  <button className="button button-launch" type="button" disabled={pending || !bombaNextPrompt.trim()}
+                    onClick={() => void resolveBombaAnswer(true)}>Poprawna — przekaż bombę →</button>
+                  <button className="button button-secondary" type="button" disabled={pending}
+                    onClick={() => void resolveBombaAnswer(false)}>Błędna — bomba zostaje</button>
+                </div>
+              </>
+            ) : bombaRound?.status === "completed" ? (
+              <div className="room-setting">
+                <span>Finał zakończony — wygrywa</span>
+                <strong>{teams.find((team) => team.id === bombaRound.winner_team_id)?.name ?? "—"}</strong>
+              </div>
+            ) : null}
+            <button className="button button-launch" type="button"
+              disabled={pending || room?.status !== "in_progress" || !bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId || !bombaFirstPrompt.trim() || bombaRound?.status === "running"}
+              onClick={() => void prepareBombaRound()}>
+              Uruchom finał Bomba <span>→</span>
+            </button>
+          </div>
+
+          <div className="panel merlin-deck-panel">
+            <div className="room-panel-heading">
+              <div>
                 <p className="eyebrow">GRA NERDA / WARIANT B</p>
                 <h2>Zegary szachowe drużyn</h2>
               </div>
