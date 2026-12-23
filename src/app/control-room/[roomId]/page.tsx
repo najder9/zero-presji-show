@@ -57,7 +57,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, createNerdClock, getNerdClockRemainingMs, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, getNerdClockRemainingMs, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -913,6 +913,22 @@ export default function ControlRoomPage() {
       const delta = typeof payload.delta === "number" ? payload.delta : 0;
       const team = teams.find((item) => item.id === payload.team_id);
       return `${team?.name ?? "Drużyna"}: ${delta > 0 ? "+" : ""}${delta} pkt.`;
+    }
+    if (event.event_type === "nerd_round_prepared") {
+      const first = teams.find((team) => team.id === payload.team_one_id)?.name ?? "Drużyna 1";
+      const second = teams.find((team) => team.id === payload.team_two_id)?.name ?? "Drużyna 2";
+      return `Gra Nerda: ${first} kontra ${second}. Pytanie: ${String(payload.question ?? "")}`;
+    }
+    if (event.event_type === "nerd_answer_resolved") {
+      const activeIndex = payload.active_team_index === 1 ? 1 : 0;
+      const team = teams.find((item) => item.id === (activeIndex === 0 ? nerdRound?.team_one_id : nerdRound?.team_two_id));
+      return payload.accepted === true
+        ? `Gra Nerda: poprawna odpowiedź. Ruch przechodzi na ${team?.name ?? "drugą drużynę"}.`
+        : `Gra Nerda: odpowiedź niezaliczona. Zegar ${team?.name ?? "aktywnej drużyny"} nadal biegnie.`;
+    }
+    if (event.event_type === "nerd_round_completed") {
+      const team = teams.find((item) => item.id === payload.winner_team_id);
+      return `Gra Nerda zakończona — wygrywa ${team?.name ?? "drużyna"}.`;
     }
     if (event.event_type === "revolver_round_prepared") {
       const first = teams.find((team) => team.id === payload.team_one_id)?.name ?? "Drużyna 1";
