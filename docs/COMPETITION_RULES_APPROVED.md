@@ -71,21 +71,34 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Nie wolno rysować.
 - Pozostałe szczegóły (limit czasu, rotacja, punktacja, typ haseł) pozostają do potwierdzenia.
 
-## Gra Nerda
+## Gra Nerda — wariant B (zegary szachowe)
 
-- Pozostaje w katalogu pod nazwą „Gra Nerda”.
-- Materiały źródłowe sugerują, że format „Gra Nerda” może różnić się od „Zegara Nerda” (indywidualna eliminacja vs zegary szachowe drużyn). Nie łączyć ich mechanik bez potwierdzenia, który wariant użytkownik ma na myśli.
+**Decyzja produktowa:** zachowujemy wariant B, czyli drużynową rozgrywkę na zegarach szachowych. W aplikacji nazwa pozostaje „Gra Nerda”.
+
+- Każda drużyna otrzymuje własny zegar z pulą 20 sekund.
+- Prowadzący zadaje pytanie otwarte z wieloma możliwymi, poprawnymi odpowiedziami.
+- Drużyny odpowiadają naprzemiennie. Aktywna jest tylko drużyna, której zegar aktualnie odlicza czas.
+- W ramach aktywnej drużyny odpowiedź może podać dowolny członek; nie wymuszamy kolejki osobowej. Drużyna może krótko naradzić się, ale jej zegar w tym czasie biegnie.
+- W jednej turze drużyna podaje jedną odpowiedź. Po zaakceptowanej, poprawnej i wcześniej nieużytej odpowiedzi jej zegar zostaje zatrzymany, a aktywna staje się druga drużyna.
+- Odpowiedź błędna lub powtórzona nie przekazuje kolejki; zegar aktywnej drużyny nadal biegnie, a drużyna może spróbować ponownie, jeśli ma jeszcze czas.
+- Nie przyznaje się punktów za pojedyncze odpowiedzi. Celem jest utrzymanie własnego czasu i doprowadzenie do wyczerpania zegara przeciwnika.
+- Drużyna, której zegar jako pierwszy spadnie do zera, przegrywa.
+- Zegar jest wspólną, malejącą pulą na całą rozgrywkę, a nie resetowanym limitem na każdą odpowiedź.
+
+**Jawne założenia cyfrowe do pierwszej wersji:** odpowiedzi ocenia prowadzący (człowiek lub Pan Presja) na podstawie przygotowanej listy akceptowanych odpowiedzi; powtórki są odrzucane. Jeśli w przyszłości uda się potwierdzić inne szczegóły oryginalnego formatu, należy je zmienić bez naruszania ogólnego silnika zegarów. Wariant indywidualnej eliminacji nie jest częścią tej wersji.
 
 ## Usta Usta
 
-- Na każdą turę losowana jest nowa para z drużyny: osoba pokazująca i osoba zgadująca.
+- Na każdą turę losowany jest nowy zestaw uczestników z aktywnej drużyny: jedna osoba pokazuje hasło oraz dwie osoby zgadują.
+- Zgadujący są losowani; nie wybiera ich prowadzący ani drużyna.
+- Obaj zgadujący odczytują to samo hasło w tej samej 60-sekundowej turze.
 - Osoba pokazująca jest całkowicie cicho.
 - Hasło/zdanie przekazuje wyłącznie ruchem ust; bez gestów i mowy ciała.
 - Hasłem jest zazwyczaj zdanie.
 - Czas wynosi 60 sekund.
 - Każde poprawnie odgadnięte słowo jest warte 1 punkt.
 - Słowa mogą być odgadywane w dowolnej kolejności.
-- Po upływie czasu zgadujący podaje słowa, które udało mu się odczytać; przyznaje się po 1 pkt za każde poprawne słowo.
+- Po upływie czasu każdy z dwóch zgadujących osobno podaje słowa, które udało mu się odczytać; przyznaje się po 1 pkt za każde poprawne słowo, bez podwójnego punktowania tego samego słowa w obrębie tury.
 - Po turze następuje kolejna drużyna.
 
 ## Zasady ogólne produktu
