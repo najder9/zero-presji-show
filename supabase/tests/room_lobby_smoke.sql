@@ -1111,10 +1111,22 @@ where player_id = :'player_two_id'::uuid \gset
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 
+-- Give both teams a describer/guesser pair for the Bomba finale.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', true);
+select public.join_room(:'pin', 'Bomba Ada') as bomba_player_three \gset
+select (:'bomba_player_three'::jsonb ->> 'player_id') as bomba_player_three_id \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000006', true);
+select public.join_room(:'pin', 'Bomba Olek') as bomba_player_four \gset
+select (:'bomba_player_four'::jsonb ->> 'player_id') as bomba_player_four_id \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select public.assign_player_team(:'room_id'::uuid, :'bomba_player_three_id'::uuid, :'score_team_id'::uuid);
+select public.assign_player_team(:'room_id'::uuid, :'bomba_player_four_id'::uuid, :'revolver_team_two_id'::uuid);
+
 -- Bomba snapshots the pre-finale score and persists one continuous, private-prompt clock.
 select public.create_bomba_round(
   :'room_id'::uuid, :'score_team_id'::uuid, :'revolver_team_two_id'::uuid,
-  0, 'Pierwsze haslo'
+  0, :'player_one_id'::uuid, :'bomba_player_three_id'::uuid,
+  :'player_two_id'::uuid, :'bomba_player_four_id'::uuid, 'Pierwsze haslo'
 ) as bomba_created \gset
 select (:'bomba_created'::jsonb ->> 'id') as bomba_round_id \gset
 select (public.get_active_bomba_round(:'room_id'::uuid) ->> 'current_prompt') = 'Pierwsze haslo'
