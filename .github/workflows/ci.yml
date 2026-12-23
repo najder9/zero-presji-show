@@ -82,5 +82,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223000100_room_competition_selection.sql
       - name: Apply Bomba catalog key correction migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223000200_fix_bomba_competition_key.sql
+      - name: Apply Usta Usta round persistence migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223000300_usta_usta_round_persistence.sql
       - name: Verify lobby lifecycle and data isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/room_lobby_smoke.sql
