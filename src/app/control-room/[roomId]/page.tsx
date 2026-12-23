@@ -347,6 +347,11 @@ export default function ControlRoomPage() {
         durationMs: 60_000
       });
       const assignments = createUstaUstaPrivateAssignments(round);
+      // Clear any previous round's private phrase/role first, so players who
+      // are not selected this time cannot keep seeing stale assignments.
+      await Promise.all(players.map((player) =>
+        setPlayerPrivateState(roomId, player.id, "none", {})
+      ));
       await Promise.all(assignments.map((assignment) =>
         setPlayerPrivateState(roomId, assignment.playerId, assignment.privateKind, assignment.payload)
       ));
