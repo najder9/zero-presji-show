@@ -287,16 +287,16 @@ export default function StudioPage() {
               <div className="tv-team-name"><strong>{teams.find((team) => team.id === bombaBasePayload.team_one_id)?.name ?? "DRUŻYNA 1"}</strong></div>
               <div className="tv-team-players">
                 <span>{bombaActiveIndex === 0 && !bombaWinnerId ? "TRZYMA BOMBĘ" : "CZEKA"}</span>
-                <span>Opisuje: {players.find((player) => player.id === bombaLivePayload.describer_one_id)?.nickname ?? "—"}</span>
-                <span>Zgaduję: {players.find((player) => player.id === bombaLivePayload.guesser_one_id)?.nickname ?? "—"}</span>
+                <span>Opisuje: {players.find((player) => player.id === (bombaLivePayload.describer_one_id ?? bombaBasePayload.describer_one_id))?.nickname ?? "—"}</span>
+                <span>Zgaduję: {players.find((player) => player.id === (bombaLivePayload.guesser_one_id ?? bombaBasePayload.guesser_one_id))?.nickname ?? "—"}</span>
               </div>
             </div>
             <div className="tv-team-card">
               <div className="tv-team-name"><strong>{teams.find((team) => team.id === bombaBasePayload.team_two_id)?.name ?? "DRUŻYNA 2"}</strong></div>
               <div className="tv-team-players">
                 <span>{bombaActiveIndex === 1 && !bombaWinnerId ? "TRZYMA BOMBĘ" : "CZEKA"}</span>
-                <span>Opisuje: {players.find((player) => player.id === bombaLivePayload.describer_two_id)?.nickname ?? "—"}</span>
-                <span>Zgaduję: {players.find((player) => player.id === bombaLivePayload.guesser_two_id)?.nickname ?? "—"}</span>
+                <span>Opisuje: {players.find((player) => player.id === (bombaLivePayload.describer_two_id ?? bombaBasePayload.describer_two_id))?.nickname ?? "—"}</span>
+                <span>Zgaduję: {players.find((player) => player.id === (bombaLivePayload.guesser_two_id ?? bombaBasePayload.guesser_two_id))?.nickname ?? "—"}</span>
               </div>
             </div>
           </div>
