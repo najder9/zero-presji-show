@@ -1709,6 +1709,115 @@ export default function ControlRoomPage() {
           <div className="panel merlin-deck-panel">
             <div className="room-panel-heading">
               <div>
+                <p className="eyebrow">GRA NA P / RUNDA PODPOWIADAJĄCEGO</p>
+                <h2>Minuta na słowa zaczynające się na P</h2>
+              </div>
+              <span className="panel-counter">60 SEKUND NA GRACZA</span>
+            </div>
+            <p className="room-hint">Każdy gracz dostaje własną pełną minutę jako podpowiadający. Drużyna zgaduje jednowyrazowe hasła. Każde słowo w podpowiedzi musi zaczynać się na P. Jeśli pojawi się słowo spoza P, aktualne hasło przepada i jest zastępowane nowym — bez dodatkowej kary punktowej. Aplikacja liczy poprawnie odgadnięte hasła, ale nie dopisuje punktów do wyniku drużyny, dopóki punktacja nie zostanie potwierdzona.</p>
+            <div className="engine-run-controls">
+              <div className="room-config-select">
+                <label htmlFor="gra-na-p-team">Drużyna</label>
+                <select id="gra-na-p-team" className="merlin-turn-select" value={graNaPTeamId}
+                  disabled={pending || graNaPRound?.status === "running"}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setGraNaPTeamId(id);
+                    setGraNaPClueGiverId(players.find((player) => player.team_id === id)?.id ?? "");
+                  }}>
+                  <option value="">Wybierz drużynę</option>
+                  {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="gra-na-p-clue-giver">Podpowiadający</label>
+                <select id="gra-na-p-clue-giver" className="merlin-turn-select" value={graNaPClueGiverId}
+                  disabled={pending || graNaPRound?.status === "running" || !graNaPTeamId}
+                  onChange={(event) => setGraNaPClueGiverId(event.target.value)}>
+                  <option value="">Wybierz gracza</option>
+                  {players.filter((player) => player.team_id === graNaPTeamId).map((player) =>
+                    <option key={player.id} value={player.id}>{player.nickname}</option>
+                  )}
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="gra-na-p-first-target">Pierwsze hasło (jedno słowo)</label>
+                <input id="gra-na-p-first-target" className="merlin-turn-select" value={graNaPFirstTarget}
+                  onChange={(event) => setGraNaPFirstTarget(event.target.value)} maxLength={120}
+                  disabled={pending || graNaPRound?.status === "running"} placeholder="Np. Żółw" />
+              </div>
+            </div>
+            {graNaPRound?.status === "running" ? (
+              <>
+                <div className="room-setting">
+                  <span>Pozostały czas</span>
+                  <strong className="room-timer-value">
+                    {formatRemainingTime(getGraNaPRemainingMs({
+                      teamId: graNaPRound.team_id,
+                      clueGiverId: graNaPRound.clue_giver_id,
+                      targetWord: graNaPRound.target_word,
+                      startedAt: Date.parse(graNaPRound.started_at),
+                      durationMs: graNaPRound.duration_ms,
+                      correctCount: graNaPRound.correct_count,
+                      forfeitedCount: graNaPRound.forfeited_count,
+                      attemptCount: graNaPRound.attempt_count,
+                      status: "running",
+                      completedAt: null
+                    }, clockNow + clockOffsetMs))}
+                  </strong>
+                </div>
+                <div className="room-setting">
+                  <span>Podpowiada</span>
+                  <strong>{players.find((player) => player.id === graNaPRound.clue_giver_id)?.nickname ?? "—"}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Tajne hasło</span>
+                  <strong>{graNaPRound.target_word}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Wynik tury</span>
+                  <strong>{graNaPRound.correct_count} zaliczone · {graNaPRound.forfeited_count} utracone</strong>
+                </div>
+                <div className="room-config-select">
+                  <label htmlFor="gra-na-p-clue">Podpowiedź do sprawdzenia</label>
+                  <input id="gra-na-p-clue" className="merlin-turn-select" value={graNaPClueText}
+                    onChange={(event) => { setGraNaPClueText(event.target.value); setGraNaPClueValid(null); }}
+                    disabled={pending} placeholder="Wpisz wszystkie słowa wypowiedziane w podpowiedzi" />
+                </div>
+                <div className="engine-run-controls">
+                  <button className="button button-secondary" type="button" disabled={pending || !graNaPClueText.trim()}
+                    onClick={() => void checkGraNaPClue()}>Sprawdź zasadę P</button>
+                  {graNaPClueValid === true && <span className="room-hint">Podpowiedź poprawna — drużyna może zgadywać dalej.</span>}
+                  {graNaPClueValid === false && <span className="room-hint">Zasada złamana — bieżące hasło przepada.</span>}
+                </div>
+                <div className="engine-run-controls">
+                  <div className="room-config-select">
+                    <label htmlFor="gra-na-p-next-target">Następne hasło (jedno słowo)</label>
+                    <input id="gra-na-p-next-target" className="merlin-turn-select" value={graNaPNextTarget}
+                      onChange={(event) => setGraNaPNextTarget(event.target.value)} maxLength={120}
+                      disabled={pending} placeholder="Nowe hasło" />
+                  </div>
+                  <button className="button button-launch" type="button"
+                    disabled={pending || graNaPClueValid !== true || graNaPNextTarget.trim().split(/\s+/u).length !== 1}
+                    onClick={() => void submitGraNaPResult("correct")}>Zgadnięto — następne hasło →</button>
+                </div>
+              </>
+            ) : graNaPRound?.status === "completed" ? (
+              <div className="room-setting">
+                <span>Tura zakończona</span>
+                <strong>{graNaPRound.correct_count} zaliczone · {graNaPRound.forfeited_count} utracone</strong>
+              </div>
+            ) : null}
+            <button className="button button-launch" type="button"
+              disabled={pending || room?.status !== "in_progress" || !graNaPTeamId || !graNaPClueGiverId || !graNaPFirstTarget.trim() || graNaPFirstTarget.trim().split(/\s+/u).length !== 1 || graNaPRound?.status === "running"}
+              onClick={() => void prepareGraNaPRound()}>
+              Uruchom minutę Gra na P <span>→</span>
+            </button>
+          </div>
+
+          <div className="panel merlin-deck-panel">
+            <div className="room-panel-heading">
+              <div>
                 <p className="eyebrow">BOMBA / FINAŁ PROGRAMU</p>
                 <h2>Przekazuj bombę — nie zatrzymuj zegara</h2>
               </div>
