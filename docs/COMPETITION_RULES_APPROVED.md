@@ -45,7 +45,8 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Zatwierdzony wzór: **60 sekund + liczba punktów przewagi**. Przykładowo remis = 60 s, przewaga 5 pkt = 65 s, przewaga 10 pkt = 70 s.
 - Minimalny czas wynosi 60 sekund.
 - Drużyna, u której bomba wybuchnie, przegrywa.
-- Przed implementacją trzeba jeszcze potwierdzić dokładny sposób rozdzielania ról opisującego/zgadującego i rozstrzygania błędnej odpowiedzi; nie dopowiadać tych reguł samodzielnie.
+- Niepotwierdzone pozostają: dokładny sposób rozdzielania ról opisującego/zgadującego, zachowanie po błędnej odpowiedzi w oryginalnym formacie, widoczność odliczania oraz punktacja finałowa.
+- **Stan implementacji:** silnik prototypowy obsługuje ciągły zegar, przekazanie bomby po poprawnej odpowiedzi, kolejne hasło, brak zmiany po błędnej odpowiedzi i wyłonienie przegranego po wybuchu. Nie jest to jeszcze kompletna, serwerowo utrwalana konkurencja.
 
 ## Gra na P
 
