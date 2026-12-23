@@ -308,3 +308,19 @@ export function submitRevolverGuess(
     activeTeamIndex: round.activeTeamIndex === 0 ? 1 : 0
   };
 }
+
+/** A Gra na P clue may contain only words beginning with the letter P. */
+export function resolveGraNaPClue(clue: string): {
+  valid: boolean;
+  targetForfeited: boolean;
+  scoreDelta: 0;
+} {
+  const words = clue.match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (words.length === 0) throw new Error("GRA_NA_P_EMPTY_CLUE");
+  const valid = words.every((word) => word.toLocaleLowerCase("pl-PL").startsWith("p"));
+  return {
+    valid,
+    targetForfeited: !valid,
+    scoreDelta: 0
+  };
+}
