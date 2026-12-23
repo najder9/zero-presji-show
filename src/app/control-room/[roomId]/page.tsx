@@ -1278,7 +1278,7 @@ export default function ControlRoomPage() {
               </div>
               <span className="panel-counter">BEZ LIMITU CZASU</span>
             </div>
-            <p className="room-hint">Wybierz dwie drużyny i po jednym podpowiadającym. Obaj podpowiadający otrzymają to samo hasło na prywatny ekran. Drużyny próbują na zmianę; po błędnej odpowiedzi kolej przechodzi na drugą stronę.</p>
+            <p className="room-hint">Wybierz dwie drużyny i po jednym podpowiadającym. Obaj podpowiadający otrzymają to samo hasło na prywatny ekran. Drużyny próbują na zmianę; po błędnej odpowiedzi kolej przechodzi na drugą stronę. Skojarzenia są wypowiadane na żywo, a prowadzący pilnuje zakazu podania hasła i form pochodnych — aplikacja nie ocenia automatycznie polskiej morfologii.</p>
             <div className="engine-run-controls">
               <div className="room-config-select">
                 <label htmlFor="revolver-team-one">Drużyna 1</label>
