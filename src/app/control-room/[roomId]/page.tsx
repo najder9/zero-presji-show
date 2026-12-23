@@ -234,7 +234,7 @@ export default function ControlRoomPage() {
       getRoomRoster(roomId),
       getRoomScores(roomId),
       getRecentScoreEvents(roomId),
-      getRecentRoomEvents(roomId),
+      getRecentRoomEvents(roomId, 50),
       getActiveCompetitionRun(roomId),
       getActiveMerlinTurn(roomId),
       getActiveUstaUstaRound(roomId),
@@ -295,8 +295,14 @@ export default function ControlRoomPage() {
       ? graNaPTeamId : roster.teams[0]?.id ?? "";
     setGraNaPTeamId(graNaPTeam);
     const graNaPMembers = roster.players.filter((player) => player.team_id === graNaPTeam);
-    setGraNaPClueGiverId((current) => graNaPMembers.some((player) => player.id === current)
-      ? current : graNaPMembers[0]?.id ?? "");
+    const usedGraNaPClueGivers = new Set(nextRoomEvents
+      .filter((event) => event.event_type === "gra_na_p_round_prepared")
+      .map((event) => event.public_payload.clue_giver_id)
+      .filter((id): id is string => typeof id === "string"));
+    setGraNaPClueGiverId((current) => nextGraNaPRound?.status === "running" &&
+      graNaPMembers.some((player) => player.id === current)
+      ? current
+      : graNaPMembers.find((player) => !usedGraNaPClueGivers.has(player.id))?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
@@ -761,7 +767,7 @@ export default function ControlRoomPage() {
   }
 
   async function prepareGraNaPRound() {
-    if (!graNaPTeamId || !graNaPClueGiverId || !graNaPFirstTarget.trim() ||
+    if (!graNaPTeamId || !graNaPClueGiverId || graNaPUsedClueGiverIds.has(graNaPClueGiverId) || !graNaPFirstTarget.trim() ||
         graNaPFirstTarget.trim().split(/\s+/u).length !== 1) {
       setNotice("Wybierz drużynę, podpowiadającego i jednowyrazowe hasło.");
       return;
@@ -1323,6 +1329,10 @@ export default function ControlRoomPage() {
     }
   }
 
+  const graNaPUsedClueGiverIds = new Set(roomEvents
+    .filter((event) => event.event_type === "gra_na_p_round_prepared")
+    .map((event) => event.public_payload.clue_giver_id)
+    .filter((id): id is string => typeof id === "string"));
   const unassignedCount = players.filter((player) => !player.team_id).length;
   const canStart = players.length >= 2 && unassignedCount === 0;
   const joinUrl = typeof window !== "undefined" ? `${window.location.origin}/join` : "/join";
@@ -1723,7 +1733,7 @@ export default function ControlRoomPage() {
                   onChange={(event) => {
                     const id = event.target.value;
                     setGraNaPTeamId(id);
-                    setGraNaPClueGiverId(players.find((player) => player.team_id === id)?.id ?? "");
+                    setGraNaPClueGiverId(players.find((player) => player.team_id === id && !graNaPUsedClueGiverIds.has(player.id))?.id ?? "");
                   }}>
                   <option value="">Wybierz drużynę</option>
                   {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
@@ -1736,7 +1746,7 @@ export default function ControlRoomPage() {
                   onChange={(event) => setGraNaPClueGiverId(event.target.value)}>
                   <option value="">Wybierz gracza</option>
                   {players.filter((player) => player.team_id === graNaPTeamId).map((player) =>
-                    <option key={player.id} value={player.id}>{player.nickname}</option>
+                    <option key={player.id} value={player.id} disabled={graNaPUsedClueGiverIds.has(player.id)}>{player.nickname}{graNaPUsedClueGiverIds.has(player.id) ? " · minuta wykorzystana" : ""}</option>
                   )}
                 </select>
               </div>
@@ -1809,7 +1819,7 @@ export default function ControlRoomPage() {
               </div>
             ) : null}
             <button className="button button-launch" type="button"
-              disabled={pending || room?.status !== "in_progress" || !graNaPTeamId || !graNaPClueGiverId || !graNaPFirstTarget.trim() || graNaPFirstTarget.trim().split(/\s+/u).length !== 1 || graNaPRound?.status === "running"}
+              disabled={pending || room?.status !== "in_progress" || !graNaPTeamId || !graNaPClueGiverId || graNaPUsedClueGiverIds.has(graNaPClueGiverId) || !graNaPFirstTarget.trim() || graNaPFirstTarget.trim().split(/\s+/u).length !== 1 || graNaPRound?.status === "running"}
               onClick={() => void prepareGraNaPRound()}>
               Uruchom minutę Gra na P <span>→</span>
             </button>
