@@ -185,6 +185,10 @@ export default function ControlRoomPage() {
   const [bombaTeamOneId, setBombaTeamOneId] = useState("");
   const [bombaTeamTwoId, setBombaTeamTwoId] = useState("");
   const [bombaStartingTeamIndex, setBombaStartingTeamIndex] = useState<0 | 1>(0);
+  const [bombaDescriberOneId, setBombaDescriberOneId] = useState("");
+  const [bombaGuesserOneId, setBombaGuesserOneId] = useState("");
+  const [bombaDescriberTwoId, setBombaDescriberTwoId] = useState("");
+  const [bombaGuesserTwoId, setBombaGuesserTwoId] = useState("");
   const [bombaFirstPrompt, setBombaFirstPrompt] = useState("");
   const [bombaNextPrompt, setBombaNextPrompt] = useState("");
   const [bombaRound, setBombaRound] = useState<BombaLiveState | null>(null);
@@ -249,6 +253,14 @@ export default function ControlRoomPage() {
     setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setBombaTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setBombaTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
+    setBombaDescriberOneId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[0]?.id ?? ""))
+      ? current : roster.players.find((player) => player.team_id === (roster.teams[0]?.id ?? ""))?.id ?? "");
+    setBombaGuesserOneId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[0]?.id ?? ""))
+      ? current : roster.players.find((player) => player.team_id === (roster.teams[0]?.id ?? "") && player.id !== bombaDescriberOneId)?.id ?? "");
+    setBombaDescriberTwoId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[1]?.id ?? ""))
+      ? current : roster.players.find((player) => player.team_id === (roster.teams[1]?.id ?? ""))?.id ?? "");
+    setBombaGuesserTwoId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[1]?.id ?? ""))
+      ? current : roster.players.find((player) => player.team_id === (roster.teams[1]?.id ?? "") && player.id !== bombaDescriberTwoId)?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
@@ -677,16 +689,53 @@ export default function ControlRoomPage() {
     }
   }
 
+  async function syncBombaPrivateRoles(
+    round: PersistedBombaRound,
+    activeTeamIndex: 0 | 1,
+    prompt: string
+  ) {
+    const assignments = [
+      { id: round.describer_one_id, role: "describer", prompt: activeTeamIndex === 0 ? prompt : undefined, team_order: 1 },
+      { id: round.guesser_one_id, role: "guesser", team_order: 1 },
+      { id: round.describer_two_id, role: "describer", prompt: activeTeamIndex === 1 ? prompt : undefined, team_order: 2 },
+      { id: round.guesser_two_id, role: "guesser", team_order: 2 }
+    ];
+    await Promise.all(assignments.map((assignment) =>
+      setPlayerPrivateState(roomId, assignment.id, "bomba", {
+        role: assignment.role,
+        ...(assignment.prompt ? { prompt: assignment.prompt } : {}),
+        team_order: assignment.team_order,
+        instruction: assignment.role === "describer"
+          ? "Opisuj hasło, ale nie wypowiadaj żadnego z dwóch słów."
+          : "Zgaduj dwuczłonowe hasło podpowiadane przez partnera."
+      })
+    ));
+  }
+
+  async function clearBombaPrivateRoles(round: PersistedBombaRound) {
+    await Promise.all([
+      round.describer_one_id, round.guesser_one_id,
+      round.describer_two_id, round.guesser_two_id
+    ].map((playerId) => setPlayerPrivateState(roomId, playerId, "none", {})));
+  }
+
   async function prepareBombaRound() {
-    if (!bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId || !bombaFirstPrompt.trim()) {
-      setNotice("Wybierz dwie różne drużyny i wpisz pierwsze hasło finału.");
+    if (!bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId ||
+        !bombaDescriberOneId || !bombaGuesserOneId || !bombaDescriberTwoId || !bombaGuesserTwoId ||
+        bombaDescriberOneId === bombaGuesserOneId || bombaDescriberTwoId === bombaGuesserTwoId ||
+        !bombaFirstPrompt.trim() || bombaFirstPrompt.trim().split(/\\s+/u).length !== 2) {
+      setNotice("Wybierz dwie drużyny, po parze opisujący/zgadujący i wpisz dwuwyrazowe hasło.");
       return;
     }
     setPending(true);
     try {
       const created = await createBombaRound(
-        roomId, bombaTeamOneId, bombaTeamTwoId, bombaStartingTeamIndex, bombaFirstPrompt.trim()
+        roomId, bombaTeamOneId, bombaTeamTwoId, bombaStartingTeamIndex,
+        bombaDescriberOneId, bombaGuesserOneId, bombaDescriberTwoId, bombaGuesserTwoId,
+        bombaFirstPrompt.trim()
       );
+      await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
+      await syncBombaPrivateRoles(created, created.active_team_index, created.current_prompt);
       setBombaRound(created);
       setBombaFirstPrompt("");
       setBombaNextPrompt("");
@@ -712,11 +761,16 @@ export default function ControlRoomPage() {
         bombaRound.id, bombaRound.revision, isCorrect, isCorrect ? bombaNextPrompt.trim() : undefined
       );
       setBombaNextPrompt("");
+      if (result.expired) {
+        await clearBombaPrivateRoles(bombaRound);
+      } else if (result.accepted && result.active_team_index !== undefined && result.current_prompt) {
+        await syncBombaPrivateRoles(bombaRound, result.active_team_index, result.current_prompt);
+      }
       await refresh();
       if (result.expired) {
         setNotice("Bomba wybuchła przed rozliczeniem odpowiedzi.");
       } else if (result.accepted) {
-        setNotice("Hasło odgadnięte. Bomba przekazana drugiej drużynie, zegar biegnie dalej.");
+        setNotice("Hasło odgadnięte. Bomba przekazana drugiej drużynie, nowy podpowiadający otrzymał hasło.");
       } else {
         setNotice("Odpowiedź niezaliczona. Bomba zostaje u tej samej drużyny.");
       }
