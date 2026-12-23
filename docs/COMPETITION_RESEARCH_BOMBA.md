@@ -5,7 +5,11 @@
 
 ## Kontekst źródłowy
 
-Notatki z odcinków #7, #13 i #15 opisują Bombę jako finałową grę z przekazywaniem tykającej bomby między dwiema drużynami. Karta zawiera dwuwyrazowe hasło/wyrażenie, które trzeba opisać tak, aby partner je odgadł. Po poprawnym odgadnięciu bomba przechodzi do drugiej drużyny. Drużyna trzymająca bombę w chwili wybuchu przegrywa.
+Transkrypcje odcinków #4, #7, #13 i #15 potwierdzają wspólny rdzeń: każda drużyna gra parą, jedna osoba opisuje, druga zgaduje, a po odgadnięciu dwuczłonowego hasła bomba przechodzi do przeciwników. Opisujący może mówić, pokazywać i używać dźwięków, ale nie może wypowiedzieć żadnego z dwóch słów hasła. Drużyna trzymająca bombę w chwili wybuchu przegrywa.
+
+Źródła: [odcinek #7](https://sozai.app/transcript/zero-presji-show-rucinski-sikora-piasecka-domagala-termos/), [odcinek #4](https://sozai.app/transcript/zero-presji-show-rucinski-sikora-giza-sliwa-termos-rewanz/), [odcinek #13](https://sozai.app/transcript/zero-presji-show-rucinski-sikora-modzelewski-wrona-termos/), [odcinek #15](https://sozai.app/transcript/zero-presji-show-rucinski-sikora-leja-chmiel-termos/).
+
+W odcinkach występuje także handicap dla przegrywającej drużyny: musi odczekać określony czas przed sięgnięciem po kolejną kartę. W źródłach jest on liczony jako przewaga punktowa dzielona przez 2, z zaokrągleniem zależnym od odcinka. **Nie przenosimy tego wariantu do aplikacji**: użytkownik zatwierdził dla cyfrowej wersji osobny wzór całkowitego czasu bomby: 60 sekund + przewaga punktowa.
 
 Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej zapisano wariant zatwierdzony dla tej aplikacji; nie należy mieszać go z innymi wersjami odcinkowymi.
 
@@ -28,7 +32,8 @@ Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej 
 
 - Wynik drużyn jest zamrażany przy uruchomieniu finału; czas całkowity wynosi 60 sekund + bezwzględna różnica punktów.
 - Zegar uruchamia się raz i nie resetuje przy przekazywaniu bomby.
-- Silnik przechowuje drużynę aktualnie trzymającą bombę oraz bieżące hasło.
+- Silnik przechowuje drużynę aktualnie trzymającą bombę, parę opisujący/zgadujący dla każdej drużyny oraz bieżące hasło.
+- Hasło jest dwuczłonowe. Osoba opisująca może używać słów, pokazywania i dźwięków, ale nie może wypowiedzieć żadnego z dwóch słów hasła.
 - Potwierdzenie poprawnej odpowiedzi przekazuje bombę drugiej drużynie i wymaga podania kolejnego hasła.
 - Błędna odpowiedź nie zmienia drużyny ani hasła.
 - Po upływie czasu przegrywa drużyna trzymająca bombę; wygrywa druga.
@@ -39,12 +44,10 @@ Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej 
 
 ## Otwarte szczegóły — nie zgadywać
 
-1. Czy karta zawsze zawiera dwuwyrazowe wyrażenie, czy dopuszczalne są również inne hasła?
-2. Kto dokładnie opisuje i kto zgaduje w danej turze? Czy role zmieniają się przy każdym przekazaniu bomby?
-3. Czy po błędnej odpowiedzi drużyna kontynuuje zgadywanie, czy następuje inna konsekwencja?
-4. Czy czas wyliczony na podstawie przewagi jest jednym całkowitym czasem od startu bomby, czy przewaga wpływa na osobny czas/zwłokę jednej z drużyn? Zatwierdzone przykłady 60/65/70 sekund traktujemy obecnie jako całkowity czas bomby.
-5. Czy zegar jest całkowicie ukryty dla wszystkich, czy Studio pokazuje ostrzeżenia/odliczanie?
-6. Czy wynik finału rozstrzyga wyłącznie zwycięstwo/przegraną, czy przyznawane są też punkty do tabeli?
+1. Czy pary opisujący/zgadujący zmieniają się przy każdym przejęciu bomby, czy pozostają stałe na cały finał?
+2. Czy po błędnej odpowiedzi drużyna kontynuuje zgadywanie na tej samej karcie? Źródła sugerują kontynuację, ale nie opisują każdej sytuacji.
+3. Czy zegar jest całkowicie ukryty dla wszystkich, czy Studio pokazuje ostrzeżenia/odliczanie?
+4. Czy wynik finału rozstrzyga wyłącznie zwycięstwo/przegraną, czy przyznawane są też punkty do tabeli?
 
 ## Wskazówki implementacyjne
 
