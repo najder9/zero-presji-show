@@ -437,7 +437,7 @@ export type BombaRound = {
 };
 
 function normalizeBombaPrompt(prompt: string): string {
-  return prompt.normalize("NFC").trim().replace(/\\s+/gu, " ");
+  return prompt.normalize("NFC").trim().replace(/\s+/gu, " ");
 }
 
 /**
@@ -470,7 +470,7 @@ export function createBombaRound(input: {
   }
   const firstPrompt = normalizeBombaPrompt(input.firstPrompt);
   if (!firstPrompt) throw new Error("BOMBA_PROMPT_EMPTY");
-  if (firstPrompt.split(/\\s+/u).length !== 2) {
+  if (firstPrompt.split(/\s+/u).length !== 2) {
     throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
   }
 
@@ -570,7 +570,7 @@ export function createBombaPrivateAssignments(input: {
     throw new Error("BOMBA_PLAYERS_MUST_BE_FOUR_DISTINCT");
   }
   const prompt = normalizeBombaPrompt(input.prompt);
-  if (!prompt || prompt.split(/\\s+/u).length !== 2) {
+  if (!prompt || prompt.split(/\s+/u).length !== 2) {
     throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
   }
   return [
