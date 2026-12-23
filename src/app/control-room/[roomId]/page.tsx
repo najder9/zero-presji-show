@@ -13,6 +13,10 @@ import {
   getActiveMerlinTurn,
   getActiveUstaUstaRound,
   getActiveRevolverRound,
+  getActiveNerdRound,
+  createNerdRound,
+  submitPersistedNerdAnswer,
+  expirePersistedNerdRound,
   createPersistedRevolverRound,
   submitPersistedRevolverGuess,
   createUstaUstaRound as createPersistedUstaUstaRound,
@@ -42,6 +46,7 @@ import {
   type PersistedMerlinTurn,
   type PersistedUstaUstaRound,
   type PersistedRevolverRound,
+  type PersistedNerdRound,
   type MerlinCardOutcome,
   type MerlinTurnAction,
   type LaunchableCompetitionDefinition,
@@ -52,7 +57,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, type UstaUstaTimedRound } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, createNerdClock, getNerdClockRemainingMs, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -71,6 +76,9 @@ const EVENT_LABELS: Record<string, string> = {
   revolver_round_prepared: "Przygotowano rundę Rewolwer",
   revolver_attempt_missed: "Nieodgadnięte hasło Rewolwer",
   revolver_round_completed: "Zakończono rundę Rewolwer",
+  nerd_round_prepared: "Przygotowano Gra Nerda",
+  nerd_answer_resolved: "Rozliczono odpowiedź Gra Nerda",
+  nerd_round_completed: "Zakończono Gra Nerda",
   run_started: "Konkurencja rozpoczęta",
   run_paused: "Pauza konkurencji",
   run_resumed: "Wznowiono konkurencję",
@@ -81,6 +89,23 @@ const EVENT_LABELS: Record<string, string> = {
 
 type UstaUstaLiveState = UstaUstaTimedRound & { id: string; revision: number };
 type RevolverLiveState = PersistedRevolverRound;
+type NerdLiveState = PersistedNerdRound & { clock: NerdClockState };
+
+function mapPersistedNerdRound(value: PersistedNerdRound): NerdLiveState {
+  return {
+    ...value,
+    clock: {
+      teamIds: [value.team_one_id, value.team_two_id],
+      remainingMs: [value.remaining_ms_one, value.remaining_ms_two],
+      activeTeamIndex: value.active_team_index,
+      acceptedAnswers: value.accepted_answers,
+      status: value.status === "running" ? "running" : "completed",
+      winnerTeamId: value.winner_team_id,
+      turnStartedAt: Date.parse(value.turn_started_at)
+    }
+  };
+}
+
 
 function mapPersistedRevolverRound(value: PersistedRevolverRound): RevolverLiveState {
   return value;
@@ -142,6 +167,11 @@ export default function ControlRoomPage() {
   const [revolverSecretWord, setRevolverSecretWord] = useState("");
   const [revolverGuessInput, setRevolverGuessInput] = useState("");
   const [revolverRound, setRevolverRound] = useState<RevolverLiveState | null>(null);
+  const [nerdTeamOneId, setNerdTeamOneId] = useState("");
+  const [nerdTeamTwoId, setNerdTeamTwoId] = useState("");
+  const [nerdQuestion, setNerdQuestion] = useState("");
+  const [nerdAnswerInput, setNerdAnswerInput] = useState("");
+  const [nerdRound, setNerdRound] = useState<NerdLiveState | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
@@ -157,9 +187,10 @@ export default function ControlRoomPage() {
   const [notice, setNotice] = useState("Łączenie z pokojem...");
   const expiringMerlinTurnId = useRef<string | null>(null);
   const expiringUstaRoundAt = useRef<string | null>(null);
+  const expiringNerdRoundId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
@@ -169,6 +200,7 @@ export default function ControlRoomPage() {
       getActiveMerlinTurn(roomId),
       getActiveUstaUstaRound(roomId),
       getActiveRevolverRound(roomId),
+      getActiveNerdRound(roomId),
       getLaunchableCompetitions(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
@@ -193,6 +225,9 @@ export default function ControlRoomPage() {
     setActiveMerlinTurn(nextMerlinTurn);
     setUstaTimedRound(nextUstaRound ? mapPersistedUstaUstaRound(nextUstaRound) : null);
     setRevolverRound(nextRevolverRound ? mapPersistedRevolverRound(nextRevolverRound) : null);
+    setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);
+    setNerdTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
+    setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current && team.id !== (roster.teams[0]?.id ?? "")) ? current : roster.teams[1]?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current && team.id !== (roster.teams[0]?.id ?? "")) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
@@ -250,6 +285,26 @@ export default function ControlRoomPage() {
         if (!message.includes("REVISION_CONFLICT")) setNotice(message);
       });
   }, [ustaTimedRound, clockNow, clockOffsetMs, refresh]);
+
+  useEffect(() => {
+    if (!nerdRound || nerdRound.status !== "running") {
+      expiringNerdRoundId.current = null;
+      return;
+    }
+    const remaining = getNerdClockRemainingMs(nerdRound.clock, clockNow + clockOffsetMs);
+    if (remaining > 0 || expiringNerdRoundId.current === nerdRound.id) return;
+    expiringNerdRoundId.current = nerdRound.id;
+    void expirePersistedNerdRound(nerdRound.id, nerdRound.revision)
+      .then(async (result) => {
+        await refresh();
+        setNotice(`Gra Nerda: czas minął. Wygrywa ${teams.find((team) => team.id === result.winner_team_id)?.name ?? "druga drużyna"}.`);
+      })
+      .catch(async (error: unknown) => {
+        await refresh().catch(() => undefined);
+        const message = error instanceof Error ? error.message : "Nie udało się zakończyć zegara Gra Nerda.";
+        if (!message.includes("REVISION_CONFLICT") && !message.includes("NERD_CLOCK_NOT_EXPIRED")) setNotice(message);
+      });
+  }, [nerdRound, clockNow, clockOffsetMs, refresh, teams]);
 
   useEffect(() => {
     let active = true;
@@ -514,6 +569,54 @@ export default function ControlRoomPage() {
     } catch (error) {
       await refresh().catch(() => undefined);
       setNotice(error instanceof Error ? error.message : "Nie udało się zakończyć rundy.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function prepareNerdRound() {
+    if (!nerdTeamOneId || !nerdTeamTwoId || nerdTeamOneId === nerdTeamTwoId || !nerdQuestion.trim()) {
+      setNotice("Wybierz dwie różne drużyny i wpisz pytanie otwarte.");
+      return;
+    }
+    setPending(true);
+    try {
+      const created = await createNerdRound(roomId, nerdTeamOneId, nerdTeamTwoId, nerdQuestion.trim());
+      setNerdRound(mapPersistedNerdRound(created));
+      expiringNerdRoundId.current = null;
+      setNerdAnswerInput("");
+      setNerdQuestion("");
+      await refresh();
+      setNotice("Gra Nerda wystartowała. Obie drużyny mają po 20 sekund; po poprawnej, nowej odpowiedzi ruch przechodzi na przeciwników.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się uruchomić Gra Nerda.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function resolveNerdAnswer(isCorrect: boolean) {
+    if (!nerdRound || nerdRound.status !== "running" || !nerdAnswerInput.trim()) return;
+    setPending(true);
+    try {
+      const result = await submitPersistedNerdAnswer(nerdRound.id, nerdRound.revision, nerdAnswerInput, isCorrect);
+      setNerdAnswerInput("");
+      await refresh();
+      if (result.expired) {
+        setNotice("Czas minął. Gra Nerda zakończona.");
+      } else if (result.accepted) {
+        setNotice("Odpowiedź zaliczona. Ruch przechodzi na drugą drużynę.");
+      } else if (result.duplicate) {
+        setNotice("Ta odpowiedź już padła. Zegar tej samej drużyny nadal biegnie.");
+      } else {
+        setNotice("Odpowiedź niezaliczona. Zegar tej samej drużyny nadal biegnie.");
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Nie udało się rozliczyć odpowiedzi Gra Nerda.";
+      if (message.includes("REVISION_CONFLICT")) {
+        await refresh();
+        setNotice("Zegar zmienił się na innym ekranie. Pobrano najnowszy stan.");
+      } else setNotice(message);
     } finally {
       setPending(false);
     }
@@ -1268,6 +1371,87 @@ export default function ControlRoomPage() {
                 )}
               </>
             )}
+          </div>
+
+          <div className="panel merlin-deck-panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">GRA NERDA / WARIANT B</p>
+                <h2>Zegary szachowe drużyn</h2>
+              </div>
+              <span className="panel-counter">20 SEK. NA DRUŻYNĘ</span>
+            </div>
+            <p className="room-hint">Prowadzący zadaje pytanie otwarte z wieloma poprawnymi odpowiedziami. Drużyny odpowiadają na zmianę. Tylko poprawna, wcześniej niepodana odpowiedź przekazuje ruch; błędna lub powtórzona nie zatrzymuje zegara. Prowadzący ocenia poprawność odpowiedzi.</p>
+            <div className="engine-run-controls">
+              <div className="room-config-select">
+                <label htmlFor="nerd-team-one">Drużyna 1</label>
+                <select id="nerd-team-one" className="merlin-turn-select" value={nerdTeamOneId} disabled={pending || nerdRound?.status === "running"}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setNerdTeamOneId(id);
+                    if (id === nerdTeamTwoId) setNerdTeamTwoId(teams.find((team) => team.id !== id)?.id ?? "");
+                  }}>
+                  <option value="">Wybierz drużynę</option>
+                  {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="nerd-team-two">Drużyna 2</label>
+                <select id="nerd-team-two" className="merlin-turn-select" value={nerdTeamTwoId} disabled={pending || nerdRound?.status === "running"}
+                  onChange={(event) => setNerdTeamTwoId(event.target.value)}>
+                  <option value="">Wybierz drugą drużynę</option>
+                  {teams.filter((team) => team.id !== nerdTeamOneId).map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                </select>
+              </div>
+            </div>
+            <label className="score-reason-label" htmlFor="nerd-question">Pytanie otwarte</label>
+            <textarea id="nerd-question" className="merlin-turn-select" rows={2} value={nerdQuestion} disabled={pending || nerdRound?.status === "running"}
+              onChange={(event) => setNerdQuestion(event.target.value)} placeholder="Np. Wymień planety Układu Słonecznego." />
+            {nerdRound?.status === "running" ? (
+              <div className="usta-live-controls">
+                <div className="room-setting">
+                  <span>{teams.find((team) => team.id === nerdRound.team_one_id)?.name ?? "Drużyna 1"}</span>
+                  <strong>{formatRemainingTime(nerdRound.clock.activeTeamIndex === 0
+                    ? getNerdClockRemainingMs(nerdRound.clock, clockNow + clockOffsetMs)
+                    : nerdRound.clock.remainingMs[0])}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>{teams.find((team) => team.id === nerdRound.team_two_id)?.name ?? "Drużyna 2"}</span>
+                  <strong>{formatRemainingTime(nerdRound.clock.activeTeamIndex === 1
+                    ? getNerdClockRemainingMs(nerdRound.clock, clockNow + clockOffsetMs)
+                    : nerdRound.clock.remainingMs[1])}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Teraz odpowiada</span>
+                  <strong>{teams.find((team) => team.id === nerdRound.clock.teamIds[nerdRound.clock.activeTeamIndex])?.name ?? "Drużyna"}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Poprawne, unikalne odpowiedzi</span>
+                  <strong>{nerdRound.clock.acceptedAnswers.length}</strong>
+                </div>
+                <label className="score-reason-label" htmlFor="nerd-answer">Odpowiedź drużyny</label>
+                <input id="nerd-answer" className="score-reason-input" value={nerdAnswerInput}
+                  onChange={(event) => setNerdAnswerInput(event.target.value)} disabled={pending}
+                  onKeyDown={(event) => { if (event.key === "Enter") void resolveNerdAnswer(false); }}
+                  placeholder="Wpisz odpowiedź podaną przez drużynę" />
+                <div className="engine-run-controls">
+                  <button className="button button-secondary" type="button" disabled={pending || !nerdAnswerInput.trim()}
+                    onClick={() => void resolveNerdAnswer(true)}>Poprawna — przekaż ruch</button>
+                  <button className="button button-secondary" type="button" disabled={pending || !nerdAnswerInput.trim()}
+                    onClick={() => void resolveNerdAnswer(false)}>Błędna — zegar biegnie dalej</button>
+                </div>
+              </div>
+            ) : nerdRound?.status === "completed" ? (
+              <div className="room-setting">
+                <span>Zwycięzca</span>
+                <strong>{teams.find((team) => team.id === nerdRound.winner_team_id)?.name ?? "—"}</strong>
+              </div>
+            ) : null}
+            <button className="button button-launch" type="button"
+              disabled={pending || room?.status !== "in_progress" || !nerdTeamOneId || !nerdTeamTwoId || nerdTeamOneId === nerdTeamTwoId || !nerdQuestion.trim() || nerdRound?.status === "running"}
+              onClick={() => void prepareNerdRound()}>
+              Uruchom Gra Nerda <span>→</span>
+            </button>
           </div>
 
           <div className="panel merlin-deck-panel">
