@@ -182,7 +182,8 @@ begin
   where id=p_round_id returning * into v_round;
   insert into public.game_events(room_id,event_type,public_payload)
   values(v_round.room_id,'nerd_round_completed',jsonb_build_object(
-    'winner_team_id',v_round.winner_team_id,'attempt_count',v_round.attempt_count,
+    'winner_team_id',v_round.winner_team_id,'team_one_id',v_round.team_one_id,
+    'team_two_id',v_round.team_two_id,'attempt_count',v_round.attempt_count,
     'active_team_index',v_round.active_team_index,'turn_started_at',v_round.turn_started_at,
     'remaining_ms_one',v_round.remaining_ms_one,'remaining_ms_two',v_round.remaining_ms_two));
   return jsonb_build_object('status',v_round.status,'winner_team_id',v_round.winner_team_id,
