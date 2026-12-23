@@ -363,7 +363,7 @@ export default function PlayerRoomPage() {
 
             <section className="player-private-card">
               <p className="eyebrow">TYLKO DLA CIEBIE</p>
-              <h2>{merlinCharacter ? "Twoja karta do opisu" : privateState ? privateState.private_kind : "Brak prywatnego zadania"}</h2>
+              <h2>{merlinCharacter ? "Twoja karta do opisu" : privateState && privateState.private_kind !== "none" ? privateState.private_kind : "Brak prywatnego zadania"}</h2>
               {ustaPayload ? (
                 <div className="merlin-private-card">
                   <small>KONKURENCJA / USTA USTA</small>
