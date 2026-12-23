@@ -62,7 +62,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, getNerdClockRemainingMs, getBombaRemainingMs, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, createBombaPrivateAssignments, getNerdClockRemainingMs, getBombaRemainingMs, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -701,21 +701,16 @@ export default function ControlRoomPage() {
     activeTeamIndex: 0 | 1,
     prompt: string
   ) {
-    const assignments = [
-      { id: round.describer_one_id, role: "describer", prompt: activeTeamIndex === 0 ? prompt : undefined, team_order: 1 },
-      { id: round.guesser_one_id, role: "guesser", team_order: 1 },
-      { id: round.describer_two_id, role: "describer", prompt: activeTeamIndex === 1 ? prompt : undefined, team_order: 2 },
-      { id: round.guesser_two_id, role: "guesser", team_order: 2 }
-    ];
+    const assignments = createBombaPrivateAssignments({
+      describerOneId: round.describer_one_id,
+      guesserOneId: round.guesser_one_id,
+      describerTwoId: round.describer_two_id,
+      guesserTwoId: round.guesser_two_id,
+      activeTeamIndex,
+      prompt
+    });
     await Promise.all(assignments.map((assignment) =>
-      setPlayerPrivateState(roomId, assignment.id, "bomba", {
-        role: assignment.role,
-        ...(assignment.prompt ? { prompt: assignment.prompt } : {}),
-        team_order: assignment.team_order,
-        instruction: assignment.role === "describer"
-          ? "Opisuj hasło, ale nie wypowiadaj żadnego z dwóch słów."
-          : "Zgaduj dwuczłonowe hasło podpowiadane przez partnera."
-      })
+      setPlayerPrivateState(roomId, assignment.playerId, assignment.privateKind, assignment.payload)
     ));
   }
 
