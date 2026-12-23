@@ -542,3 +542,76 @@ export function expireBombaRound(
   };
 }
 
+export type BombaPrivateAssignment = {
+  playerId: string;
+  privateKind: "bomba";
+  payload: {
+    role: "describer" | "guesser";
+    prompt?: string;
+    team_order: 1 | 2;
+    instruction: string;
+  };
+};
+
+/** Only the active team's describer receives the current two-word prompt. */
+export function createBombaPrivateAssignments(input: {
+  describerOneId: string;
+  guesserOneId: string;
+  describerTwoId: string;
+  guesserTwoId: string;
+  activeTeamIndex: 0 | 1;
+  prompt: string;
+}): BombaPrivateAssignment[] {
+  const ids = [
+    input.describerOneId.trim(), input.guesserOneId.trim(),
+    input.describerTwoId.trim(), input.guesserTwoId.trim()
+  ];
+  if (ids.some((id) => !id) || new Set(ids).size !== ids.length) {
+    throw new Error("BOMBA_PLAYERS_MUST_BE_FOUR_DISTINCT");
+  }
+  const prompt = normalizeBombaPrompt(input.prompt);
+  if (!prompt || prompt.split(/\\s+/u).length !== 2) {
+    throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  }
+  return [
+    {
+      playerId: ids[0],
+      privateKind: "bomba",
+      payload: {
+        role: "describer",
+        ...(input.activeTeamIndex === 0 ? { prompt } : {}),
+        team_order: 1,
+        instruction: "Opisuj hasło, ale nie wypowiadaj żadnego z dwóch słów."
+      }
+    },
+    {
+      playerId: ids[1],
+      privateKind: "bomba",
+      payload: {
+        role: "guesser",
+        team_order: 1,
+        instruction: "Zgaduj dwuczłonowe hasło podpowiadane przez partnera."
+      }
+    },
+    {
+      playerId: ids[2],
+      privateKind: "bomba",
+      payload: {
+        role: "describer",
+        ...(input.activeTeamIndex === 1 ? { prompt } : {}),
+        team_order: 2,
+        instruction: "Opisuj hasło, ale nie wypowiadaj żadnego z dwóch słów."
+      }
+    },
+    {
+      playerId: ids[3],
+      privateKind: "bomba",
+      payload: {
+        role: "guesser",
+        team_order: 2,
+        instruction: "Zgaduj dwuczłonowe hasło podpowiadane przez partnera."
+      }
+    }
+  ];
+}
+
