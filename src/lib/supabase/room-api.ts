@@ -921,6 +921,10 @@ export type PersistedBombaRound = {
   room_id: string;
   team_one_id: string;
   team_two_id: string;
+  describer_one_id: string;
+  guesser_one_id: string;
+  describer_two_id: string;
+  guesser_two_id: string;
   score_one_at_start: number;
   score_two_at_start: number;
   duration_ms: number;
@@ -941,6 +945,10 @@ export async function createBombaRound(
   teamOneId: string,
   teamTwoId: string,
   startingTeamIndex: 0 | 1,
+  describerOneId: string,
+  guesserOneId: string,
+  describerTwoId: string,
+  guesserTwoId: string,
   firstPrompt: string
 ): Promise<PersistedBombaRound> {
   const supabase = createClient();
@@ -949,6 +957,10 @@ export async function createBombaRound(
     p_team_one_id: teamOneId,
     p_team_two_id: teamTwoId,
     p_starting_team_index: startingTeamIndex,
+    p_describer_one_id: describerOneId,
+    p_guesser_one_id: guesserOneId,
+    p_describer_two_id: describerTwoId,
+    p_guesser_two_id: guesserTwoId,
     p_first_prompt: firstPrompt
   });
   if (error) throw error;
