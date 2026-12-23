@@ -3,6 +3,7 @@ export type UstaUstaRound = {
   guesserPlayerId: string;
   moutherPlayerId: string;
   words: string[];
+  prompt: string;
   guessedWordIndexes: number[];
   durationMs: number;
 };
@@ -54,6 +55,7 @@ export function createUstaUstaRound(input: {
     guesserPlayerId,
     moutherPlayerId,
     words,
+    prompt: input.prompt.trim(),
     guessedWordIndexes: [],
     durationMs
   };
@@ -341,7 +343,7 @@ export type UstaUstaPrivateAssignment = {
  * phrase, while the guesser receives headphone instructions without answers.
  */
 export function createUstaUstaPrivateAssignments(round: UstaUstaRound): UstaUstaPrivateAssignment[] {
-  const prompt = round.words.join(" ");
+  const prompt = round.prompt;
   if (!prompt.trim()) throw new Error("USTA_USTA_PROMPT_EMPTY");
   if (round.guesserPlayerId === round.moutherPlayerId) {
     throw new Error("USTA_USTA_PLAYERS_MUST_DIFFER");
