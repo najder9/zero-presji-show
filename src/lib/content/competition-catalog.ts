@@ -177,10 +177,10 @@ export const competitionCatalog: readonly CompetitionCatalogItem[] = [
       "Osoba pokazująca jest całkowicie cicho; komunikuje wyłącznie ruchem ust, bez gestów i mowy ciała.",
       "Tura trwa 60 sekund; hasłem jest zazwyczaj zdanie.",
       "Każde poprawnie odgadnięte słowo jest warte 1 punkt; słowa mogą być odgadywane w dowolnej kolejności.",
-      "Po zakończeniu tury gra druga drużyna z nową parą i nowym hasłem."
+      "Po zakończeniu tury gra druga drużyna z nową parą i nowym hasłem.",
+      "Opcjonalny tryb audio może odtwarzać muzykę na telefonie osoby zgadującej; można też użyć własnych słuchawek i źródła dźwięku."
     ],
     openQuestions: [
-      "Czy muzyka w słuchawkach jest stała dla wszystkich urządzeń, czy zapewnia ją uczestnik.",
       "Czy para jest losowana ponownie w każdej kolejnej rundzie, czy każdy ma wystąpić raz przed powtórką.",
       "Czy punktacja jest wspólna dla drużyny czy zapisywana także indywidualnie."
     ],
