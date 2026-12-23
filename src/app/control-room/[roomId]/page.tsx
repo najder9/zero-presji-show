@@ -46,7 +46,7 @@ import {
   type PersistedMerlinTurn,
   type PersistedUstaUstaRound,
   type PersistedRevolverRound,
-  type PersistedNerdRound,
+  type PersistedNerdRound,\n  type PersistedBombaRound,
   type MerlinCardOutcome,
   type MerlinTurnAction,
   type LaunchableCompetitionDefinition,
@@ -57,7 +57,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, getNerdClockRemainingMs, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, getNerdClockRemainingMs, getBombaRemainingMs, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -78,7 +78,7 @@ const EVENT_LABELS: Record<string, string> = {
   revolver_round_completed: "Zakończono rundę Rewolwer",
   nerd_round_prepared: "Przygotowano Gra Nerda",
   nerd_answer_resolved: "Rozliczono odpowiedź Gra Nerda",
-  nerd_round_completed: "Zakończono Gra Nerda",
+  nerd_round_completed: "Zakończono Gra Nerda",\n  bomba_round_prepared: "Przygotowano finał Bomba",\n  bomba_passed: "Bomba przekazana",\n  bomba_wrong_answer: "Błędna odpowiedź Bomba",\n  bomba_round_completed: "Zakończono finał Bomba",
   run_started: "Konkurencja rozpoczęta",
   run_paused: "Pauza konkurencji",
   run_resumed: "Wznowiono konkurencję",
@@ -89,7 +89,7 @@ const EVENT_LABELS: Record<string, string> = {
 
 type UstaUstaLiveState = UstaUstaTimedRound & { id: string; revision: number };
 type RevolverLiveState = PersistedRevolverRound;
-type NerdLiveState = PersistedNerdRound & { clock: NerdClockState };
+type NerdLiveState = PersistedNerdRound & { clock: NerdClockState };\ntype BombaLiveState = PersistedBombaRound;
 
 function mapPersistedNerdRound(value: PersistedNerdRound): NerdLiveState {
   return {
@@ -171,7 +171,7 @@ export default function ControlRoomPage() {
   const [nerdTeamTwoId, setNerdTeamTwoId] = useState("");
   const [nerdQuestion, setNerdQuestion] = useState("");
   const [nerdAnswerInput, setNerdAnswerInput] = useState("");
-  const [nerdRound, setNerdRound] = useState<NerdLiveState | null>(null);
+  const [nerdRound, setNerdRound] = useState<NerdLiveState | null>(null);\n  const [bombaTeamOneId, setBombaTeamOneId] = useState("");\n  const [bombaTeamTwoId, setBombaTeamTwoId] = useState("");\n  const [bombaStartingTeamIndex, setBombaStartingTeamIndex] = useState<0 | 1>(0);\n  const [bombaFirstPrompt, setBombaFirstPrompt] = useState("");\n  const [bombaNextPrompt, setBombaNextPrompt] = useState("");\n  const [bombaRound, setBombaRound] = useState<BombaLiveState | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
@@ -187,10 +187,10 @@ export default function ControlRoomPage() {
   const [notice, setNotice] = useState("Łączenie z pokojem...");
   const expiringMerlinTurnId = useRef<string | null>(null);
   const expiringUstaRoundAt = useRef<string | null>(null);
-  const expiringNerdRoundId = useRef<string | null>(null);
+  const expiringNerdRoundId = useRef<string | null>(null);\n  const expiringBombaRoundId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextBombaRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
@@ -201,6 +201,7 @@ export default function ControlRoomPage() {
       getActiveUstaUstaRound(roomId),
       getActiveRevolverRound(roomId),
       getActiveNerdRound(roomId),
+      getActiveBombaRound(roomId),
       getLaunchableCompetitions(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
@@ -225,9 +226,9 @@ export default function ControlRoomPage() {
     setActiveMerlinTurn(nextMerlinTurn);
     setUstaTimedRound(nextUstaRound ? mapPersistedUstaUstaRound(nextUstaRound) : null);
     setRevolverRound(nextRevolverRound ? mapPersistedRevolverRound(nextRevolverRound) : null);
-    setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);
+    setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);\n    setBombaRound(nextBombaRound);
     setNerdTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
-    setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
+    setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");\n    setBombaTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");\n    setBombaTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
@@ -285,6 +286,39 @@ export default function ControlRoomPage() {
         if (!message.includes("REVISION_CONFLICT")) setNotice(message);
       });
   }, [ustaTimedRound, clockNow, clockOffsetMs, refresh]);
+
+  useEffect(() => {
+    if (!bombaRound || bombaRound.status !== "running") {
+      expiringBombaRoundId.current = null;
+      return;
+    }
+    const startedAt = Date.parse(bombaRound.started_at);
+    const remaining = getBombaRemainingMs({
+      teamIds: [bombaRound.team_one_id, bombaRound.team_two_id],
+      scoreAtStart: [bombaRound.score_one_at_start, bombaRound.score_two_at_start],
+      durationMs: bombaRound.duration_ms,
+      startedAt,
+      activeTeamIndex: bombaRound.active_team_index,
+      currentPrompt: bombaRound.current_prompt,
+      promptsUsed: bombaRound.prompts_used,
+      status: bombaRound.status,
+      winnerTeamId: bombaRound.winner_team_id,
+      completedAt: bombaRound.completed_at ? Date.parse(bombaRound.completed_at) : null
+    }, clockNow + clockOffsetMs);
+    if (remaining > 0 || expiringBombaRoundId.current === bombaRound.id) return;
+    expiringBombaRoundId.current = bombaRound.id;
+    void expireBombaRound(bombaRound.id, bombaRound.revision)
+      .then(async (result) => {
+        await refresh();
+        setNotice(`Bomba wybuchła! Wygrywa ${teams.find((team) => team.id === result.winner_team_id)?.name ?? "druga drużyna"}.`);
+      })
+      .catch(async (error: unknown) => {
+        expiringBombaRoundId.current = null;
+        await refresh().catch(() => undefined);
+        const message = error instanceof Error ? error.message : "Nie udało się zakończyć finału Bomba.";
+        if (!message.includes("REVISION_CONFLICT") && !message.includes("BOMBA_CLOCK_NOT_EXPIRED")) setNotice(message);
+      });
+  }, [bombaRound, clockNow, clockOffsetMs, refresh, teams]);
 
   useEffect(() => {
     if (!nerdRound || nerdRound.status !== "running") {
@@ -617,6 +651,60 @@ export default function ControlRoomPage() {
       if (message.includes("REVISION_CONFLICT")) {
         await refresh();
         setNotice("Zegar zmienił się na innym ekranie. Pobrano najnowszy stan.");
+      } else setNotice(message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function prepareBombaRound() {
+    if (!bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId || !bombaFirstPrompt.trim()) {
+      setNotice("Wybierz dwie różne drużyny i wpisz pierwsze hasło finału.");
+      return;
+    }
+    setPending(true);
+    try {
+      const created = await createBombaRound(
+        roomId, bombaTeamOneId, bombaTeamTwoId, bombaStartingTeamIndex, bombaFirstPrompt.trim()
+      );
+      setBombaRound(created);
+      setBombaFirstPrompt("");
+      setBombaNextPrompt("");
+      expiringBombaRoundId.current = null;
+      await refresh();
+      setNotice(`Bomba wystartowała. Czas: ${Math.ceil(created.duration_ms / 1000)} s. Zegar nie resetuje się przy przekazaniu.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się uruchomić finału Bomba.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function resolveBombaAnswer(isCorrect: boolean) {
+    if (!bombaRound || bombaRound.status !== "running") return;
+    if (isCorrect && !bombaNextPrompt.trim()) {
+      setNotice("Po poprawnej odpowiedzi wpisz kolejne hasło — nie można pasować.");
+      return;
+    }
+    setPending(true);
+    try {
+      const result = await submitBombaAnswer(
+        bombaRound.id, bombaRound.revision, isCorrect, isCorrect ? bombaNextPrompt.trim() : undefined
+      );
+      setBombaNextPrompt("");
+      await refresh();
+      if (result.expired) {
+        setNotice("Bomba wybuchła przed rozliczeniem odpowiedzi.");
+      } else if (result.accepted) {
+        setNotice("Hasło odgadnięte. Bomba przekazana drugiej drużynie, zegar biegnie dalej.");
+      } else {
+        setNotice("Odpowiedź niezaliczona. Bomba zostaje u tej samej drużyny.");
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Nie udało się rozliczyć odpowiedzi Bomba.";
+      if (message.includes("REVISION_CONFLICT")) {
+        await refresh();
+        setNotice("Stan finału zmienił się na innym ekranie. Pobrano najnowszy stan.");
       } else setNotice(message);
     } finally {
       setPending(false);
