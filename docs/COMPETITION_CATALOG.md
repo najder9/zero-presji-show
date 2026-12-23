@@ -14,8 +14,8 @@ To jest jedyny aktywny katalog konkurencji w aplikacji. Nazwy spoza listy nie mo
 | 4 | Gra na P | Rdzeń potwierdzony: podpowiedzi wyłącznie słowami na P, minuta na osobę, błędne słowo przepala hasło |
 | 5 | Rewolwer | Rdzeń potwierdzony: jedno hasło, naprowadzanie, brak limitu czasu, nowe hasło i osoby w kolejnej rundzie |
 | 6 | Cicho tam | Potwierdzono ciszę i wyłącznie pokazywanie; bez rysowania |
-| 7 | Gra Nerda | Wymaga rozstrzygnięcia wariantu i pełnych zasad |
-| 8 | Usta Usta | Rdzeń potwierdzony: czytanie z ruchu ust, 60 s, 1 pkt za słowo, losowa para na turę |
+| 7 | Gra Nerda | Wariant B ustalony: drużynowe zegary szachowe po 20 s; odpowiedzi naprzemienne; pula czasu maleje do zera |
+| 8 | Usta Usta | Czytanie z ruchu ust, 60 s, 1 pkt za słowo; losowany zestaw: pokazujący + 2 zgadujących |
 
 ## Wyłączone z katalogu
 
@@ -27,7 +27,7 @@ Nie przywracać tych pozycji bez wyraźnej decyzji użytkownika.
 
 ## Ważne rozróżnienia
 
-- „Gra Nerda” i „Zegar Nerda” nie mogą być automatycznie utożsamiane. Materiały wskazują na różne mechaniki; aplikacja ma zachować nazwę „Gra Nerda”, dopóki użytkownik nie potwierdzi wariantu.
+- „Gra Nerda” w aplikacji korzysta z wariantu B: drużynowych zegarów szachowych. Nazwa w katalogu pozostaje „Gra Nerda”; wariant indywidualnej eliminacji jest wyłączony.
 - „Bomba” jest jedną konkurencją finałową, a nie osobną grą „Zero Presji”.
 - Katalog nie oznacza, że wszystkie gry są już gotowe do uruchomienia. Status specyfikacji i bramka weryfikacji zasad pozostają wymagane.
 
