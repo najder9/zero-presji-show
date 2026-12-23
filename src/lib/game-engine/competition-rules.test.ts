@@ -34,6 +34,11 @@ describe("Usta Usta rules", () => {
     });
   });
 
+  it("preserves the original sentence for the player mouthing it", () => {
+    const assignments = createUstaUstaPrivateAssignments(round("Ala ma kota! Naprawdę?"));
+    expect(assignments[1].payload.prompt).toBe("Ala ma kota! Naprawdę?");
+  });
+
   it("rejects using one player in both roles", () => {
     expect(() => createUstaUstaRound({
       teamId: "team-a",
