@@ -1198,6 +1198,43 @@ where room_id=:'room_id'::uuid
   \quit 1
 \endif
 
+-- Only the active describer receives the two-word prompt; guessers and the inactive pair do not.
+select public.set_player_private_state(
+  :'room_id'::uuid, :'player_one_id'::uuid, 'bomba',
+  '{"role":"describer","prompt":"Pierwsze haslo","team_order":1}'::jsonb
+);
+select public.set_player_private_state(
+  :'room_id'::uuid, :'bomba_player_three_id'::uuid, 'bomba',
+  '{"role":"guesser","team_order":1}'::jsonb
+);
+select public.set_player_private_state(
+  :'room_id'::uuid, :'player_two_id'::uuid, 'bomba',
+  '{"role":"describer","team_order":2}'::jsonb
+);
+select public.set_player_private_state(
+  :'room_id'::uuid, :'bomba_player_four_id'::uuid, 'bomba',
+  '{"role":"guesser","team_order":2}'::jsonb
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+select count(*) = 1 and max(private_payload ->> 'prompt') = 'Pierwsze haslo'
+  as bomba_prompt_is_private_to_active_describer
+from public.private_player_state where player_id=:'player_one_id'::uuid \\gset
+\\if :bomba_prompt_is_private_to_active_describer
+\\else
+  \\echo 'FAIL: active Bomba describer did not receive their private prompt'
+  \\quit 1
+\\endif
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', true);
+select count(*) = 1 and bool_and(not (private_payload ? 'prompt'))
+  as bomba_guesser_does_not_receive_prompt
+from public.private_player_state where player_id=:'bomba_player_three_id'::uuid \\gset
+\\if :bomba_guesser_does_not_receive_prompt
+\\else
+  \\echo 'FAIL: Bomba guesser received the secret prompt'
+  \\quit 1
+\\endif
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+
 -- The persisted generic engine is tested with a synthetic definition only.
 select public.create_competition_run(
   :'room_id'::uuid,
