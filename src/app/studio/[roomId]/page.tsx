@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
+import { competitionCatalog } from "@/lib/content/competition-catalog";
 import type { Team } from "@/lib/domain/lobby";
 import { authorizeStudio, getActiveCompetitionRun, getActiveMerlinTurn, getServerClockOffsetMs, getRoomPublicState, getRoomRoster, getRoomScores, subscribeToRoom, type PersistedCompetitionRun, type PersistedMerlinTurn, type TeamScore } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
@@ -153,6 +154,25 @@ export default function StudioPage() {
           </div>
         )}
       </section>
+
+      {room && (
+        <section className="tv-studio-roster tv-competition-lineup">
+          <div className="tv-roster-topline">
+            <span>DZISIEJSZY PROGRAM</span>
+            <strong>{room.enabled_competitions.length} KONKURENCJI</strong>
+          </div>
+          <div className="tv-team-grid">
+            {room.enabled_competitions.map((key) => {
+              const competition = competitionCatalog.find((item) => item.key === key);
+              return competition ? (
+                <div className="tv-team-card" key={key}>
+                  <div className="tv-team-name"><strong>{competition.title}</strong></div>
+                </div>
+              ) : null;
+            })}
+          </div>
+        </section>
+      )}
 
       {activeMerlinTurn && (
         <section className="tv-studio-roster tv-merlin-turn-live">
