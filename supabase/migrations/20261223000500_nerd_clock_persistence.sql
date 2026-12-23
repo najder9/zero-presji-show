@@ -118,6 +118,7 @@ begin
     insert into public.game_events(room_id,event_type,public_payload)
     values(v_round.room_id,'nerd_round_completed',jsonb_build_object(
       'winner_team_id',v_round.winner_team_id,'attempt_count',v_round.attempt_count,
+      'active_team_index',v_round.active_team_index,'turn_started_at',v_round.turn_started_at,
       'remaining_ms_one',v_round.remaining_ms_one,'remaining_ms_two',v_round.remaining_ms_two));
     return jsonb_build_object('accepted',false,'expired',true,'status',v_round.status,
       'winner_team_id',v_round.winner_team_id,'revision',v_round.revision);
@@ -180,6 +181,7 @@ begin
   insert into public.game_events(room_id,event_type,public_payload)
   values(v_round.room_id,'nerd_round_completed',jsonb_build_object(
     'winner_team_id',v_round.winner_team_id,'attempt_count',v_round.attempt_count,
+    'active_team_index',v_round.active_team_index,'turn_started_at',v_round.turn_started_at,
     'remaining_ms_one',v_round.remaining_ms_one,'remaining_ms_two',v_round.remaining_ms_two));
   return jsonb_build_object('status',v_round.status,'winner_team_id',v_round.winner_team_id,
     'revision',v_round.revision,'attempt_count',v_round.attempt_count);
