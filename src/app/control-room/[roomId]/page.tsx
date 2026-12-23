@@ -110,6 +110,7 @@ export default function ControlRoomPage() {
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("Łączenie z pokojem...");
   const expiringMerlinTurnId = useRef<string | null>(null);
+  const expiringUstaRoundAt = useRef<number | null>(null);
 
   const refresh = useCallback(async () => {
     const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
@@ -173,6 +174,29 @@ export default function ControlRoomPage() {
         if (!message.includes("REVISION_CONFLICT")) setNotice(message);
       });
   }, [activeMerlinTurn, clockNow, clockOffsetMs, refresh]);
+
+  useEffect(() => {
+    if (!ustaTimedRound || ustaTimedRound.status !== "running") {
+      expiringUstaRoundAt.current = null;
+      return;
+    }
+    const remaining = getUstaUstaRemainingMs(ustaTimedRound, clockNow + clockOffsetMs);
+    if (remaining > 0 || expiringUstaRoundAt.current === ustaTimedRound.startedAt) return;
+    expiringUstaRoundAt.current = ustaTimedRound.startedAt;
+    const ended = completeUstaUstaRound(ustaTimedRound, ustaTimedRound.startedAt + ustaTimedRound.round.durationMs);
+    setUstaTimedRound(ended);
+    void recordPublicEvent(roomId, "usta_usta_round_completed", {
+      team_id: ended.round.teamId,
+      score: ended.round.guessedWordIndexes.length,
+      total_words: ended.round.words.length,
+      reason: "timer_expired"
+    }).then(async () => {
+      await refresh();
+      setNotice(`Czas minął. Usta Usta: ${ended.round.guessedWordIndexes.length} pkt.`);
+    }).catch((error: unknown) => {
+      setNotice(error instanceof Error ? error.message : "Nie udało się zapisać końca rundy Usta Usta.");
+    });
+  }, [ustaTimedRound, clockNow, clockOffsetMs, roomId, refresh]);
 
   useEffect(() => {
     let active = true;
@@ -360,7 +384,8 @@ export default function ControlRoomPage() {
       await Promise.all(assignments.map((assignment) =>
         setPlayerPrivateState(roomId, assignment.playerId, assignment.privateKind, assignment.payload)
       ));
-      setUstaTimedRound(null);
+      setUstaTimedRound(startUstaUstaTimer(round, Date.now() + clockOffsetMs));
+      expiringUstaRoundAt.current = null;
       setUstaGuessInput("");
 
       await recordPublicEvent(roomId, "usta_usta_round_prepared", {
@@ -390,11 +415,6 @@ export default function ControlRoomPage() {
     const shuffled = [...members].sort(() => Math.random() - 0.5);
     setUstaGuesserId(shuffled[0].id);
     setUstaMoutherId(shuffled[1].id);
-  }
-
-  async function startUstaUstaRound() {
-    if (!ustaTimedRound || ustaTimedRound.status !== "running") return;
-    setNotice("Runda Usta Usta już trwa.");
   }
 
   async function submitUstaUstaGuess() {
