@@ -11,6 +11,10 @@ import {
   generateMerlinCard as generateMerlinCardForPlayer,
   createMerlinTurn,
   getActiveMerlinTurn,
+  getActiveUstaUstaRound,
+  createUstaUstaRound as createPersistedUstaUstaRound,
+  submitPersistedUstaUstaGuess,
+  completePersistedUstaUstaRound,
   resolveMerlinCard,
   transitionMerlinTurn,
   assignPlayerTeam,
@@ -33,6 +37,7 @@ import {
   updateRoomConfiguration,
   type CompetitionRunAction,
   type PersistedMerlinTurn,
+  type PersistedUstaUstaRound,
   type MerlinCardOutcome,
   type MerlinTurnAction,
   type LaunchableCompetitionDefinition,
@@ -43,7 +48,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, startUstaUstaTimer, getUstaUstaRemainingMs, submitTimedUstaUstaGuess, completeUstaUstaRound, type UstaUstaTimedRound } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, type UstaUstaTimedRound } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -66,6 +71,27 @@ const EVENT_LABELS: Record<string, string> = {
   run_aborted: "Konkurencja przerwana",
   turn_advanced: "Zmiana tury"
 };
+
+type UstaUstaLiveState = UstaUstaTimedRound & { id: string; revision: number };
+
+function mapPersistedUstaUstaRound(value: PersistedUstaUstaRound): UstaUstaLiveState {
+  return {
+    id: value.id,
+    revision: value.revision,
+    round: {
+      teamId: value.team_id,
+      guesserPlayerId: value.guesser_player_id,
+      moutherPlayerId: value.mouther_player_id,
+      words: value.words,
+      prompt: value.prompt,
+      guessedWordIndexes: value.guessed_word_indexes,
+      durationMs: value.duration_ms
+    },
+    startedAt: Date.parse(value.started_at),
+    status: value.status === "running" ? "running" : "completed",
+    completedAt: value.completed_at ? Date.parse(value.completed_at) : null
+  };
+}
 
 const STATUS_LABELS: Record<RoomPublicState["status"], string> = {
   lobby: "Lobby",
@@ -94,7 +120,7 @@ export default function ControlRoomPage() {
   const [ustaGuesserId, setUstaGuesserId] = useState("");
   const [ustaMoutherId, setUstaMoutherId] = useState("");
   const [ustaPrompt, setUstaPrompt] = useState("");
-  const [ustaTimedRound, setUstaTimedRound] = useState<UstaUstaTimedRound | null>(null);
+  const [ustaTimedRound, setUstaTimedRound] = useState<UstaUstaLiveState | null>(null);
   const [ustaGuessInput, setUstaGuessInput] = useState("");
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
@@ -113,7 +139,7 @@ export default function ControlRoomPage() {
   const expiringUstaRoundAt = useRef<number | null>(null);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
@@ -121,6 +147,7 @@ export default function ControlRoomPage() {
       getRecentRoomEvents(roomId),
       getActiveCompetitionRun(roomId),
       getActiveMerlinTurn(roomId),
+      getActiveUstaUstaRound(roomId),
       getLaunchableCompetitions(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
@@ -143,6 +170,7 @@ export default function ControlRoomPage() {
     setRoomEvents(nextRoomEvents);
     setActiveRun(nextRun);
     setActiveMerlinTurn(nextMerlinTurn);
+    setUstaTimedRound(nextUstaRound ? mapPersistedUstaUstaRound(nextUstaRound) : null);
     setLaunchableCompetitions(nextLaunchableCompetitions);
     setClockOffsetMs(serverClockOffset);
   }, [roomId]);
@@ -181,22 +209,19 @@ export default function ControlRoomPage() {
       return;
     }
     const remaining = getUstaUstaRemainingMs(ustaTimedRound, clockNow + clockOffsetMs);
-    if (remaining > 0 || expiringUstaRoundAt.current === ustaTimedRound.startedAt) return;
-    expiringUstaRoundAt.current = ustaTimedRound.startedAt;
-    const ended = completeUstaUstaRound(ustaTimedRound, ustaTimedRound.startedAt + ustaTimedRound.round.durationMs);
-    setUstaTimedRound(ended);
-    void recordPublicEvent(roomId, "usta_usta_round_completed", {
-      team_id: ended.round.teamId,
-      score: ended.round.guessedWordIndexes.length,
-      total_words: ended.round.words.length,
-      reason: "timer_expired"
-    }).then(async () => {
-      await refresh();
-      setNotice(`Czas minął. Usta Usta: ${ended.round.guessedWordIndexes.length} pkt.`);
-    }).catch((error: unknown) => {
-      setNotice(error instanceof Error ? error.message : "Nie udało się zapisać końca rundy Usta Usta.");
-    });
-  }, [ustaTimedRound, clockNow, clockOffsetMs, roomId, refresh]);
+    if (remaining > 0 || expiringUstaRoundAt.current === ustaTimedRound.id) return;
+    expiringUstaRoundAt.current = ustaTimedRound.id;
+    void completePersistedUstaUstaRound(ustaTimedRound.id, ustaTimedRound.revision)
+      .then(async (result) => {
+        await refresh();
+        setNotice(`Czas minął. Usta Usta: ${result.score}/${result.total_words} pkt.`);
+      })
+      .catch(async (error: unknown) => {
+        await refresh().catch(() => undefined);
+        const message = error instanceof Error ? error.message : "Nie udało się zakończyć rundy Usta Usta.";
+        if (!message.includes("REVISION_CONFLICT")) setNotice(message);
+      });
+  }, [ustaTimedRound, clockNow, clockOffsetMs, refresh]);
 
   useEffect(() => {
     let active = true;
@@ -368,36 +393,36 @@ export default function ControlRoomPage() {
 
     setPending(true);
     try {
-      const round = createUstaUstaRound({
+      const draft = createUstaUstaRound({
         teamId: ustaTeamId,
         guesserPlayerId: ustaGuesserId,
         moutherPlayerId: ustaMoutherId,
         prompt: ustaPrompt,
         durationMs: 60_000
       });
-      const assignments = createUstaUstaPrivateAssignments(round);
-      // Clear any previous round's private phrase/role first, so players who
-      // are not selected this time cannot keep seeing stale assignments.
+      const assignments = createUstaUstaPrivateAssignments(draft);
       await Promise.all(players.map((player) =>
         setPlayerPrivateState(roomId, player.id, "none", {})
       ));
       await Promise.all(assignments.map((assignment) =>
         setPlayerPrivateState(roomId, assignment.playerId, assignment.privateKind, assignment.payload)
       ));
-      setUstaTimedRound(startUstaUstaTimer(round, Date.now() + clockOffsetMs));
+
+      // The server starts the authoritative 60-second clock only after private
+      // role delivery succeeds. Prompt and word list never enter public events.
+      const persisted = await createPersistedUstaUstaRound(roomId, {
+        teamId: draft.teamId,
+        guesserPlayerId: draft.guesserPlayerId,
+        moutherPlayerId: draft.moutherPlayerId,
+        prompt: draft.prompt,
+        words: draft.words
+      });
+      setUstaTimedRound(mapPersistedUstaUstaRound(persisted));
       expiringUstaRoundAt.current = null;
       setUstaGuessInput("");
-
-      await recordPublicEvent(roomId, "usta_usta_round_prepared", {
-        team_id: ustaTeamId,
-        guesser_player_id: ustaGuesserId,
-        mouther_player_id: ustaMoutherId,
-        word_count: round.words.length,
-        duration_ms: round.durationMs
-      });
       setUstaPrompt("");
       await refresh();
-      setNotice("Usta Usta przygotowane. Hasło trafiło wyłącznie do osoby pokazującej; zgadujący ma instrukcję i tryb słuchawek.");
+      setNotice("Usta Usta przygotowane. Runda i minutnik są zapisane na serwerze; hasło widzi wyłącznie osoba pokazująca.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Nie udało się przygotować rundy Usta Usta.");
     } finally {
@@ -424,40 +449,46 @@ export default function ControlRoomPage() {
 
   async function submitUstaUstaGuess() {
     if (!ustaTimedRound || ustaTimedRound.status !== "running" || !ustaGuessInput.trim()) return;
-    const now = Date.now() + clockOffsetMs;
+    setPending(true);
     try {
-      const result = submitTimedUstaUstaGuess(ustaTimedRound, ustaGuessInput, now);
+      const result = await submitPersistedUstaUstaGuess(
+        ustaTimedRound.id, ustaTimedRound.revision, ustaGuessInput
+      );
       setUstaGuessInput("");
-      setUstaTimedRound(result);
-      if (result.scoreDelta === 1) {
-        await adjustTeamScore(roomId, result.round.teamId, 1, "Usta Usta — odgadnięte słowo");
-        await recordPublicEvent(roomId, "usta_usta_word_guessed", {
-          team_id: result.round.teamId,
-          score_delta: 1,
-          guessed_word_index: result.round.guessedWordIndexes[result.round.guessedWordIndexes.length - 1]
-        });
-        await refresh();
+      await refresh();
+      if (result.expired) {
+        setNotice("Czas minął. Runda Usta Usta została zakończona.");
+      } else if (result.accepted) {
         setNotice("Słowo zaliczone: +1 punkt.");
       } else {
         setNotice("Nie zaliczono słowa. Spróbuj ponownie.");
       }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Nie udało się rozliczyć słowa.");
+      const message = error instanceof Error ? error.message : "Nie udało się rozliczyć słowa.";
+      if (message.includes("REVISION_CONFLICT")) {
+        await refresh();
+        setNotice("Runda zmieniła się na innym ekranie. Pobrano najnowszy stan; punkt nie został naliczony drugi raz.");
+      } else {
+        setNotice(message);
+      }
+    } finally {
+      setPending(false);
     }
   }
 
   async function finishUstaUstaRound() {
     if (!ustaTimedRound || ustaTimedRound.status !== "running") return;
-    const ended = completeUstaUstaRound(ustaTimedRound, Date.now() + clockOffsetMs);
-    setUstaTimedRound(ended);
-    await recordPublicEvent(roomId, "usta_usta_round_completed", {
-      team_id: ended.round.teamId,
-      score: ended.round.guessedWordIndexes.length,
-      total_words: ended.round.words.length,
-      remaining_ms: getUstaUstaRemainingMs(ended, Date.now() + clockOffsetMs)
-    });
-    await refresh();
-    setNotice(`Usta Usta zakończone. Drużyna zdobyła ${ended.round.guessedWordIndexes.length} pkt.`);
+    setPending(true);
+    try {
+      const result = await completePersistedUstaUstaRound(ustaTimedRound.id, ustaTimedRound.revision);
+      await refresh();
+      setNotice(`Usta Usta zakończone. Drużyna zdobyła ${result.score}/${result.total_words} pkt.`);
+    } catch (error) {
+      await refresh().catch(() => undefined);
+      setNotice(error instanceof Error ? error.message : "Nie udało się zakończyć rundy.");
+    } finally {
+      setPending(false);
+    }
   }
 
   async function prepareMerlinTurn() {
