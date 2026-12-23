@@ -143,7 +143,7 @@ export default function ControlRoomPage() {
     }
 
     const remainingMs = getPersistedRemainingMs(activeMerlinTurn, clockNow + clockOffsetMs);
-    if (remainingMs > 0 || expiringMerlinTurnId.current === activeMerlinTurn.id) return;
+    if (remainingMs === null || remainingMs > 0 || expiringMerlinTurnId.current === activeMerlinTurn.id) return;
 
     expiringMerlinTurnId.current = activeMerlinTurn.id;
     void transitionMerlinTurn(activeMerlinTurn.id, "complete", activeMerlinTurn.revision)
