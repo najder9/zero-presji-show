@@ -227,9 +227,9 @@ export default function ControlRoomPage() {
     setRevolverRound(nextRevolverRound ? mapPersistedRevolverRound(nextRevolverRound) : null);
     setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);
     setNerdTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
-    setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current && team.id !== (roster.teams[0]?.id ?? "")) ? current : roster.teams[1]?.id ?? "");
+    setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
-    setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current && team.id !== (roster.teams[0]?.id ?? "")) ? current : roster.teams[1]?.id ?? "");
+    setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
       ? current : roster.players.find((player) => player.team_id === (roster.teams[0]?.id ?? ""))?.id ?? "");
     setRevolverClueGiverTwoId((current) => roster.players.some((player) => player.id === current)
