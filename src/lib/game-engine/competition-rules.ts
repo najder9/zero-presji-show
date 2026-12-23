@@ -324,3 +324,46 @@ export function resolveGraNaPClue(clue: string): {
     scoreDelta: 0
   };
 }
+
+
+export type UstaUstaPrivateAssignment = {
+  playerId: string;
+  privateKind: "usta-usta";
+  payload: {
+    role: "guesser" | "mouther";
+    prompt?: string;
+    instructions: string;
+  };
+};
+
+/**
+ * Builds strictly separated phone payloads: only the mouther receives the
+ * phrase, while the guesser receives headphone instructions without answers.
+ */
+export function createUstaUstaPrivateAssignments(round: UstaUstaRound): UstaUstaPrivateAssignment[] {
+  const prompt = round.words.join(" ");
+  if (!prompt.trim()) throw new Error("USTA_USTA_PROMPT_EMPTY");
+  if (round.guesserPlayerId === round.moutherPlayerId) {
+    throw new Error("USTA_USTA_PLAYERS_MUST_DIFFER");
+  }
+
+  return [
+    {
+      playerId: round.guesserPlayerId,
+      privateKind: "usta-usta",
+      payload: {
+        role: "guesser",
+        instructions: "Załóż słuchawki, włącz dźwięk i odgaduj słowa odczytywane z ruchu ust."
+      }
+    },
+    {
+      playerId: round.moutherPlayerId,
+      privateKind: "usta-usta",
+      payload: {
+        role: "mouther",
+        prompt,
+        instructions: "Przekazuj hasło wyłącznie ruchem ust. Nie mów i nie używaj gestów."
+      }
+    }
+  ];
+}
