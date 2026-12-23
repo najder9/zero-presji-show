@@ -261,12 +261,12 @@ export default function ControlRoomPage() {
     const bombaMembersTwo = roster.players.filter((player) => player.team_id === bombaTeamTwo);
     setBombaDescriberOneId((current) => bombaMembersOne.some((player) => player.id === current)
       ? current : bombaMembersOne[0]?.id ?? "");
-    setBombaGuesserOneId((current) => bombaMembersOne.some((player) => player.id === current && player.id !== bombaDescriberOneId)
-      ? current : bombaMembersOne.find((player) => player.id !== (bombaMembersOne[0]?.id ?? ""))?.id ?? "");
+    setBombaGuesserOneId((current) => bombaMembersOne.some((player) => player.id === current && player.id !== (bombaMembersOne[0]?.id ?? ""))
+      ? current : bombaMembersOne[1]?.id ?? "");
     setBombaDescriberTwoId((current) => bombaMembersTwo.some((player) => player.id === current)
       ? current : bombaMembersTwo[0]?.id ?? "");
-    setBombaGuesserTwoId((current) => bombaMembersTwo.some((player) => player.id === current && player.id !== bombaDescriberTwoId)
-      ? current : bombaMembersTwo.find((player) => player.id !== (bombaMembersTwo[0]?.id ?? ""))?.id ?? "");
+    setBombaGuesserTwoId((current) => bombaMembersTwo.some((player) => player.id === current && player.id !== (bombaMembersTwo[0]?.id ?? ""))
+      ? current : bombaMembersTwo[1]?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
