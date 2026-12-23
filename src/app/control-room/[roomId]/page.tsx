@@ -256,11 +256,11 @@ export default function ControlRoomPage() {
     setBombaDescriberOneId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[0]?.id ?? ""))
       ? current : roster.players.find((player) => player.team_id === (roster.teams[0]?.id ?? ""))?.id ?? "");
     setBombaGuesserOneId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[0]?.id ?? ""))
-      ? current : roster.players.find((player) => player.team_id === (roster.teams[0]?.id ?? "") && player.id !== bombaDescriberOneId)?.id ?? "");
+      ? current : roster.players.filter((player) => player.team_id === (roster.teams[0]?.id ?? ""))[1]?.id ?? "");
     setBombaDescriberTwoId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[1]?.id ?? ""))
       ? current : roster.players.find((player) => player.team_id === (roster.teams[1]?.id ?? ""))?.id ?? "");
     setBombaGuesserTwoId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[1]?.id ?? ""))
-      ? current : roster.players.find((player) => player.team_id === (roster.teams[1]?.id ?? "") && player.id !== bombaDescriberTwoId)?.id ?? "");
+      ? current : roster.players.filter((player) => player.team_id === (roster.teams[1]?.id ?? ""))[1]?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
@@ -1560,7 +1560,7 @@ export default function ControlRoomPage() {
               </div>
               <span className="panel-counter">60 SEK. + PRZEWAGA</span>
             </div>
-            <p className="room-hint">Czas finału jest liczony raz: 60 sekund plus różnica punktów z wcześniejszych konkurencji. Po poprawnym odgadnięciu bomba przechodzi do drugiej drużyny i pojawia się kolejne hasło. Nie ma pasowania ani zakazanych słów. To prototyp sterowania przez prowadzącego — role opisującego i zgadującego nie są jeszcze automatycznie przydzielane.</p>
+            <p className="room-hint">Czas finału: 60 sekund plus różnica punktów z wcześniejszych konkurencji. Każda drużyna ma parę: opisujący i zgadujący. Hasło ma dwa słowa; opisujący może mówić, pokazywać i używać dźwięków, ale nie może wypowiedzieć żadnego słowa z hasła. Po poprawnej odpowiedzi bomba przechodzi do drugiej drużyny i pojawia się kolejne hasło. Nie ma pasowania ani dodatkowej listy słów zakazanych.</p>
             <div className="engine-run-controls">
               <div className="room-config-select">
                 <label htmlFor="bomba-team-one">Drużyna 1</label>
@@ -1583,6 +1583,64 @@ export default function ControlRoomPage() {
                   <option value="">Wybierz drugą drużynę</option>
                   {teams.filter((team) => team.id !== bombaTeamOneId).map((team) =>
                     <option key={team.id} value={team.id}>{team.name}</option>
+                  )}
+                </select>
+              </div>
+            </div>
+            <div className="engine-run-controls">
+              <div className="room-config-select">
+                <label htmlFor="bomba-describer-one">Opisujący — {teams.find((team) => team.id === bombaTeamOneId)?.name ?? "Drużyna 1"}</label>
+                <select id="bomba-describer-one" className="merlin-turn-select" value={bombaDescriberOneId}
+                  disabled={pending || bombaRound?.status === "running" || !bombaTeamOneId}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setBombaDescriberOneId(id);
+                    const members = players.filter((player) => player.team_id === bombaTeamOneId && player.id !== id);
+                    setBombaGuesserOneId(members[0]?.id ?? "");
+                  }}>
+                  <option value="">Wybierz opisującego</option>
+                  {players.filter((player) => player.team_id === bombaTeamOneId).map((player) =>
+                    <option key={player.id} value={player.id}>{player.nickname}</option>
+                  )}
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="bomba-guesser-one">Zgadujący — {teams.find((team) => team.id === bombaTeamOneId)?.name ?? "Drużyna 1"}</label>
+                <select id="bomba-guesser-one" className="merlin-turn-select" value={bombaGuesserOneId}
+                  disabled={pending || bombaRound?.status === "running" || !bombaTeamOneId}
+                  onChange={(event) => setBombaGuesserOneId(event.target.value)}>
+                  <option value="">Wybierz zgadującego</option>
+                  {players.filter((player) => player.team_id === bombaTeamOneId && player.id !== bombaDescriberOneId).map((player) =>
+                    <option key={player.id} value={player.id}>{player.nickname}</option>
+                  )}
+                </select>
+              </div>
+            </div>
+            <div className="engine-run-controls">
+              <div className="room-config-select">
+                <label htmlFor="bomba-describer-two">Opisujący — {teams.find((team) => team.id === bombaTeamTwoId)?.name ?? "Drużyna 2"}</label>
+                <select id="bomba-describer-two" className="merlin-turn-select" value={bombaDescriberTwoId}
+                  disabled={pending || bombaRound?.status === "running" || !bombaTeamTwoId}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setBombaDescriberTwoId(id);
+                    const members = players.filter((player) => player.team_id === bombaTeamTwoId && player.id !== id);
+                    setBombaGuesserTwoId(members[0]?.id ?? "");
+                  }}>
+                  <option value="">Wybierz opisującego</option>
+                  {players.filter((player) => player.team_id === bombaTeamTwoId).map((player) =>
+                    <option key={player.id} value={player.id}>{player.nickname}</option>
+                  )}
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="bomba-guesser-two">Zgadujący — {teams.find((team) => team.id === bombaTeamTwoId)?.name ?? "Drużyna 2"}</label>
+                <select id="bomba-guesser-two" className="merlin-turn-select" value={bombaGuesserTwoId}
+                  disabled={pending || bombaRound?.status === "running" || !bombaTeamTwoId}
+                  onChange={(event) => setBombaGuesserTwoId(event.target.value)}>
+                  <option value="">Wybierz zgadującego</option>
+                  {players.filter((player) => player.team_id === bombaTeamTwoId && player.id !== bombaDescriberTwoId).map((player) =>
+                    <option key={player.id} value={player.id}>{player.nickname}</option>
                   )}
                 </select>
               </div>
