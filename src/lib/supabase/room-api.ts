@@ -511,6 +511,68 @@ export async function getActiveCompetitionRun(
   return data as PersistedCompetitionRun | null;
 }
 
+export type PersistedUstaUstaRound = {
+  id: string;
+  room_id: string;
+  team_id: string;
+  guesser_player_id: string;
+  mouther_player_id: string;
+  prompt: string;
+  words: string[];
+  guessed_word_indexes: number[];
+  duration_ms: number;
+  started_at: string;
+  status: "running" | "completed" | "aborted";
+  revision: number;
+  completed_at: string | null;
+};
+
+export async function getActiveUstaUstaRound(roomId: string): Promise<PersistedUstaUstaRound | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_active_usta_usta_round", { p_room_id: roomId });
+  if (error) throw error;
+  return data as PersistedUstaUstaRound | null;
+}
+
+export async function createUstaUstaRound(
+  roomId: string,
+  input: { teamId: string; guesserPlayerId: string; moutherPlayerId: string; prompt: string; words: string[] }
+): Promise<PersistedUstaUstaRound> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_usta_usta_round", {
+    p_room_id: roomId,
+    p_team_id: input.teamId,
+    p_guesser_player_id: input.guesserPlayerId,
+    p_mouther_player_id: input.moutherPlayerId,
+    p_prompt: input.prompt,
+    p_words: input.words
+  });
+  if (error) throw error;
+  return data as PersistedUstaUstaRound;
+}
+
+export async function submitPersistedUstaUstaGuess(
+  roundId: string, expectedRevision: number, guess: string
+): Promise<{ accepted: boolean; score_delta: 0 | 1; expired: boolean; revision: number; score?: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("submit_usta_usta_guess", {
+    p_round_id: roundId, p_expected_revision: expectedRevision, p_guess: guess
+  });
+  if (error) throw error;
+  return data as { accepted: boolean; score_delta: 0 | 1; expired: boolean; revision: number; score?: number };
+}
+
+export async function completePersistedUstaUstaRound(
+  roundId: string, expectedRevision: number
+): Promise<{ status: "completed"; revision: number; score: number; total_words: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("complete_usta_usta_round", {
+    p_round_id: roundId, p_expected_revision: expectedRevision
+  });
+  if (error) throw error;
+  return data as { status: "completed"; revision: number; score: number; total_words: number };
+}
+
 export type RoomEvent = {
   id: number;
   event_type: string;
