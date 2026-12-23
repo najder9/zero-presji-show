@@ -10,7 +10,7 @@ To jest jedyny aktywny katalog konkurencji w aplikacji. Nazwy spoza listy nie mo
 |---:|---|---|
 | 1 | Merlin, Monro | Część zasad i przebiegu potwierdzona; pozostały szczegóły ról i rozstrzygania |
 | 2 | Szpieg | Rdzeń i losowanie jednej roli szpiega potwierdzone; pozostałe szczegóły punktacji/przebiegu do domknięcia |
-| 3 | Bomba | Finał; czas 60 s + przewaga punktowa, brak pasowania i zakazanych słów; pozostałe szczegóły do potwierdzenia |
+| 3 | Bomba | Serwerowy prototyp finału: 60 s + przewaga, ciągły zegar, przekazanie po poprawnej odpowiedzi, Control Room i Studio TV; role nadal do potwierdzenia |
 | 4 | Gra na P | Rdzeń potwierdzony: podpowiedzi wyłącznie słowami na P, minuta na osobę, błędne słowo przepala hasło |
 | 5 | Rewolwer | Naprzemienne próby, wspólne hasło, podpowiadający z każdej drużyny, bez limitu czasu; prototyp rundy i prywatnych haseł działa; punktacja rundy nadal nieustalona |
 | 6 | Cicho tam | Potwierdzono ciszę i wyłącznie pokazywanie; bez rysowania |
