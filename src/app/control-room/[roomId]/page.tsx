@@ -136,7 +136,7 @@ export default function ControlRoomPage() {
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("Łączenie z pokojem...");
   const expiringMerlinTurnId = useRef<string | null>(null);
-  const expiringUstaRoundAt = useRef<number | null>(null);
+  const expiringUstaRoundAt = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
