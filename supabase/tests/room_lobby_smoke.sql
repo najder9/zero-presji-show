@@ -1218,21 +1218,21 @@ select public.set_player_private_state(
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
 select count(*) = 1 and max(private_payload ->> 'prompt') = 'Pierwsze haslo'
   as bomba_prompt_is_private_to_active_describer
-from public.private_player_state where player_id=:'player_one_id'::uuid \\gset
-\\if :bomba_prompt_is_private_to_active_describer
-\\else
-  \\echo 'FAIL: active Bomba describer did not receive their private prompt'
-  \\quit 1
-\\endif
+from public.private_player_state where player_id=:'player_one_id'::uuid \gset
+\if :bomba_prompt_is_private_to_active_describer
+\else
+  \echo 'FAIL: active Bomba describer did not receive their private prompt'
+  \quit 1
+\endif
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', true);
 select count(*) = 1 and bool_and(not (private_payload ? 'prompt'))
   as bomba_guesser_does_not_receive_prompt
-from public.private_player_state where player_id=:'bomba_player_three_id'::uuid \\gset
-\\if :bomba_guesser_does_not_receive_prompt
-\\else
-  \\echo 'FAIL: Bomba guesser received the secret prompt'
-  \\quit 1
-\\endif
+from public.private_player_state where player_id=:'bomba_player_three_id'::uuid \gset
+\if :bomba_guesser_does_not_receive_prompt
+\else
+  \echo 'FAIL: Bomba guesser received the secret prompt'
+  \quit 1
+\endif
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 
 -- The persisted generic engine is tested with a synthetic definition only.
