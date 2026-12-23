@@ -43,7 +43,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, startUstaUstaTimer, getUstaUstaRemainingMs, submitTimedUstaUstaGuess, completeUstaUstaRound, type UstaUstaTimedRound } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -56,6 +56,8 @@ const EVENT_LABELS: Record<string, string> = {
   competition_run_created: "Konkurencja przygotowana",
   merlin_card_dealt: "Wylosowano kartę Merlin, Monro",
   merlin_ai_card_generated: "AI wygenerowało kartę Merlin, Monro",
+  usta_usta_word_guessed: "Odgadnięto słowo Usta Usta",
+  usta_usta_round_completed: "Zakończono rundę Usta Usta",
   usta_usta_round_prepared: "Przygotowano rundę Usta Usta",
   run_started: "Konkurencja rozpoczęta",
   run_paused: "Pauza konkurencji",
@@ -92,6 +94,8 @@ export default function ControlRoomPage() {
   const [ustaGuesserId, setUstaGuesserId] = useState("");
   const [ustaMoutherId, setUstaMoutherId] = useState("");
   const [ustaPrompt, setUstaPrompt] = useState("");
+  const [ustaTimedRound, setUstaTimedRound] = useState<UstaUstaTimedRound | null>(null);
+  const [ustaGuessInput, setUstaGuessInput] = useState("");
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
@@ -356,6 +360,9 @@ export default function ControlRoomPage() {
       await Promise.all(assignments.map((assignment) =>
         setPlayerPrivateState(roomId, assignment.playerId, assignment.privateKind, assignment.payload)
       ));
+      setUstaTimedRound(null);
+      setUstaGuessInput("");
+
       await recordPublicEvent(roomId, "usta_usta_round_prepared", {
         team_id: ustaTeamId,
         guesser_player_id: ustaGuesserId,
@@ -383,6 +390,49 @@ export default function ControlRoomPage() {
     const shuffled = [...members].sort(() => Math.random() - 0.5);
     setUstaGuesserId(shuffled[0].id);
     setUstaMoutherId(shuffled[1].id);
+  }
+
+  async function startUstaUstaRound() {
+    if (!ustaTimedRound || ustaTimedRound.status !== "running") return;
+    setNotice("Runda Usta Usta już trwa.");
+  }
+
+  async function submitUstaUstaGuess() {
+    if (!ustaTimedRound || ustaTimedRound.status !== "running" || !ustaGuessInput.trim()) return;
+    const now = Date.now() + clockOffsetMs;
+    try {
+      const result = submitTimedUstaUstaGuess(ustaTimedRound, ustaGuessInput, now);
+      setUstaGuessInput("");
+      setUstaTimedRound(result);
+      if (result.scoreDelta === 1) {
+        await adjustTeamScore(roomId, result.round.teamId, 1, "Usta Usta — odgadnięte słowo");
+        await recordPublicEvent(roomId, "usta_usta_word_guessed", {
+          team_id: result.round.teamId,
+          score_delta: 1,
+          guessed_word_index: result.round.guessedWordIndexes[result.round.guessedWordIndexes.length - 1]
+        });
+        await refresh();
+        setNotice("Słowo zaliczone: +1 punkt.");
+      } else {
+        setNotice("Nie zaliczono słowa. Spróbuj ponownie.");
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się rozliczyć słowa.");
+    }
+  }
+
+  async function finishUstaUstaRound() {
+    if (!ustaTimedRound || ustaTimedRound.status !== "running") return;
+    const ended = completeUstaUstaRound(ustaTimedRound, Date.now() + clockOffsetMs);
+    setUstaTimedRound(ended);
+    await recordPublicEvent(roomId, "usta_usta_round_completed", {
+      team_id: ended.round.teamId,
+      score: ended.round.guessedWordIndexes.length,
+      total_words: ended.round.words.length,
+      remaining_ms: getUstaUstaRemainingMs(ended, Date.now() + clockOffsetMs)
+    });
+    await refresh();
+    setNotice(`Usta Usta zakończone. Drużyna zdobyła ${ended.round.guessedWordIndexes.length} pkt.`);
   }
 
   async function prepareMerlinTurn() {
@@ -1065,8 +1115,36 @@ export default function ControlRoomPage() {
             <label className="score-reason-label" htmlFor="usta-prompt">Zdanie / hasło</label>
             <textarea id="usta-prompt" className="merlin-turn-select" rows={3} value={ustaPrompt} disabled={pending}
               onChange={(event) => setUstaPrompt(event.target.value)} placeholder="Wpisz zdanie, które będzie odczytywane z ruchu ust." />
+            {ustaTimedRound?.status === "running" ? (
+              <div className="usta-live-controls">
+                <div className="engine-timer">
+                  <small>POZOSTAŁY CZAS · 60 SEKUND</small>
+                  <strong>{formatRemainingTime(getUstaUstaRemainingMs(ustaTimedRound, clockNow + clockOffsetMs))}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Punkty za słowa</span>
+                  <strong>{ustaTimedRound.round.guessedWordIndexes.length} / {ustaTimedRound.round.words.length}</strong>
+                </div>
+                <label className="score-reason-label" htmlFor="usta-guess">Odgadnięte słowo</label>
+                <input id="usta-guess" className="score-reason-input" value={ustaGuessInput}
+                  onChange={(event) => setUstaGuessInput(event.target.value)} disabled={pending}
+                  onKeyDown={(event) => { if (event.key === "Enter") void submitUstaUstaGuess(); }}
+                  placeholder="Wpisz słowo podane przez zgadującego" />
+                <div className="engine-run-controls">
+                  <button className="button button-secondary" type="button" disabled={pending || !ustaGuessInput.trim()}
+                    onClick={() => void submitUstaUstaGuess()}>Zalicz słowo (+1)</button>
+                  <button className="button button-secondary" type="button" disabled={pending}
+                    onClick={() => void finishUstaUstaRound()}>Zakończ rundę</button>
+                </div>
+              </div>
+            ) : ustaTimedRound?.status === "completed" ? (
+              <div className="room-setting">
+                <span>Ostatnia runda</span>
+                <strong>{ustaTimedRound.round.guessedWordIndexes.length} / {ustaTimedRound.round.words.length} pkt</strong>
+              </div>
+            ) : null}
             <button className="button button-launch" type="button"
-              disabled={pending || room?.status !== "in_progress" || !ustaTeamId || !ustaGuesserId || !ustaMoutherId || ustaGuesserId === ustaMoutherId || !ustaPrompt.trim()}
+              disabled={pending || room?.status !== "in_progress" || !ustaTeamId || !ustaGuesserId || !ustaMoutherId || ustaGuesserId === ustaMoutherId || !ustaPrompt.trim() || ustaTimedRound?.status === "running"}
               onClick={() => void prepareUstaUstaRound()}>
               Przydziel role i wyślij hasło <span>→</span>
             </button>
