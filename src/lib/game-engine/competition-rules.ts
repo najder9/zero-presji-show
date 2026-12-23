@@ -458,8 +458,7 @@ export function createBombaRound(input: {
       input.teamOneId === input.teamTwoId) {
     throw new Error("INVALID_BOMBA_TEAMS");
   }
-  if (!Number.isSafeInteger(input.teamOneScore) || !Number.isSafeInteger(input.teamTwoScore) ||
-      input.teamOneScore < 0 || input.teamTwoScore < 0) {
+  if (!Number.isSafeInteger(input.teamOneScore) || !Number.isSafeInteger(input.teamTwoScore)) {
     throw new Error("INVALID_BOMBA_SCORE");
   }
   if (input.startingTeamIndex !== 0 && input.startingTeamIndex !== 1) {
