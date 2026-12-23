@@ -760,6 +760,93 @@ export default function ControlRoomPage() {
     }
   }
 
+  async function prepareGraNaPRound() {
+    if (!graNaPTeamId || !graNaPClueGiverId || !graNaPFirstTarget.trim() ||
+        graNaPFirstTarget.trim().split(/\s+/u).length !== 1) {
+      setNotice("Wybierz drużynę, podpowiadającego i jednowyrazowe hasło.");
+      return;
+    }
+    setPending(true);
+    try {
+      await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
+      const created = await createGraNaPRound(roomId, graNaPTeamId, graNaPClueGiverId, graNaPFirstTarget.trim());
+      await setPlayerPrivateState(roomId, created.clue_giver_id, "gra-na-p", {
+        role: "clue-giver",
+        target_word: created.target_word
+      });
+      setGraNaPRound(created);
+      setGraNaPFirstTarget("");
+      setGraNaPNextTarget("");
+      setGraNaPClueText("");
+      setGraNaPClueValid(null);
+      expiringGraNaPRoundId.current = null;
+      await refresh();
+      setNotice("Gra na P wystartowała. Podpowiadający ma pełną minutę.");
+    } catch (error) {
+      await refresh().catch(() => undefined);
+      setNotice(error instanceof Error ? error.message : "Nie udało się uruchomić Gra na P.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function checkGraNaPClue() {
+    if (!graNaPRound || graNaPRound.status !== "running") return;
+    try {
+      const result = resolveGraNaPClue(graNaPClueText);
+      setGraNaPClueValid(result.valid);
+      if (result.valid) {
+        setNotice("Podpowiedź jest zgodna z zasadą P. Drużyna może dalej zgadywać.");
+        return;
+      }
+      if (!graNaPNextTarget.trim() || graNaPNextTarget.trim().split(/\s+/u).length !== 1) {
+        setNotice("Podpowiedź złamała zasadę P. Wpisz nowe jednowyrazowe hasło — obecne przepada bez kary punktowej.");
+        return;
+      }
+      await submitGraNaPResult("forfeit");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się sprawdzić podpowiedzi.");
+    }
+  }
+
+  async function submitGraNaPResult(eventType: "correct" | "forfeit") {
+    if (!graNaPRound || graNaPRound.status !== "running") return;
+    if (!graNaPNextTarget.trim() || graNaPNextTarget.trim().split(/\s+/u).length !== 1) {
+      setNotice("Wpisz następne jednowyrazowe hasło.");
+      return;
+    }
+    setPending(true);
+    try {
+      const result = await submitGraNaPEvent(
+        graNaPRound.id, graNaPRound.revision, eventType, graNaPNextTarget.trim()
+      );
+      if (result.expired) {
+        await setPlayerPrivateState(roomId, graNaPRound.clue_giver_id, "none", {});
+        setNotice("Minuta skończyła się przed rozliczeniem hasła.");
+      } else if (result.target_word) {
+        await setPlayerPrivateState(roomId, graNaPRound.clue_giver_id, "gra-na-p", {
+          role: "clue-giver",
+          target_word: result.target_word
+        });
+        setNotice(eventType === "correct"
+          ? "Hasło zaliczone. Nowe hasło wysłane do podpowiadającego."
+          : "Hasło przepada bez kary. Nowe hasło wysłane do podpowiadającego.");
+      }
+      setGraNaPNextTarget("");
+      setGraNaPClueText("");
+      setGraNaPClueValid(null);
+      await refresh();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Nie udało się rozliczyć hasła Gra na P.";
+      if (message.includes("REVISION_CONFLICT")) {
+        await refresh();
+        setNotice("Stan tury zmienił się na innym ekranie. Pobrano najnowszy stan.");
+      } else setNotice(message);
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function syncBombaPrivateRoles(
     round: PersistedBombaRound,
     activeTeamIndex: 0 | 1,
