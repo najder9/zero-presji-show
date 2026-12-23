@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createUstaUstaRound,
+  createUstaUstaPrivateAssignments,
   getBombaDurationMs,
   getUstaUstaRemainingWords,
   getUstaUstaScore,
@@ -31,6 +32,27 @@ describe("Usta Usta rules", () => {
       moutherPlayerId: "player-b",
       durationMs: 60_000,
       guessedWordIndexes: []
+    });
+  });
+
+  it("preserves the original sentence for the player mouthing it", () => {
+    const assignments = createUstaUstaPrivateAssignments(round("Ala ma kota! Naprawdę?"));
+    expect(assignments[1].payload.prompt).toBe("Ala ma kota! Naprawdę?");
+  });
+
+  it("sends the phrase only to the mouther and never to the guesser", () => {
+    const assignments = createUstaUstaPrivateAssignments(round("Ala ma kota"));
+    expect(assignments).toHaveLength(2);
+    expect(assignments[0]).toMatchObject({
+      playerId: "player-a",
+      privateKind: "usta-usta",
+      payload: { role: "guesser" }
+    });
+    expect(assignments[0].payload).not.toHaveProperty("prompt");
+    expect(assignments[1]).toMatchObject({
+      playerId: "player-b",
+      privateKind: "usta-usta",
+      payload: { role: "mouther", prompt: "Ala ma kota" }
     });
   });
 
