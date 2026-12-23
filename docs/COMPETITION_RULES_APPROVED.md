@@ -98,6 +98,7 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Każde poprawnie odgadnięte słowo jest warte 1 punkt; słowa mogą być odgadywane w dowolnej kolejności.
 - Po zakończeniu tury następuje analogiczna tura drugiej drużyny z nową parą uczestników i nowym hasłem.
 - Dobór uczestników jest losowy; w kolejnych turach należy unikać niepotrzebnego powtarzania tej samej pary, o ile skład drużyny na to pozwala.
+- Aplikacja może opcjonalnie odtwarzać muzykę na telefonie osoby zgadującej, aby zapewnić tryb słuchawek bez dodatkowego sprzętu; uczestnicy mogą też użyć własnych słuchawek i źródła dźwięku.
 
 ## Zasady ogólne produktu
 
