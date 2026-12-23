@@ -414,9 +414,9 @@ select (public.submit_usta_usta_guess(:'usta_round_id'::uuid, 1, 'kot')->>'accep
   \echo 'FAIL: duplicate Usta Usta word was scored twice'
   \quit 1
 \endif
-select score = 3 from public.game_scores
-where room_id = :'room_id'::uuid and team_id = :'score_team_id'::uuid
-  as usta_score_and_scoreboard_are_atomic \gset
+select score = 3 as usta_score_and_scoreboard_are_atomic
+from public.game_scores
+where room_id = :'room_id'::uuid and team_id = :'score_team_id'::uuid \gset
 \if :usta_score_and_scoreboard_are_atomic
 \else
   \echo 'FAIL: Usta Usta point was not atomically added to the scoreboard'
