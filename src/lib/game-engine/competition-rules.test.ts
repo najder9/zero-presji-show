@@ -22,7 +22,12 @@ import {
   createRevolverRound,
   submitRevolverGuess,
   resolveMerlinForbiddenWords,
-  resolveGraNaPClue
+  resolveGraNaPClue,
+  createGraNaPTimedRound,
+  getGraNaPRemainingMs,
+  recordGraNaPCorrectGuess,
+  forfeitGraNaPTarget,
+  completeGraNaPRound
 } from "./competition-rules";
 
 describe("Usta Usta rules", () => {
@@ -298,6 +303,57 @@ describe("Rewolwer", () => {
       teamTwoClueGiverId: "player-b"
     })).toThrow("REVOLVER_REQUIRES_ONE_WORD");
     expect(() => submitRevolverGuess(round(), "!!!")).toThrow("REVOLVER_GUESS_EMPTY");
+  });
+});
+
+describe("Gra na P timed turns", () => {
+  function round() {
+    return createGraNaPTimedRound({
+      teamId: "team-a",
+      clueGiverId: "player-a",
+      targetWord: "Żółw",
+      now: 1_000
+    });
+  }
+
+  it("starts a separate uninterrupted 60-second turn for one clue-giver", () => {
+    expect(round()).toMatchObject({
+      teamId: "team-a",
+      clueGiverId: "player-a",
+      targetWord: "Żółw",
+      durationMs: 60_000,
+      correctCount: 0,
+      forfeitedCount: 0
+    });
+    expect(getGraNaPRemainingMs(round(), 11_000)).toBe(50_000);
+  });
+
+  it("counts a correct target and replaces it without resetting the minute", () => {
+    const next = recordGraNaPCorrectGuess(round(), "Pociąg");
+    expect(next.correctCount).toBe(1);
+    expect(next.targetWord).toBe("Pociąg");
+    expect(next.startedAt).toBe(1_000);
+    expect(getGraNaPRemainingMs(next, 21_000)).toBe(40_000);
+  });
+
+  it("forfeits a target after an invalid P clue without subtracting points", () => {
+    const result = resolveGraNaPClue("Piękny dzień");
+    expect(result).toEqual({ valid: false, targetForfeited: true, scoreDelta: 0 });
+    const next = forfeitGraNaPTarget(round(), "Pies");
+    expect(next.forfeitedCount).toBe(1);
+    expect(next.correctCount).toBe(0);
+    expect(next.targetWord).toBe("Pies");
+  });
+
+  it("requires one-word targets and completes only after the minute expires", () => {
+    expect(() => createGraNaPTimedRound({
+      teamId: "team-a", clueGiverId: "player-a", targetWord: "dwa słowa", now: 0
+    })).toThrow("GRA_NA_P_TARGET_MUST_BE_ONE_WORD");
+    expect(() => completeGraNaPRound(round(), 30_000)).toThrow("GRA_NA_P_CLOCK_NOT_EXPIRED");
+    expect(completeGraNaPRound(round(), 61_000)).toMatchObject({
+      status: "completed",
+      completedAt: 61_000
+    });
   });
 });
 
