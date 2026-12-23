@@ -607,7 +607,7 @@ export default function ControlRoomPage() {
               <div><p className="eyebrow">PROGRAM WIECZORU</p><h2>Wybierz konkurencje</h2></div>
               <span className="panel-counter">{selectedCompetitionKeys.length} / {competitionCatalog.length}</span>
             </div>
-            <p className="room-hint">Zaznacz gry, które chcecie rozegrać. Wybór zapisuje się w pokoju i jest wspólny dla Control Room oraz Studio TV.</p>
+            <p className="room-hint">Zaznacz gry zaplanowane na ten wieczór. Wybór zapisuje się w pokoju i jest wspólny dla Control Room oraz Studio TV. To plan programu — pełne sterowanie poszczególnymi konkurencjami jest wdrażane etapami.</p>
             <div className="engine-locked-games">
               {competitionCatalog.map((item) => (
                 <label className="engine-locked-game" key={item.key} style={{ display: "flex", gap: "12px", alignItems: "flex-start", cursor: "pointer" }}>
