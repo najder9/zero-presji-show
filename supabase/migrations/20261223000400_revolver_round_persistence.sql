@@ -112,6 +112,7 @@ begin
     revision=revision+1 where id=p_round_id returning * into v_round;
   insert into public.game_events(room_id,event_type,public_payload)
   values(v_round.room_id,'revolver_attempt_missed',jsonb_build_object(
+    'team_one_id',v_round.team_one_id,'team_two_id',v_round.team_two_id,
     'active_team_index',v_round.active_team_index,'attempt_count',v_round.attempt_count));
   return jsonb_build_object('correct',false,'active_team_index',v_round.active_team_index,
     'attempt_count',v_round.attempt_count,'status',v_round.status,'winner_team_id',null,
