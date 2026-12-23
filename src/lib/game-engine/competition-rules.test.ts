@@ -8,6 +8,8 @@ import {
   getNerdClockRemainingMs,
   submitNerdAnswer,
   recordUstaUstaGuess,
+  createRevolverRound,
+  submitRevolverGuess,
   resolveMerlinForbiddenWords
 } from "./competition-rules";
 
@@ -181,5 +183,54 @@ describe("Gra Nerda — wariant B / zegary szachowe", () => {
     expect(() => submitNerdAnswer(expired, "Kolejna", true, 22_000)).toThrow(
       "NERD_CLOCK_NOT_RUNNING"
     );
+  });
+});
+
+describe("Rewolwer", () => {
+  function round() {
+    return createRevolverRound({
+      secretWord: "Żółw",
+      teamOneId: "team-a",
+      teamTwoId: "team-b",
+      teamOneClueGiverId: "player-a",
+      teamTwoClueGiverId: "player-b"
+    });
+  }
+
+  it("creates an untimed round with the same secret word for alternating teams", () => {
+    expect(round()).toMatchObject({
+      secretWord: "żółw",
+      activeTeamIndex: 0,
+      attemptCount: 0,
+      status: "running",
+      timerDurationMs: null
+    });
+  });
+
+  it("switches teams after an incorrect guess and continues without a timer", () => {
+    const next = submitRevolverGuess(round(), "zając");
+    expect(next.activeTeamIndex).toBe(1);
+    expect(next.attemptCount).toBe(1);
+    expect(next.status).toBe("running");
+    expect(next.timerDurationMs).toBeNull();
+  });
+
+  it("ends the round and awards the win to the team that guesses correctly", () => {
+    const first = submitRevolverGuess(round(), "zając");
+    const won = submitRevolverGuess(first, "ŻÓŁW!");
+    expect(won.status).toBe("completed");
+    expect(won.winnerTeamId).toBe("team-b");
+    expect(won.attemptCount).toBe(2);
+  });
+
+  it("rejects multi-word answers and empty guesses", () => {
+    expect(() => createRevolverRound({
+      secretWord: "dwa słowa",
+      teamOneId: "team-a",
+      teamTwoId: "team-b",
+      teamOneClueGiverId: "player-a",
+      teamTwoClueGiverId: "player-b"
+    })).toThrow("REVOLVER_REQUIRES_ONE_WORD");
+    expect(() => submitRevolverGuess(round(), "!!!")).toThrow("REVOLVER_GUESS_EMPTY");
   });
 });
