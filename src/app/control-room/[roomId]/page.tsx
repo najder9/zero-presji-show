@@ -55,6 +55,7 @@ const EVENT_LABELS: Record<string, string> = {
   competition_run_created: "Konkurencja przygotowana",
   merlin_card_dealt: "Wylosowano kartę Merlin, Monro",
   merlin_ai_card_generated: "AI wygenerowało kartę Merlin, Monro",
+  usta_usta_round_prepared: "Przygotowano rundę Usta Usta",
   run_started: "Konkurencja rozpoczęta",
   run_paused: "Pauza konkurencji",
   run_resumed: "Wznowiono konkurencję",
@@ -569,6 +570,12 @@ export default function ControlRoomPage() {
       const delta = typeof payload.delta === "number" ? payload.delta : 0;
       const team = teams.find((item) => item.id === payload.team_id);
       return `${team?.name ?? "Drużyna"}: ${delta > 0 ? "+" : ""}${delta} pkt.`;
+    }
+    if (event.event_type === "usta_usta_round_prepared") {
+      const guesser = players.find((player) => player.id === payload.guesser_player_id)?.nickname ?? "Zgadujący";
+      const mouther = players.find((player) => player.id === payload.mouther_player_id)?.nickname ?? "Pokazujący";
+      const wordCount = typeof payload.word_count === "number" ? payload.word_count : 0;
+      return `Usta Usta: ${guesser} zgaduje, ${mouther} pokazuje. ${wordCount} słów.`;
     }
     if (event.event_type === "merlin_turn_created") {
       const describer = typeof payload.describer_nickname === "string" ? payload.describer_nickname : "Opisujący";
