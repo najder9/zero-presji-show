@@ -47,6 +47,15 @@
 6. Is each correct answer worth exactly one point?
 7. Who validates the answer and decides ambiguous cases?
 
+## Implemented prototype status
+
+- Control Room can start a separate 60-second turn for a selected clue-giver.
+- The one-word target is delivered privately to that player's phone; it is not included in public Studio events.
+- Control Room checks the entered clue text word by word. If any word does not begin with P, the current target is forfeited and replaced without a score penalty.
+- Correctly guessed targets are counted, but the prototype does not automatically add points to the team's score because the exact scoring rule remains unconfirmed.
+- The server persists the timer, clue-giver, current target, correct count and forfeited count; the timer survives a Control Room refresh.
+- The host selects the next player manually. The current prototype prevents a player who already used their minute in this room from being selected again.
+
 ## Digital adaptation considerations (not official rules)
 
 - Keep the secret target word visible only to the clue-giver.
