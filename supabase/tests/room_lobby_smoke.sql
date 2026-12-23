@@ -558,6 +558,19 @@ select not has_table_privilege(current_user, 'public.nerd_rounds', 'SELECT')
   \echo 'FAIL: authenticated user can directly read private Gra Nerda round state'
   \quit 1
 \endif
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+do $nerd_host_gate$
+declare rejected boolean := false;
+begin
+  begin
+    perform public.get_active_nerd_round(current_setting('test.room_id')::uuid);
+  exception when others then
+    rejected := sqlerrm = 'HOST_ONLY';
+  end;
+  if not rejected then raise exception 'FAIL: non-host could read Gra Nerda round state'; end if;
+end;
+$nerd_host_gate$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 
 
 
