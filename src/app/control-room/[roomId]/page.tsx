@@ -578,10 +578,9 @@ export default function ControlRoomPage() {
       await refresh();
       setNotice("Rewolwer przygotowany. Hasło otrzymali wyłącznie podpowiadający; drużyny grają na zmianę.");
     } catch (error) {
-      await Promise.all([
-        setPlayerPrivateState(roomId, revolverClueGiverOneId, "none", {}).catch(() => undefined),
-        setPlayerPrivateState(roomId, revolverClueGiverTwoId, "none", {}).catch(() => undefined)
-      ]);
+      await Promise.all(players.map((player) =>
+        setPlayerPrivateState(roomId, player.id, "none", {}).catch(() => undefined)
+      ));
       setNotice(error instanceof Error ? error.message : "Nie udało się przygotować Rewolweru.");
     } finally {
       setPending(false);
