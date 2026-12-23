@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import type { Team } from "@/lib/domain/lobby";
@@ -42,6 +42,10 @@ export default function PlayerRoomPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [leaving, setLeaving] = useState(false);
+  const [headphoneMusicOn, setHeadphoneMusicOn] = useState(false);
+  const [audioError, setAudioError] = useState("");
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioIntervalRef = useRef<number | null>(null);
 
   const refresh = useCallback(async (currentPlayerId: string) => {
     const [nextRoom, roster, nextPrivateState, nextScores, nextRun, nextMerlinTurn, serverClockOffset] = await Promise.all([
@@ -127,6 +131,77 @@ export default function PlayerRoomPage() {
     };
   }, [refresh, roomId]);
 
+  function stopHeadphoneMusic() {
+    if (audioIntervalRef.current !== null) {
+      window.clearInterval(audioIntervalRef.current);
+      audioIntervalRef.current = null;
+    }
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    if (context && context.state !== "closed") {
+      void context.close();
+    }
+    setHeadphoneMusicOn(false);
+  }
+
+  async function startHeadphoneMusic() {
+    try {
+      setAudioError("");
+      if (audioContextRef.current) stopHeadphoneMusic();
+      const context = new AudioContext();
+      audioContextRef.current = context;
+      await context.resume();
+      const master = context.createGain();
+      master.gain.value = 0.42;
+      master.connect(context.destination);
+
+      const chords = [
+        [261.63, 329.63, 392.0],
+        [220.0, 261.63, 329.63],
+        [174.61, 220.0, 261.63],
+        [196.0, 246.94, 293.66]
+      ];
+      const melody = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 392.0];
+      let beat = 0;
+      const playNote = (frequency: number, startAt: number, duration: number, volume: number, type: OscillatorType) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, startAt);
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+        oscillator.connect(gain);
+        gain.connect(master);
+        oscillator.start(startAt);
+        oscillator.stop(startAt + duration + 0.03);
+      };
+      const tick = () => {
+        const now = context.currentTime + 0.02;
+        const chord = chords[Math.floor(beat / 8) % chords.length];
+        if (beat % 8 === 0) {
+          chord.forEach((frequency) => playNote(frequency, now, 1.35, 0.075, "triangle"));
+          playNote(chord[0] / 2, now, 0.32, 0.18, "sine");
+        }
+        playNote(melody[beat % melody.length], now, 0.24, 0.07, "sine");
+        if (beat % 2 === 0) playNote(65.41, now, 0.12, 0.22, "sine");
+        beat += 1;
+      };
+      tick();
+      audioIntervalRef.current = window.setInterval(tick, 375);
+      setHeadphoneMusicOn(true);
+    } catch {
+      stopHeadphoneMusic();
+      setAudioError("Nie udało się uruchomić dźwięku. Sprawdź ustawienia przeglądarki.");
+    }
+  }
+
+  useEffect(() => () => {
+    if (audioIntervalRef.current !== null) window.clearInterval(audioIntervalRef.current);
+    const context = audioContextRef.current;
+    if (context && context.state !== "closed") void context.close();
+  }, []);
+
   async function handleLeaveRoom() {
     if (!window.confirm("Opuścić ten pokój?")) return;
 
@@ -157,6 +232,15 @@ export default function PlayerRoomPage() {
   const merlinCategory = merlinPayload?.category === "real_person"
     ? "POSTAĆ PRAWDZIWA"
     : "POSTAĆ FIKCYJNA";
+  const ustaPayload = privateState && ["usta-usta", "usta-usta-role"].includes(privateState.private_kind)
+    ? privateState.private_payload
+    : null;
+  const ustaRole = typeof ustaPayload?.role === "string"
+    ? ustaPayload.role
+    : typeof ustaPayload?.player_role === "string" ? ustaPayload.player_role : "";
+  const ustaPrompt = typeof ustaPayload?.prompt === "string"
+    ? ustaPayload.prompt
+    : typeof ustaPayload?.phrase === "string" ? ustaPayload.phrase : "";
 
   return (
     <main className="player-room-page">
@@ -246,6 +330,25 @@ export default function PlayerRoomPage() {
             )}
 
             <section className="player-scoreboard-card">
+              <p className="eyebrow">PROGRAM WIECZORU</p>
+              <div className="player-score-list">
+                {room.enabled_competitions.map((key) => {
+                  const title = ({
+                    "merlin-monroe": "Merlin, Monro",
+                    "szpieg": "Szpieg",
+                    "bomba": "Bomba",
+                    "gra-na-p": "Gra na P",
+                    "rewolwer": "Rewolwer",
+                    "ciche-tam": "Cicho tam",
+                    "gra-nerda": "Gra Nerda",
+                    "usta-usta": "Usta Usta"
+                  } as Record<string, string>)[key] ?? key;
+                  return <div className="player-score-line" key={key}><strong>{title}</strong><span>W PROGRAMIE</span></div>;
+                })}
+              </div>
+            </section>
+
+            <section className="player-scoreboard-card">
               <p className="eyebrow">WYNIK WIECZORU</p>
               <div className="player-score-list">
                 {teams.map((team, index) => (
@@ -261,7 +364,31 @@ export default function PlayerRoomPage() {
             <section className="player-private-card">
               <p className="eyebrow">TYLKO DLA CIEBIE</p>
               <h2>{merlinCharacter ? "Twoja karta do opisu" : privateState ? privateState.private_kind : "Brak prywatnego zadania"}</h2>
-              {merlinCharacter ? (
+              {ustaPayload ? (
+                <div className="merlin-private-card">
+                  <small>KONKURENCJA / USTA USTA</small>
+                  {ustaRole === "guesser" || ustaRole === "zgadujacy" ? (
+                    <>
+                      <strong className="merlin-character-name">Załóż słuchawki</strong>
+                      <p>Włącz dźwięk na telefonie i zgaduj słowa odczytywane z ruchu ust. Osoba pokazująca nie może mówić ani gestykulować.</p>
+                      <button className="button button-launch" type="button" onClick={() => headphoneMusicOn ? stopHeadphoneMusic() : void startHeadphoneMusic()}>
+                        {headphoneMusicOn ? "Wyłącz muzykę" : "Włącz muzykę w słuchawkach"}
+                      </button>
+                      {audioError && <small role="alert">{audioError}</small>}
+                      <small className="merlin-private-warning">Ustaw głośność tak, aby nie słyszeć wypowiadanych słów.</small>
+                    </>
+                  ) : ustaRole === "mouther" || ustaRole === "pokazujacy" ? (
+                    <>
+                      <strong className="merlin-character-name">Pokaż hasło bez mówienia</strong>
+                      <p>Nie wydawaj dźwięków i nie używaj gestów. Przekazuj wyłącznie ruchem ust.</p>
+                      {ustaPrompt && <div className="merlin-character-name">{ustaPrompt}</div>}
+                      <small className="merlin-private-warning">Nie pokazuj hasła osobie zgadującej poza ruchem ust.</small>
+                    </>
+                  ) : (
+                    <p>Prowadzący przypisze Ci rolę i instrukcję przed rozpoczęciem tury.</p>
+                  )}
+                </div>
+              ) : merlinCharacter ? (
                 <div className="merlin-private-card">
                   <small>{merlinCategory}</small>
                   <strong className="merlin-character-name">{merlinCharacter}</strong>
