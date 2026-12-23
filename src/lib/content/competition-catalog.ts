@@ -70,12 +70,15 @@ export const competitionCatalog: readonly CompetitionCatalogItem[] = [
       "Po poprawnym odgadnięciu hasła bomba przechodzi do drugiej drużyny.",
       "Hasła podawane są jedno po drugim; nie można pasować.",
       "Nie ma zakazanych słów.",
-      "Czas wynosi 60 sekund plus liczba punktów przewagi; remis oznacza 60 sekund."
+      "Czas wynosi 60 sekund plus liczba punktów przewagi; remis oznacza 60 sekund.",
+      "Silnik prototypowy: jeden ciągły zegar, poprawna odpowiedź przekazuje bombę i ładuje kolejne hasło.",
+      "Błędna odpowiedź w prototypie nie zmienia drużyny ani hasła; wybuch przegrywa drużyna trzymająca bombę."
     ],
     openQuestions: [
       "Dokładny podział ról opisującego i zgadującego.",
-      "Co dzieje się po błędnej odpowiedzi.",
-      "Czy i jak przyznawane są punkty w finale."
+      "Potwierdzić źródłowo konsekwencję błędnej odpowiedzi.",
+      "Czy i jak przyznawane są punkty w finale.",
+      "Widoczność odliczania i sposób wyboru drużyny rozpoczynającej."
     ],
     rulesVersion: null,
     implementationKey: null,
