@@ -1819,7 +1819,7 @@ export default function ControlRoomPage() {
               </div>
             ) : null}
             <button className="button button-launch" type="button"
-              disabled={pending || room?.status !== "in_progress" || !graNaPTeamId || !graNaPClueGiverId || graNaPUsedClueGiverIds.has(graNaPClueGiverId) || !graNaPFirstTarget.trim() || graNaPFirstTarget.trim().split(/\s+/u).length !== 1 || graNaPRound?.status === "running"}
+              disabled={pending || room?.status !== "in_progress" || !graNaPTeamId || !graNaPClueGiverId || graNaPUsedClueGiverIds.has(graNaPClueGiverId) || !graNaPFirstTarget.trim() || graNaPFirstTarget.trim().split(/\s+/u).length !== 1 || graNaPRound?.status === "running" || bombaRound?.status === "running"}
               onClick={() => void prepareGraNaPRound()}>
               Uruchom minutę Gra na P <span>→</span>
             </button>
@@ -2001,7 +2001,7 @@ export default function ControlRoomPage() {
               </div>
             ) : null}
             <button className="button button-launch" type="button"
-              disabled={pending || room?.status !== "in_progress" || !bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId || !bombaDescriberOneId || !bombaGuesserOneId || !bombaDescriberTwoId || !bombaGuesserTwoId || bombaDescriberOneId === bombaGuesserOneId || bombaDescriberTwoId === bombaGuesserTwoId || bombaFirstPrompt.trim().split(/\s+/u).length !== 2 || bombaRound?.status === "running"}
+              disabled={pending || room?.status !== "in_progress" || !bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId || !bombaDescriberOneId || !bombaGuesserOneId || !bombaDescriberTwoId || !bombaGuesserTwoId || bombaDescriberOneId === bombaGuesserOneId || bombaDescriberTwoId === bombaGuesserTwoId || bombaFirstPrompt.trim().split(/\s+/u).length !== 2 || bombaRound?.status === "running" || graNaPRound?.status === "running"}
               onClick={() => void prepareBombaRound()}>
               Uruchom finał Bomba <span>→</span>
             </button>
