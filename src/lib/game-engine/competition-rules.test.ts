@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   createUstaUstaRound,
   createUstaUstaPrivateAssignments,
+  startUstaUstaTimer,
+  getUstaUstaRemainingMs,
+  submitTimedUstaUstaGuess,
+  completeUstaUstaRound,
   getBombaDurationMs,
   getUstaUstaRemainingWords,
   getUstaUstaScore,
@@ -105,6 +109,34 @@ describe("Usta Usta rules", () => {
     expect(first.matchedWordIndex).toBe(0);
     expect(second.matchedWordIndex).toBe(2);
     expect(getUstaUstaScore(second.round)).toBe(2);
+  });
+
+  it("runs a 60-second authoritative timer and accepts guesses before expiry", () => {
+    const timed = startUstaUstaTimer(round("Ala ma kota"), 10_000);
+    expect(getUstaUstaRemainingMs(timed, 25_000)).toBe(45_000);
+    const guessed = submitTimedUstaUstaGuess(timed, "Ala", 25_000);
+    expect(guessed.accepted).toBe(true);
+    expect(guessed.scoreDelta).toBe(1);
+    expect(getUstaUstaScore(guessed.round)).toBe(1);
+  });
+
+  it("ends at 60 seconds and refuses points for guesses at or after expiry", () => {
+    const timed = startUstaUstaTimer(round("Ala ma kota"), 1_000);
+    expect(getUstaUstaRemainingMs(timed, 61_000)).toBe(0);
+    const expired = submitTimedUstaUstaGuess(timed, "Ala", 61_000);
+    expect(expired.status).toBe("completed");
+    expect(expired.accepted).toBe(false);
+    expect(expired.scoreDelta).toBe(0);
+    expect(getUstaUstaScore(expired.round)).toBe(0);
+    expect(() => submitTimedUstaUstaGuess(expired, "ma", 62_000)).toThrow("USTA_USTA_ROUND_NOT_RUNNING");
+  });
+
+  it("allows the host to end a round early", () => {
+    const timed = startUstaUstaTimer(round(), 1_000);
+    const ended = completeUstaUstaRound(timed, 15_000);
+    expect(ended.status).toBe("completed");
+    expect(ended.completedAt).toBe(15_000);
+    expect(getUstaUstaRemainingMs(ended, 16_000)).toBe(0);
   });
 
   it("rejects empty prompts and invalid durations", () => {
