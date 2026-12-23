@@ -57,12 +57,13 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 
 ## Rewolwer
 
-- Jedna osoba naprowadza, a pozostali zgadują.
-- Nie ma limitu czasu.
-- Gra trwa, aż jedna z drużyn odgadnie hasło.
-- Następnie losowane są nowe hasło i osoby do kolejnej rundy.
+- W każdej drużynie jest jedna osoba naprowadzająca; reszta drużyny zgaduje.
+- Obie drużyny otrzymują to samo hasło.
+- Drużyny udzielają prób naprzemiennie. Podpowiadający podaje nowe, jednowyrazowe skojarzenie, które ma pomóc własnej drużynie i jednocześnie zmylić przeciwników.
+- Nie ma limitu czasu; gra trwa, aż jedna z drużyn odgadnie hasło.
+- Po odgadnięciu losowane są nowe hasło i osoby naprowadzające do kolejnej rundy.
 - Hasło jest pojedynczym słowem; nie wolno podać samego hasła ani jego formy pochodnej/odmienionej (np. „piaskowy” przy haśle „piasek”). Podobieństwo przypadkowe, np. „kot” w „kotlet”, samo w sobie nie jest zakazane.
-- Dokładny sposób naprzemiennego udzielania prób i punktacja wymagają jeszcze zebrania w jednym kontrakcie.
+- Nie ustalono jeszcze wartości punktowej za wygraną rundę; aplikacja nie przyznaje automatycznie punktów za Rewolwer, dopóki punktacja nie zostanie zatwierdzona.
 
 ## Cicho tam
 
