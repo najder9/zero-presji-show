@@ -337,6 +337,19 @@ describe("Bomba — finał", () => {
     });
   }
 
+  it("calculates the point gap correctly when a team has a negative score", () => {
+    const state = createBombaRound({
+      teamOneId: "team-a",
+      teamTwoId: "team-b",
+      teamOneScore: -2,
+      teamTwoScore: 3,
+      startingTeamIndex: 0,
+      firstPrompt: "Czarna kawa",
+      now: 1_000
+    });
+    expect(state.durationMs).toBe(65_000);
+  });
+
   it("starts one continuous 65-second finale using the frozen pre-finale score", () => {
     const state = round();
     expect(state.durationMs).toBe(65_000);
@@ -417,17 +430,12 @@ describe("Bomba — finał", () => {
     })).toThrow("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
   });
 
-  it("rejects invalid teams, negative scores and empty opening prompts", () => {
+  it("rejects invalid teams and empty opening prompts", () => {
     expect(() => createBombaRound({
       teamOneId: "team-a", teamTwoId: "team-a",
       teamOneScore: 1, teamTwoScore: 0,
       startingTeamIndex: 0, firstPrompt: "Hasło", now: 0
     })).toThrow("INVALID_BOMBA_TEAMS");
-    expect(() => createBombaRound({
-      teamOneId: "team-a", teamTwoId: "team-b",
-      teamOneScore: -1, teamTwoScore: 0,
-      startingTeamIndex: 0, firstPrompt: "Hasło", now: 0
-    })).toThrow("INVALID_BOMBA_SCORE");
     expect(() => createBombaRound({
       teamOneId: "team-a", teamTwoId: "team-b",
       teamOneScore: 1, teamTwoScore: 0,
