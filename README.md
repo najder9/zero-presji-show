@@ -113,8 +113,10 @@ GitHub Actions sprawdza:
 - Merlin, Monro ma prototypowy przebieg tury i punktację +1 za poprawną odpowiedź / −1 za tabu lub pas; szczegóły pozostają robocze i nie odblokowują konkurencji, dopóki nie zostaną potwierdzone na nagraniach.
 - Pan Presja nie ma jeszcze TTS ani komentarzy kontekstowych.
 
-## Research konkurencji
+## Katalog i specyfikacja konkurencji
 
-Wstępny katalog gier: [Katalog konkurencji](docs/COMPETITION_CATALOG.md). Pierwsza notatka badawcza: [Merlin, Monro](docs/COMPETITION_RESEARCH.md). Wszystkie pozostałe gry są na razie kandydatami do researchu — ich zasad nie wolno zgadywać na podstawie nazw.
+Aktywny katalog zawiera wyłącznie osiem zatwierdzonych pozycji: Merlin, Monro; Szpieg; Bomba (finał); Gra na P; Rewolwer; Cicho tam; Gra Nerda; Usta Usta. Small Talk, Dylematy i Familiada są wyłączone. Aktualny katalog i status specyfikacji: [Katalog konkurencji](docs/COMPETITION_CATALOG.md). Zasady potwierdzone przez właściciela projektu: [Zasady zatwierdzone](docs/COMPETITION_RULES_APPROVED.md). Szczegóły finałowej Bomby: [Research — Bomba](docs/COMPETITION_RESEARCH_BOMBA.md).
+
+Katalog nie oznacza, że wszystkie konkurencje są już gotowe do uruchomienia. Nie wolno implementować ani odblokowywać gry na podstawie samej nazwy; każda wymaga kompletnej specyfikacji, potwierdzenia zasad i testów.
 
 Nie commitujemy sekretów, service-role key, `OPENAI_API_KEY` ani pliku `.env.local`. Klucz AI musi być ustawiony wyłącznie w środowisku serwera.
