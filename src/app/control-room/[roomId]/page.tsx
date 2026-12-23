@@ -1677,7 +1677,7 @@ export default function ControlRoomPage() {
                 <label htmlFor="bomba-first-prompt">Pierwsze hasło</label>
                 <input id="bomba-first-prompt" className="merlin-turn-select" value={bombaFirstPrompt}
                   onChange={(event) => setBombaFirstPrompt(event.target.value)} maxLength={500}
-                  disabled={pending || bombaRound?.status === "running"} placeholder="Wpisz hasło / wyrażenie" />
+                  disabled={pending || bombaRound?.status === "running"} placeholder="Dwa słowa, np. Łódź podwodna" />
               </div>
             </div>
             {bombaRound?.status === "running" ? (
@@ -1716,9 +1716,9 @@ export default function ControlRoomPage() {
                     <label htmlFor="bomba-next-prompt">Kolejne hasło (wymagane po poprawnej odpowiedzi)</label>
                     <input id="bomba-next-prompt" className="merlin-turn-select" value={bombaNextPrompt}
                       onChange={(event) => setBombaNextPrompt(event.target.value)} maxLength={500}
-                      disabled={pending} placeholder="Następne hasło" />
+                      disabled={pending} placeholder="Dwa słowa, np. Czarna kawa" />
                   </div>
-                  <button className="button button-launch" type="button" disabled={pending || !bombaNextPrompt.trim()}
+                  <button className="button button-launch" type="button" disabled={pending || bombaNextPrompt.trim().split(/\s+/u).length !== 2}
                     onClick={() => void resolveBombaAnswer(true)}>Poprawna — przekaż bombę →</button>
                   <button className="button button-secondary" type="button" disabled={pending}
                     onClick={() => void resolveBombaAnswer(false)}>Błędna — bomba zostaje</button>
@@ -1731,7 +1731,7 @@ export default function ControlRoomPage() {
               </div>
             ) : null}
             <button className="button button-launch" type="button"
-              disabled={pending || room?.status !== "in_progress" || !bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId || !bombaFirstPrompt.trim() || bombaRound?.status === "running"}
+              disabled={pending || room?.status !== "in_progress" || !bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId || !bombaDescriberOneId || !bombaGuesserOneId || !bombaDescriberTwoId || !bombaGuesserTwoId || bombaDescriberOneId === bombaGuesserOneId || bombaDescriberTwoId === bombaGuesserTwoId || bombaFirstPrompt.trim().split(/\s+/u).length !== 2 || bombaRound?.status === "running"}
               onClick={() => void prepareBombaRound()}>
               Uruchom finał Bomba <span>→</span>
             </button>
