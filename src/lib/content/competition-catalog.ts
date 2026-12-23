@@ -17,21 +17,65 @@ export type CompetitionCatalogItem = {
   verifiedAt: string | null;
 };
 
-const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
+export const competitionCatalog: readonly CompetitionCatalogItem[] = [
+  {
+    key: "merlin-monroe",
+    title: "Merlin, Monro",
+    aliases: ["Merlin Monroe", "Marilyn Monroe"],
+    researchStatus: "partially-understood",
+    summary: "Drużynowe odgadywanie postaci z kart zawierających zakazane słowa.",
+    knownMechanics: [
+      "Jedna karta jest rozliczana jako całość: użycie jednego lub kilku zakazanych słów oznacza łącznie -1 pkt.",
+      "Po naruszeniu zakazu karta jest zmieniana.",
+      "Karty rozgrywane są ciągiem przez 60 sekund.",
+      "Liczba tur opisujących odpowiada liczbie osób w drużynie."
+    ],
+    openQuestions: [
+      "Potwierdzić komplet punktacji, w tym pas i poprawną odpowiedź.",
+      "Domknąć kolejność ról oraz dokładny przebieg między drużynami.",
+      "Potwierdzić zasady odpowiedzi częściowych i wariantów nazw."
+    ],
+    rulesVersion: null,
+    implementationKey: "merlin-monro-v1",
+    verificationReference: null,
+    verifiedAt: null
+  },
   {
     key: "szpieg",
     title: "Szpieg",
     researchStatus: "partially-understood",
-    summary: "Jeden uczestnik jest szpiegiem i nie zna wspólnego miejsca znanego pozostałym graczom.",
+    summary: "Jedna osoba jest losowanym szpiegiem, który nie zna wspólnego miejsca pozostałych graczy.",
     knownMechanics: [
-      "Pozostali gracze znają wspólne miejsce.",
-      "Szpieg próbuje ustalić miejsce i nie zostać wykrytym.",
-      "Uczestnicy odpowiadają na pytania lub rozmawiają, aby rozpoznać szpiega."
+      "W każdej rundzie jest dokładnie jeden szpieg.",
+      "Rola jest losowana ponownie; ta sama osoba może zostać wybrana kolejny raz.",
+      "Szpieg nie otrzymuje właściwego hasła/lokalizacji.",
+      "Gdy hasło przepada, losowane jest nowe."
     ],
     openQuestions: [
       "Dokładna kolejność pytań i odpowiedzi.",
-      "Limity czasu, pytań i prób.",
-      "Warunki zwycięstwa oraz pełna punktacja."
+      "Warunki zwycięstwa, ujawnienia szpiega i punktacja.",
+      "Limity czasu, pytań i prób."
+    ],
+    rulesVersion: null,
+    implementationKey: null,
+    verificationReference: null,
+    verifiedAt: null
+  },
+  {
+    key: "zero-presji-final-bomb",
+    title: "Bomba (finał)",
+    researchStatus: "partially-understood",
+    summary: "Finałowa konkurencja z przekazywaną bombą; wybuch oznacza porażkę drużyny, która ją trzyma.",
+    knownMechanics: [
+      "Po poprawnym odgadnięciu hasła bomba przechodzi do drugiej drużyny.",
+      "Hasła podawane są jedno po drugim; nie można pasować.",
+      "Nie ma zakazanych słów.",
+      "Czas wynosi 60 sekund plus liczba punktów przewagi; remis oznacza 60 sekund."
+    ],
+    openQuestions: [
+      "Dokładny podział ról opisującego i zgadującego.",
+      "Co dzieje się po błędnej odpowiedzi.",
+      "Czy i jak przyznawane są punkty w finale."
     ],
     rulesVersion: null,
     implementationKey: null,
@@ -42,16 +86,16 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
     key: "gra-na-p",
     title: "Gra na P",
     researchStatus: "partially-understood",
-    summary: "Jeden uczestnik odgaduje hasła, a drugi podpowiada jednosłownymi hasłami na literę P.",
+    summary: "Jedna osoba podpowiada drużynie, używając wyłącznie słów zaczynających się na P.",
     knownMechanics: [
-      "Podpowiedzi muszą zaczynać się na literę P.",
-      "W jednym opisanym wariancie runda trwa minutę.",
-      "Nie wolno wypowiedzieć odgadywanego hasła."
+      "Każdy gracz otrzymuje własną pełną minutę jako podpowiadający.",
+      "Słowo nie zaczynające się na P powoduje utratę aktualnego hasła i losowanie nowego.",
+      "Za samo złamanie ograniczenia P nie ma dodatkowej kary punktowej."
     ],
     openQuestions: [
-      "Pełna lista zakazanych podpowiedzi i wyjątków.",
-      "Obsługa powtórzeń, odmian i odpowiedzi częściowych.",
-      "Dokładne warunki punktowania."
+      "Czy podpowiedź może być zdaniem lub wieloma słowami.",
+      "Zasady odmian, gestów, dźwięków i powtórzeń.",
+      "Punktacja oraz sposób zatwierdzania odpowiedzi."
     ],
     rulesVersion: null,
     implementationKey: null,
@@ -62,16 +106,18 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
     key: "rewolwer",
     title: "Rewolwer",
     researchStatus: "partially-understood",
-    summary: "Po jednej osobie z każdej drużyny zna hasło i naprowadza współgracza jednym słowem.",
+    summary: "Drużyny naprowadzają się naprzemiennie jednowyrazowymi skojarzeniami do wspólnego hasła.",
     knownMechanics: [
-      "Drużyny próbują odgadnąć wspólne hasło.",
-      "Podpowiedź jest jednowyrazowa.",
-      "Drużyny próbują naprzemiennie."
+      "Jedna osoba naprowadza, pozostali zgadują.",
+      "Obie drużyny otrzymują to samo jednowyrazowe hasło.",
+      "Drużyny próbują naprzemiennie; nie ma limitu czasu.",
+      "Po odgadnięciu losowane są nowe hasło i osoby do kolejnej rundy.",
+      "Nie wolno użyć hasła ani jego formy pochodnej/odmienionej."
     ],
     openQuestions: [
-      "Co dokładnie jest legalną podpowiedzią.",
-      "Jak rozstrzygać podpowiedzi niejednoznaczne.",
-      "Co następuje po wyczerpaniu prób."
+      "Dokładna procedura naprzemiennych prób.",
+      "Konsekwencje nielegalnej lub powtórzonej podpowiedzi.",
+      "Punktacja i liczba rund."
     ],
     rulesVersion: null,
     implementationKey: null,
@@ -79,19 +125,19 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
     verifiedAt: null
   },
   {
-    key: "zero-presji-final-bomb",
-    title: "Zero Presji / finał z bombą",
+    key: "ciche-tam",
+    title: "Cicho tam",
     researchStatus: "partially-understood",
-    summary: "Drużyny przekazują tykającą bombę po odgadnięciu hasła; wybuch kończy konkurencję porażką drużyny trzymającej bombę.",
+    summary: "Hasło jest przekazywane wyłącznie przez pokazywanie; osoba pokazująca milczy.",
     knownMechanics: [
-      "Drużyny przekazują sobie tykającą bombę.",
-      "Przekazanie następuje po odgadnięciu hasła.",
-      "W jednym wariancie opóźnienie zależy od przewagi z wcześniejszego etapu."
+      "Osoba podpowiadająca nie mówi.",
+      "Dozwolone jest wyłącznie pokazywanie/odgrywanie.",
+      "Rysowanie jest zabronione."
     ],
     openQuestions: [
-      "Która wersja wykorzystuje dzielenie przez 2, a która przez 3.",
-      "Precyzyjne zasady opóźnienia i momentu sięgnięcia po hasło.",
-      "Warunki rozstrzygania oraz punktacja wariantów."
+      "Czy dozwolone są dźwięki niewerbalne.",
+      "Limit czasu, rotacja osób i typ haseł.",
+      "Punktacja oraz zasady zmiany hasła."
     ],
     rulesVersion: null,
     implementationKey: null,
@@ -99,28 +145,21 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
     verifiedAt: null
   },
   {
-    key: "merlin-monroe",
-    title: "Merlin, Monro",
-    aliases: ["Merlin Monroe", "Marilyn Monroe"],
+    key: "gra-nerda",
+    title: "Gra Nerda",
     researchStatus: "partially-understood",
-    summary: "Gra w odgadywanie prawdziwych lub fikcyjnych postaci na podstawie opisu współgracza, z trzema zakazanymi słowami przypisanymi do każdej karty.",
+    summary: "Wariant B: drużynowa rozgrywka na dwóch malejących zegarach szachowych.",
     knownMechanics: [
-      "Jedna osoba opisuje postać, a druga osoba z jej drużyny ją odgaduje.",
-      "Karta zawiera trzy zakazane słowa przypisane do postaci.",
-      "Użycie zakazanego słowa lub odrzucenie karty skutkuje punktem ujemnym według opisów w odcinkach #2 i #9.",
-      "W odcinkach #2 i #9 tura jest ograniczona do około jednej minuty; celem jest odgadnięcie jak największej liczby postaci.",
-      "Drużyny grają naprzemiennie; w #2 kolejna osoba rozpoczyna nową turę po zakończeniu poprzedniej.",
-      "Dialog o punktach w #2 jest zgodny z hipotezą +1 za poprawnie odgadniętą kartę, ale wymaga sprawdzenia na nagraniu.",
-      "W materiałach pojawiają się postaci prawdziwe i fikcyjne.",
-      "Cyfrowy prototyp może losować z prywatnej talii bez powtórek aż do wyczerpania puli; to decyzja implementacyjna, nie potwierdzona zasada telewizyjnego wydania."
+      "Każda drużyna zaczyna z pulą 20 sekund.",
+      "Prowadzący zadaje pytanie z wieloma możliwymi poprawnymi odpowiedziami.",
+      "Drużyny odpowiadają naprzemiennie; dowolny członek aktywnej drużyny może odpowiedzieć.",
+      "Poprawna, unikalna odpowiedź zatrzymuje zegar tej drużyny i przekazuje kolejkę.",
+      "Błędna lub powtórzona odpowiedź nie przekazuje kolejki; zegar nadal biegnie.",
+      "Drużyna, której zegar pierwszy spadnie do zera, przegrywa."
     ],
     openQuestions: [
-      "Potwierdzić na nagraniu, że poprawna odpowiedź zawsze daje dokładnie +1 punkt; transkrypcja #2 jedynie mocno to sugeruje.",
-      "Czy drużyny grają naprzemiennie pełnymi minutowymi turami oraz jak dokładnie zmieniają się role opisującego i zgadującego.",
-      "Czy można wrócić do wcześniej odrzuconej karty lub hasła.",
-      "Jak rozstrzygać nazwiska, pseudonimy, warianty odpowiedzi i częściowo poprawne odpowiedzi.",
-      "Kto widzi trzy zakazane słowa: wyłącznie opisujący czy również prowadzący.",
-      "Czy w każdym odcinku obowiązuje identyczny limit czasu i punktacja."
+      "Potwierdzić źródłowo ocenę odpowiedzi i rolę prowadzącego.",
+      "Ustalić liczbę pytań/kategorii i warunki zakończenia poza wyczerpaniem zegara."
     ],
     rulesVersion: null,
     implementationKey: null,
@@ -128,62 +167,26 @@ const partiallyUnderstood: readonly CompetitionCatalogItem[] = [
     verifiedAt: null
   },
   {
-    key: "jopek",
-    title: "Jopek",
+    key: "usta-usta",
+    title: "Usta Usta",
     researchStatus: "partially-understood",
-    summary: "W przytoczonym wariancie każda drużyna ma jeden jopek na odcinek, używany w określonej sytuacji.",
+    summary: "Odczytywanie zdania z ruchu ust bez głosu i gestów.",
     knownMechanics: [
-      "Wariant opisany w materiałach daje każdej drużynie jeden jopek na odcinek.",
-      "Można go użyć tylko wtedy, gdy drużyna przegrywa.",
-      "Podwaja punkty zdobyte w następnej grze."
+      "Na turę losowana jest osoba pokazująca i dwie osoby zgadujące.",
+      "Osoba pokazująca jest całkowicie cicho i komunikuje wyłącznie ruchem ust.",
+      "Tura trwa 60 sekund; hasłem jest zazwyczaj zdanie.",
+      "Każde poprawnie odgadnięte słowo jest warte 1 punkt; słowa mogą być podawane w dowolnej kolejności."
     ],
     openQuestions: [
-      "Czy zasada obowiązuje w całym formacie czy tylko w wybranych odcinkach.",
-      "Dokładny moment deklaracji i sposób wykorzystania.",
-      "Jak obsługiwać remisy lub gry bez punktów."
+      "Czy dwaj zgadujący odpowiadają równolegle, czy w ustalonej kolejności.",
+      "Jak rozliczać słowa powtórzone przez obie osoby.",
+      "Czy punktacja jest indywidualna czy wspólna dla drużyny."
     ],
     rulesVersion: null,
     implementationKey: null,
     verificationReference: null,
     verifiedAt: null
   }
-];
-
-const needsResearchTitles = [
-  ["bomba", "Bomba"],
-  ["dylematy", "Dylematy"],
-  ["small-talk", "Small Talk"],
-  ["usta-usta", "Usta Usta"],
-  ["gra-nerda", "Gra Nerda / Zegar Nerda"],
-  ["familiada", "Familiada"],
-  ["9-5-sekundy", "9.5 sekundy"],
-  ["ankietowani", "Ankietowani"],
-  ["ciche-tam", "Ciche tam / Quiet there!"],
-  ["tire-shot", "Tire Shot / Strzał w oponę"],
-  ["para-rira-raj", "Para Rira Raj"]
-] as const;
-
-const needsResearch: readonly CompetitionCatalogItem[] = needsResearchTitles.map(
-  ([key, title]) => ({
-    key,
-    title,
-    researchStatus: "needs-research" as const,
-    summary: "Nazwa została odnotowana; mechanika nie jest jeszcze potwierdzona.",
-    knownMechanics: [],
-    openQuestions: [
-      "Zweryfikować pełną konkurencję w oryginalnym nagraniu.",
-      "Ustalić warianty, kolejność, warunki zakończenia i punktację."
-    ],
-    rulesVersion: null,
-    implementationKey: null,
-    verificationReference: null,
-    verifiedAt: null
-  })
-);
-
-export const competitionCatalog: readonly CompetitionCatalogItem[] = [
-  ...partiallyUnderstood,
-  ...needsResearch
 ];
 
 export function canLaunchCompetition(
