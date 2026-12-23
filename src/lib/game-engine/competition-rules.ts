@@ -512,6 +512,9 @@ export function passBombaAfterCorrectGuess(
   if (state.status !== "running") throw new Error("BOMBA_ROUND_NOT_RUNNING");
   const prompt = normalizeBombaPrompt(nextPrompt);
   if (!prompt) throw new Error("BOMBA_PROMPT_EMPTY");
+  if (prompt.split(/\s+/u).length !== 2) {
+    throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  }
   return {
     ...state,
     activeTeamIndex: state.activeTeamIndex === 0 ? 1 : 0,
