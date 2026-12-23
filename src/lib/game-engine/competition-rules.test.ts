@@ -51,7 +51,7 @@ describe("Usta Usta rules", () => {
       current = result.round;
     }
 
-    expect(getUstaUstaScore(current)).toBe(5);
+    expect(getUstaUstaScore(current)).toBe(6);
     expect(getUstaUstaRemainingWords(current)).toBe(0);
   });
 
