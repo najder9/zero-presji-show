@@ -336,7 +336,7 @@ export default function PlayerRoomPage() {
                   const title = ({
                     "merlin-monroe": "Merlin, Monro",
                     "szpieg": "Szpieg",
-                    "bomba": "Bomba",
+                    "zero-presji-final-bomb": "Bomba",
                     "gra-na-p": "Gra na P",
                     "rewolwer": "Rewolwer",
                     "ciche-tam": "Cicho tam",
