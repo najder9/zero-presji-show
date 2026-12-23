@@ -147,6 +147,29 @@ export default function StudioPage() {
     typeof nerdLivePayload.winner_team_id === "string" ? nerdLivePayload.winner_team_id : null;
   const nerdAttemptCount = typeof nerdLivePayload.attempt_count === "number" ? nerdLivePayload.attempt_count : 0;
 
+  const bombaEvents = roomEvents.filter((event) => event.event_type.startsWith("bomba_"))
+    .sort((a, b) => a.id - b.id);
+  const latestBombaPrepared = [...bombaEvents].reverse()
+    .find((event) => event.event_type === "bomba_round_prepared");
+  const latestBombaRoundEvents = latestBombaPrepared
+    ? bombaEvents.filter((event) => event.id >= latestBombaPrepared.id)
+    : [];
+  const latestBombaEvent = latestBombaRoundEvents[latestBombaRoundEvents.length - 1];
+  const bombaBasePayload = latestBombaPrepared?.public_payload ?? {};
+  const bombaLivePayload = latestBombaEvent?.public_payload ?? bombaBasePayload;
+  const bombaActiveIndex = bombaLivePayload.active_team_index === 1 ? 1 : 0;
+  const bombaStartedAt = typeof bombaLivePayload.started_at === "string"
+    ? Date.parse(bombaLivePayload.started_at) : Date.now();
+  const bombaDurationMs = typeof bombaLivePayload.duration_ms === "number"
+    ? bombaLivePayload.duration_ms : 60_000;
+  const bombaCompleted = latestBombaEvent?.event_type === "bomba_round_completed";
+  const bombaRemainingMs = bombaCompleted ? 0
+    : Math.max(0, bombaDurationMs - Math.max(0, clockNow + clockOffsetMs - bombaStartedAt));
+  const bombaWinnerId = bombaCompleted && typeof bombaLivePayload.winner_team_id === "string"
+    ? bombaLivePayload.winner_team_id : null;
+  const bombaAttempts = typeof bombaLivePayload.attempt_count === "number"
+    ? bombaLivePayload.attempt_count : 0;
+
 
   if (error && !room) {
     return (
@@ -244,6 +267,38 @@ export default function StudioPage() {
               ? `WYGRYWA ${teams.find((team) => team.id === nerdWinnerId)?.name ?? "DRUŻYNA"}`
               : `TERAZ ODPOWIADA: ${teams.find((team) => team.id === (nerdActiveIndex === 0 ? nerdBasePayload.team_one_id : nerdBasePayload.team_two_id))?.name ?? "DRUŻYNA"}`}</span>
             <strong>{nerdAttemptCount} PRÓB</strong>
+          </div>
+        </section>
+      )}
+
+      {latestBombaPrepared && (
+        <section className="tv-studio-roster tv-merlin-turn-live">
+          <div className="tv-roster-topline">
+            <span>BOMBA / WIELKI FINAŁ</span>
+            <strong>{bombaWinnerId ? "FINAŁ ZAKOŃCZONY" : "BOMBA W RUCHU"}</strong>
+          </div>
+          <div className="tv-studio-turn">
+            {bombaWinnerId
+              ? `WYGRYWA ${teams.find((team) => team.id === bombaWinnerId)?.name ?? "DRUŻYNA"}`
+              : formatRemainingTime(bombaRemainingMs)}
+          </div>
+          <div className="tv-team-grid">
+            <div className="tv-team-card">
+              <div className="tv-team-name"><strong>{teams.find((team) => team.id === bombaBasePayload.team_one_id)?.name ?? "DRUŻYNA 1"}</strong></div>
+              <div className="tv-team-players">
+                <span>{bombaActiveIndex === 0 && !bombaWinnerId ? "TRZYMA BOMBĘ" : "CZEKA"}</span>
+              </div>
+            </div>
+            <div className="tv-team-card">
+              <div className="tv-team-name"><strong>{teams.find((team) => team.id === bombaBasePayload.team_two_id)?.name ?? "DRUŻYNA 2"}</strong></div>
+              <div className="tv-team-players">
+                <span>{bombaActiveIndex === 1 && !bombaWinnerId ? "TRZYMA BOMBĘ" : "CZEKA"}</span>
+              </div>
+            </div>
+          </div>
+          <div className="tv-roster-topline">
+            <span>HASŁA W FINALE</span>
+            <strong>{typeof bombaLivePayload.prompts_used === "number" ? bombaLivePayload.prompts_used : 1}</strong>
           </div>
         </section>
       )}
