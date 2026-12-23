@@ -251,16 +251,22 @@ export default function ControlRoomPage() {
     setBombaRound(nextBombaRound);
     setNerdTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
-    setBombaTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
-    setBombaTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
-    setBombaDescriberOneId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[0]?.id ?? ""))
-      ? current : roster.players.find((player) => player.team_id === (roster.teams[0]?.id ?? ""))?.id ?? "");
-    setBombaGuesserOneId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[0]?.id ?? ""))
-      ? current : roster.players.filter((player) => player.team_id === (roster.teams[0]?.id ?? ""))[1]?.id ?? "");
-    setBombaDescriberTwoId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[1]?.id ?? ""))
-      ? current : roster.players.find((player) => player.team_id === (roster.teams[1]?.id ?? ""))?.id ?? "");
-    setBombaGuesserTwoId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[1]?.id ?? ""))
-      ? current : roster.players.filter((player) => player.team_id === (roster.teams[1]?.id ?? ""))[1]?.id ?? "");
+    const bombaTeamOne = roster.teams.some((team) => team.id === bombaTeamOneId)
+      ? bombaTeamOneId : roster.teams[0]?.id ?? "";
+    const bombaTeamTwo = roster.teams.some((team) => team.id === bombaTeamTwoId && team.id !== bombaTeamOne)
+      ? bombaTeamTwoId : roster.teams.find((team) => team.id !== bombaTeamOne)?.id ?? "";
+    setBombaTeamOneId(bombaTeamOne);
+    setBombaTeamTwoId(bombaTeamTwo);
+    const bombaMembersOne = roster.players.filter((player) => player.team_id === bombaTeamOne);
+    const bombaMembersTwo = roster.players.filter((player) => player.team_id === bombaTeamTwo);
+    setBombaDescriberOneId((current) => bombaMembersOne.some((player) => player.id === current)
+      ? current : bombaMembersOne[0]?.id ?? "");
+    setBombaGuesserOneId((current) => bombaMembersOne.some((player) => player.id === current && player.id !== bombaDescriberOneId)
+      ? current : bombaMembersOne.find((player) => player.id !== (bombaMembersOne[0]?.id ?? ""))?.id ?? "");
+    setBombaDescriberTwoId((current) => bombaMembersTwo.some((player) => player.id === current)
+      ? current : bombaMembersTwo[0]?.id ?? "");
+    setBombaGuesserTwoId((current) => bombaMembersTwo.some((player) => player.id === current && player.id !== bombaDescriberTwoId)
+      ? current : bombaMembersTwo.find((player) => player.id !== (bombaMembersTwo[0]?.id ?? ""))?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
@@ -341,6 +347,7 @@ export default function ControlRoomPage() {
     expiringBombaRoundId.current = bombaRound.id;
     void expireBombaRound(bombaRound.id, bombaRound.revision)
       .then(async (result) => {
+        await clearBombaPrivateRoles(bombaRound);
         await refresh();
         setNotice(`Bomba wybuchła! Wygrywa ${teams.find((team) => team.id === result.winner_team_id)?.name ?? "druga drużyna"}.`);
       })
@@ -743,6 +750,7 @@ export default function ControlRoomPage() {
       await refresh();
       setNotice(`Bomba wystartowała. Czas: ${Math.ceil(created.duration_ms / 1000)} s. Zegar nie resetuje się przy przekazaniu.`);
     } catch (error) {
+      await refresh().catch(() => undefined);
       setNotice(error instanceof Error ? error.message : "Nie udało się uruchomić finału Bomba.");
     } finally {
       setPending(false);
