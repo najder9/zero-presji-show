@@ -112,6 +112,59 @@ export function getUstaUstaRemainingWords(round: UstaUstaRound): number {
   return round.words.length - round.guessedWordIndexes.length;
 }
 
+export type UstaUstaTimedRound = {
+  round: UstaUstaRound;
+  startedAt: number;
+  status: "running" | "completed";
+  completedAt: number | null;
+};
+
+export function startUstaUstaTimer(round: UstaUstaRound, now: number): UstaUstaTimedRound {
+  if (!Number.isFinite(now) || now < 0) throw new Error("USTA_USTA_INVALID_TIMESTAMP");
+  return { round, startedAt: now, status: "running", completedAt: null };
+}
+
+export function getUstaUstaRemainingMs(state: UstaUstaTimedRound, now: number): number {
+  if (state.status === "completed") return 0;
+  if (!Number.isFinite(now) || now < state.startedAt) throw new Error("USTA_USTA_INVALID_TIMESTAMP");
+  return Math.max(0, state.round.durationMs - (now - state.startedAt));
+}
+
+/** Applies a guess against the authoritative round clock; no points after expiry. */
+export function submitTimedUstaUstaGuess(
+  state: UstaUstaTimedRound,
+  guess: string,
+  now: number
+): UstaUstaTimedRound & { accepted: boolean; scoreDelta: 0 | 1 } {
+  if (state.status !== "running") throw new Error("USTA_USTA_ROUND_NOT_RUNNING");
+  const remainingMs = getUstaUstaRemainingMs(state, now);
+  if (remainingMs <= 0) {
+    return {
+      ...state,
+      status: "completed",
+      completedAt: state.startedAt + state.round.durationMs,
+      accepted: false,
+      scoreDelta: 0
+    };
+  }
+  const result = recordUstaUstaGuess(state.round, guess);
+  return {
+    ...state,
+    round: result.round,
+    accepted: result.accepted,
+    scoreDelta: result.scoreDelta
+  };
+}
+
+export function completeUstaUstaRound(
+  state: UstaUstaTimedRound,
+  now: number
+): UstaUstaTimedRound {
+  if (state.status === "completed") return state;
+  if (!Number.isFinite(now) || now < state.startedAt) throw new Error("USTA_USTA_INVALID_TIMESTAMP");
+  return { ...state, status: "completed", completedAt: now };
+}
+
 /** Bomba gets one extra second for each point of the pre-finale lead. */
 export function getBombaDurationMs(teamOneScore: number, teamTwoScore: number): number {
   if (!Number.isSafeInteger(teamOneScore) || !Number.isSafeInteger(teamTwoScore)) {
