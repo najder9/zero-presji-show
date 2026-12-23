@@ -1238,15 +1238,15 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001
 -- Gra na P stores a one-minute player turn and keeps the target private to the clue-giver.
 select public.create_gra_na_p_round(
   :'room_id'::uuid, :'score_team_id'::uuid, :'player_one_id'::uuid, 'Żółw'
-) as gra_na_p_created \\gset
-select (:'gra_na_p_created'::jsonb ->> 'id') as gra_na_p_round_id \\gset
+) as gra_na_p_created \gset
+select (:'gra_na_p_created'::jsonb ->> 'id') as gra_na_p_round_id \gset
 select (public.get_active_gra_na_p_round(:'room_id'::uuid) ->> 'target_word') = 'Żółw'
-  as host_can_restore_gra_na_p_target \\gset
-\\if :host_can_restore_gra_na_p_target
-\\else
-  \\echo 'FAIL: host could not restore Gra na P target'
-  \\quit 1
-\\endif
+  as host_can_restore_gra_na_p_target \gset
+\if :host_can_restore_gra_na_p_target
+\else
+  \echo 'FAIL: host could not restore Gra na P target'
+  \quit 1
+\endif
 select public.set_player_private_state(
   :'room_id'::uuid, :'player_one_id'::uuid, 'gra-na-p',
   '{"role":"clue-giver","target_word":"Żółw"}'::jsonb
@@ -1254,41 +1254,41 @@ select public.set_player_private_state(
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
 select count(*) = 1 and max(private_payload ->> 'target_word') = 'Żółw'
   as gra_na_p_target_is_private_to_clue_giver
-from public.private_player_state where player_id=:'player_one_id'::uuid \\gset
-\\if :gra_na_p_target_is_private_to_clue_giver
-\\else
-  \\echo 'FAIL: Gra na P clue-giver did not receive private target'
-  \\quit 1
-\\endif
+from public.private_player_state where player_id=:'player_one_id'::uuid \gset
+\if :gra_na_p_target_is_private_to_clue_giver
+\else
+  \echo 'FAIL: Gra na P clue-giver did not receive private target'
+  \quit 1
+\endif
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
-select public.submit_gra_na_p_event(:'gra_na_p_round_id'::uuid,0,'correct','Pociag') as gra_na_p_correct \\gset
+select public.submit_gra_na_p_event(:'gra_na_p_round_id'::uuid,0,'correct','Pociag') as gra_na_p_correct \gset
 select (:'gra_na_p_correct'::jsonb ->> 'correct_count')::integer = 1
   and (:'gra_na_p_correct'::jsonb ->> 'target_word') = 'Pociag'
-  as gra_na_p_correct_answer_advances_target \\gset
-\\if :gra_na_p_correct_answer_advances_target
-\\else
-  \\echo 'FAIL: Gra na P correct answer did not advance target'
-  \\quit 1
-\\endif
-select public.submit_gra_na_p_event(:'gra_na_p_round_id'::uuid,1,'forfeit','Pies') as gra_na_p_forfeit \\gset
+  as gra_na_p_correct_answer_advances_target \gset
+\if :gra_na_p_correct_answer_advances_target
+\else
+  \echo 'FAIL: Gra na P correct answer did not advance target'
+  \quit 1
+\endif
+select public.submit_gra_na_p_event(:'gra_na_p_round_id'::uuid,1,'forfeit','Pies') as gra_na_p_forfeit \gset
 select (:'gra_na_p_forfeit'::jsonb ->> 'forfeited_count')::integer = 1
   and (:'gra_na_p_forfeit'::jsonb ->> 'target_word') = 'Pies'
-  as gra_na_p_invalid_clue_forfeits_without_score_penalty \\gset
-\\if :gra_na_p_invalid_clue_forfeits_without_score_penalty
-\\else
-  \\echo 'FAIL: Gra na P invalid clue did not replace target without penalty'
-  \\quit 1
-\\endif
+  as gra_na_p_invalid_clue_forfeits_without_score_penalty \gset
+\if :gra_na_p_invalid_clue_forfeits_without_score_penalty
+\else
+  \echo 'FAIL: Gra na P invalid clue did not replace target without penalty'
+  \quit 1
+\endif
 select count(*) = 0 as gra_na_p_target_not_leaked_to_public_events
 from public.game_events
 where room_id=:'room_id'::uuid
   and event_type in ('gra_na_p_round_prepared','gra_na_p_correct','gra_na_p_forfeited')
-  and public_payload ? 'target_word' \\gset
-\\if :gra_na_p_target_not_leaked_to_public_events
-\\else
-  \\echo 'FAIL: Gra na P target leaked into public events'
-  \\quit 1
-\\endif
+  and public_payload ? 'target_word' \gset
+\if :gra_na_p_target_not_leaked_to_public_events
+\else
+  \echo 'FAIL: Gra na P target leaked into public events'
+  \quit 1
+\endif
 
 -- The persisted generic engine is tested with a synthetic definition only.
 select public.create_competition_run(
