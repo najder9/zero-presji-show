@@ -511,6 +511,71 @@ export async function getActiveCompetitionRun(
   return data as PersistedCompetitionRun | null;
 }
 
+export type PersistedNerdRound = {
+  id: string;
+  room_id: string;
+  team_one_id: string;
+  team_two_id: string;
+  question: string;
+  remaining_ms_one: number;
+  remaining_ms_two: number;
+  active_team_index: 0 | 1;
+  accepted_answers: string[];
+  attempt_count: number;
+  status: "running" | "completed" | "aborted";
+  winner_team_id: string | null;
+  turn_started_at: string;
+  revision: number;
+  created_at: string;
+  completed_at: string | null;
+};
+
+export async function getActiveNerdRound(roomId: string): Promise<PersistedNerdRound | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_active_nerd_round", { p_room_id: roomId });
+  if (error) throw error;
+  return data as PersistedNerdRound | null;
+}
+
+export async function createNerdRound(roomId: string, teamOneId: string, teamTwoId: string, question: string): Promise<PersistedNerdRound> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_nerd_round", {
+    p_room_id: roomId, p_team_one_id: teamOneId, p_team_two_id: teamTwoId, p_question: question
+  });
+  if (error) throw error;
+  return data as PersistedNerdRound;
+}
+
+export async function submitPersistedNerdAnswer(
+  roundId: string, expectedRevision: number, answer: string, isCorrect: boolean
+): Promise<{
+  accepted: boolean; duplicate: boolean; expired: boolean; active_team_index: 0 | 1;
+  attempt_count: number; remaining_ms_one: number; remaining_ms_two: number;
+  accepted_answers: string[]; status: "running" | "completed"; turn_started_at: string; revision: number;
+}> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("submit_nerd_answer", {
+    p_round_id: roundId, p_expected_revision: expectedRevision, p_answer: answer, p_is_correct: isCorrect
+  });
+  if (error) throw error;
+  return data as {
+    accepted: boolean; duplicate: boolean; expired: boolean; active_team_index: 0 | 1;
+    attempt_count: number; remaining_ms_one: number; remaining_ms_two: number;
+    accepted_answers: string[]; status: "running" | "completed"; turn_started_at: string; revision: number;
+  };
+}
+
+export async function expirePersistedNerdRound(
+  roundId: string, expectedRevision: number
+): Promise<{ status: "completed"; winner_team_id: string; revision: number; attempt_count: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("expire_nerd_round", {
+    p_round_id: roundId, p_expected_revision: expectedRevision
+  });
+  if (error) throw error;
+  return data as { status: "completed"; winner_team_id: string; revision: number; attempt_count: number };
+}
+
 export type PersistedRevolverRound = {
   id: string;
   room_id: string;
