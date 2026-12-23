@@ -45,7 +45,7 @@ export async function getRoomPublicState(
   const { data, error } = await supabase
     .from("room_public_state")
     .select(
-      "room_id,status,max_players,team_count,host_mode,host_persona,created_at,expires_at"
+      "room_id,status,max_players,team_count,host_mode,host_persona,enabled_competitions,created_at,expires_at"
     )
     .eq("room_id", roomId)
     .single();
@@ -139,6 +139,13 @@ export async function updateRoomConfiguration(
   });
 
   if (error) throw error;
+}
+
+export async function setRoomCompetitions(roomId: string, competitionKeys: string[]): Promise<string[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("set_room_competitions", { p_room_id: roomId, p_competitions: competitionKeys });
+  if (error) throw error;
+  return (data ?? []) as string[];
 }
 
 export async function setRoomStatus(
