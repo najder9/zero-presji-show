@@ -10,7 +10,8 @@ import {
   recordUstaUstaGuess,
   createRevolverRound,
   submitRevolverGuess,
-  resolveMerlinForbiddenWords
+  resolveMerlinForbiddenWords,
+  resolveGraNaPClue
 } from "./competition-rules";
 
 describe("Usta Usta rules", () => {
