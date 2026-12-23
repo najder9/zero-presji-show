@@ -1569,7 +1569,16 @@ export default function ControlRoomPage() {
                   onChange={(event) => {
                     const id = event.target.value;
                     setBombaTeamOneId(id);
-                    if (id === bombaTeamTwoId) setBombaTeamTwoId(teams.find((team) => team.id !== id)?.id ?? "");
+                    const members = players.filter((player) => player.team_id === id);
+                    setBombaDescriberOneId(members[0]?.id ?? "");
+                    setBombaGuesserOneId(members[1]?.id ?? "");
+                    if (id === bombaTeamTwoId) {
+                      const other = teams.find((team) => team.id !== id)?.id ?? "";
+                      setBombaTeamTwoId(other);
+                      const otherMembers = players.filter((player) => player.team_id === other);
+                      setBombaDescriberTwoId(otherMembers[0]?.id ?? "");
+                      setBombaGuesserTwoId(otherMembers[1]?.id ?? "");
+                    }
                   }}>
                   <option value="">Wybierz drużynę</option>
                   {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
@@ -1579,7 +1588,13 @@ export default function ControlRoomPage() {
                 <label htmlFor="bomba-team-two">Drużyna 2</label>
                 <select id="bomba-team-two" className="merlin-turn-select" value={bombaTeamTwoId}
                   disabled={pending || bombaRound?.status === "running"}
-                  onChange={(event) => setBombaTeamTwoId(event.target.value)}>
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setBombaTeamTwoId(id);
+                    const members = players.filter((player) => player.team_id === id);
+                    setBombaDescriberTwoId(members[0]?.id ?? "");
+                    setBombaGuesserTwoId(members[1]?.id ?? "");
+                  }}>
                   <option value="">Wybierz drugą drużynę</option>
                   {teams.filter((team) => team.id !== bombaTeamOneId).map((team) =>
                     <option key={team.id} value={team.id}>{team.name}</option>
