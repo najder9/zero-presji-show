@@ -647,6 +647,16 @@ export default function ControlRoomPage() {
       const team = teams.find((item) => item.id === payload.team_id);
       return `${team?.name ?? "Drużyna"}: ${delta > 0 ? "+" : ""}${delta} pkt.`;
     }
+    if (event.event_type === "usta_usta_word_guessed") {
+      const team = teams.find((item) => item.id === payload.team_id);
+      return `${team?.name ?? "Drużyna"}: +1 pkt za słowo Usta Usta.`;
+    }
+    if (event.event_type === "usta_usta_round_completed") {
+      const team = teams.find((item) => item.id === payload.team_id);
+      const score = typeof payload.score === "number" ? payload.score : 0;
+      const total = typeof payload.total_words === "number" ? payload.total_words : 0;
+      return `Usta Usta zakończone — ${team?.name ?? "Drużyna"}: ${score}/${total} słów.`;
+    }
     if (event.event_type === "usta_usta_round_prepared") {
       const guesser = players.find((player) => player.id === payload.guesser_player_id)?.nickname ?? "Zgadujący";
       const mouther = players.find((player) => player.id === payload.mouther_player_id)?.nickname ?? "Pokazujący";
