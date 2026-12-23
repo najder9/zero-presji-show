@@ -480,6 +480,14 @@ select (:'revolver_won'::jsonb ->> 'winner_team_id')::uuid = :'revolver_team_two
   \echo 'FAIL: Rewolwer winner or attempt count was not persisted'
   \quit 1
 \endif
+select (public.get_active_revolver_round(:'room_id'::uuid) ->> 'status') = 'completed'
+  and (public.get_active_revolver_round(:'room_id'::uuid) ->> 'winner_team_id')::uuid = :'revolver_team_two_id'::uuid
+  as revolver_completed_result_restores_after_reload \gset
+\if :revolver_completed_result_restores_after_reload
+\else
+  \echo 'FAIL: completed Rewolwer result was not restored after reload'
+  \quit 1
+\endif
 
 
 
