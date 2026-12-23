@@ -234,3 +234,25 @@ describe("Rewolwer", () => {
     expect(() => submitRevolverGuess(round(), "!!!")).toThrow("REVOLVER_GUESS_EMPTY");
   });
 });
+
+describe("Gra na P", () => {
+  it("accepts a clue whose words all begin with P", () => {
+    expect(resolveGraNaPClue("Piękny poranek")).toEqual({
+      valid: true,
+      targetForfeited: false,
+      scoreDelta: 0
+    });
+  });
+
+  it("forfeits the current target when any clue word does not begin with P", () => {
+    expect(resolveGraNaPClue("Piękny dzień")).toEqual({
+      valid: false,
+      targetForfeited: true,
+      scoreDelta: 0
+    });
+  });
+
+  it("rejects an empty clue", () => {
+    expect(() => resolveGraNaPClue(" !!! ")).toThrow("GRA_NA_P_EMPTY_CLUE");
+  });
+});
