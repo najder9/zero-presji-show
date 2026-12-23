@@ -88,5 +88,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223000400_revolver_round_persistence.sql
       - name: Apply Gra Nerda clock persistence migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223000500_nerd_clock_persistence.sql
+      - name: Apply Bomba finale persistence migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223000600_bomba_round_persistence.sql
       - name: Verify lobby lifecycle and data isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/room_lobby_smoke.sql
