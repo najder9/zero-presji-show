@@ -18,7 +18,7 @@ function normalizeWord(value: string): string {
   return value
     .normalize("NFC")
     .toLocaleLowerCase("pl-PL")
-    .replace(/^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$/gu, "");
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 }
 
 /** Creates a 60-second lip-reading round. The prompt stays in the host-side state. */
@@ -32,7 +32,7 @@ export function createUstaUstaRound(input: {
   const teamId = input.teamId.trim();
   const guesserPlayerId = input.guesserPlayerId.trim();
   const moutherPlayerId = input.moutherPlayerId.trim();
-  const words = input.prompt.match(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)?/gu) ?? [];
+  const words = input.prompt.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)?/gu) ?? [];
 
   if (!teamId || !guesserPlayerId || !moutherPlayerId) {
     throw new Error("USTA_USTA_REQUIRED_PLAYER");
