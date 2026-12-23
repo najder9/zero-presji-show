@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import type { RoomPlayer, RoomPublicState } from "@/lib/domain/room";
 import { competitionCatalog } from "@/lib/content/competition-catalog";
 import type { Team } from "@/lib/domain/lobby";
-import { authorizeStudio, getActiveCompetitionRun, getActiveMerlinTurn, getServerClockOffsetMs, getRoomPublicState, getRoomRoster, getRoomScores, subscribeToRoom, type PersistedCompetitionRun, type PersistedMerlinTurn, type TeamScore } from "@/lib/supabase/room-api";
+import { authorizeStudio, getActiveCompetitionRun, getActiveMerlinTurn, getServerClockOffsetMs, getRoomPublicState, getRoomRoster, getRoomScores, getRecentRoomEvents, subscribeToRoom, type RoomEvent, type PersistedCompetitionRun, type PersistedMerlinTurn, type TeamScore } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
 
@@ -24,6 +24,7 @@ export default function StudioPage() {
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [scores, setScores] = useState<TeamScore[]>([]);
+  const [roomEvents, setRoomEvents] = useState<RoomEvent[]>([]);
   const [activeRun, setActiveRun] = useState<PersistedCompetitionRun | null>(null);
   const [activeMerlinTurn, setActiveMerlinTurn] = useState<PersistedMerlinTurn | null>(null);
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -32,10 +33,11 @@ export default function StudioPage() {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextRun, nextMerlinTurn, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextEvents, nextRun, nextMerlinTurn, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
+      getRecentRoomEvents(roomId, 50),
       getActiveCompetitionRun(roomId),
       getActiveMerlinTurn(roomId),
       getServerClockOffsetMs().catch(() => 0)
@@ -44,6 +46,7 @@ export default function StudioPage() {
     setPlayers(roster.players);
     setTeams(roster.teams);
     setScores(nextScores);
+    setRoomEvents(nextEvents);
     setActiveRun(nextRun);
     setActiveMerlinTurn(nextMerlinTurn);
     setClockOffsetMs(serverClockOffset);
@@ -99,6 +102,26 @@ export default function StudioPage() {
       unsubscribe?.();
     };
   }, [refresh, roomId]);
+
+  const revolverEvents = roomEvents
+    .filter((event) => event.event_type.startsWith("revolver_"))
+    .sort((a, b) => a.id - b.id);
+  const latestRevolverPrepared = [...revolverEvents].reverse()
+    .find((event) => event.event_type === "revolver_round_prepared");
+  const latestRevolverRoundEvents = latestRevolverPrepared
+    ? revolverEvents.filter((event) => event.id >= latestRevolverPrepared.id)
+    : [];
+  const latestRevolverEvent = latestRevolverRoundEvents[latestRevolverRoundEvents.length - 1];
+  const revolverPayload = latestRevolverPrepared?.public_payload ?? {};
+  const revolverActiveIndex = latestRevolverEvent?.event_type === "revolver_attempt_missed" &&
+    latestRevolverEvent.public_payload.active_team_index === 1 ? 1 : 0;
+  const revolverWinnerId = latestRevolverEvent?.event_type === "revolver_round_completed" &&
+    typeof latestRevolverEvent.public_payload.winner_team_id === "string"
+    ? latestRevolverEvent.public_payload.winner_team_id : null;
+  const revolverActiveTeamId = revolverActiveIndex === 0
+    ? revolverPayload.team_one_id : revolverPayload.team_two_id;
+  const revolverAttempts = latestRevolverEvent && typeof latestRevolverEvent.public_payload.attempt_count === "number"
+    ? latestRevolverEvent.public_payload.attempt_count : 0;
 
   if (error && !room) {
     return (
@@ -171,6 +194,35 @@ export default function StudioPage() {
               ) : null;
             })}
           </div>
+        </section>
+      )}
+
+      {latestRevolverPrepared && (
+        <section className="tv-studio-roster tv-merlin-turn-live">
+          <div className="tv-roster-topline">
+            <span>REWOLWER / POJEDYNEK DRUŻYN</span>
+            <strong>{revolverWinnerId ? "RUNDA ZAKOŃCZONA" : "BEZ LIMITU CZASU"}</strong>
+          </div>
+          <div className="tv-studio-turn">
+            {revolverWinnerId
+              ? `WYGRYWA ${teams.find((team) => team.id === revolverWinnerId)?.name ?? "DRUŻYNA"}`
+              : `TERAZ PRÓBUJE: ${teams.find((team) => team.id === revolverActiveTeamId)?.name ?? "DRUŻYNA"}`}
+          </div>
+          <div className="tv-team-grid">
+            <div className="tv-team-card">
+              <div className="tv-team-name"><strong>{teams.find((team) => team.id === revolverPayload.team_one_id)?.name ?? "DRUŻYNA 1"}</strong></div>
+              <div className="tv-team-players">
+                <span>Podpowiada: {players.find((player) => player.id === revolverPayload.clue_giver_one_id)?.nickname ?? "—"}</span>
+              </div>
+            </div>
+            <div className="tv-team-card">
+              <div className="tv-team-name"><strong>{teams.find((team) => team.id === revolverPayload.team_two_id)?.name ?? "DRUŻYNA 2"}</strong></div>
+              <div className="tv-team-players">
+                <span>Podpowiada: {players.find((player) => player.id === revolverPayload.clue_giver_two_id)?.nickname ?? "—"}</span>
+              </div>
+            </div>
+          </div>
+          <div className="tv-roster-topline"><span>LICZBA PRÓB</span><strong>{revolverAttempts}</strong></div>
         </section>
       )}
 
