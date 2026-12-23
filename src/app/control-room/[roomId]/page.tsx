@@ -780,6 +780,21 @@ export default function ControlRoomPage() {
       const team = teams.find((item) => item.id === payload.team_id);
       return `${team?.name ?? "Drużyna"}: ${delta > 0 ? "+" : ""}${delta} pkt.`;
     }
+    if (event.event_type === "revolver_round_prepared") {
+      const first = teams.find((team) => team.id === payload.team_one_id)?.name ?? "Drużyna 1";
+      const second = teams.find((team) => team.id === payload.team_two_id)?.name ?? "Drużyna 2";
+      return `Rewolwer przygotowany: ${first} kontra ${second}. Hasło wysłano podpowiadającym.`;
+    }
+    if (event.event_type === "revolver_attempt_missed") {
+      const activeIndex = payload.active_team_index === 1 ? 1 : 0;
+      const team = teams.find((item) => item.id === (activeIndex === 0 ? payload.team_one_id : payload.team_two_id));
+      return `Rewolwer: kolejna próba przechodzi na ${team?.name ?? "drugą drużynę"}.`;
+    }
+    if (event.event_type === "revolver_round_completed") {
+      const team = teams.find((item) => item.id === payload.winner_team_id);
+      const attempts = typeof payload.attempt_count === "number" ? payload.attempt_count : 0;
+      return `Rewolwer wygrany przez ${team?.name ?? "drużynę"} po ${attempts} próbach.`;
+    }
     if (event.event_type === "usta_usta_word_guessed") {
       const team = teams.find((item) => item.id === payload.team_id);
       return `${team?.name ?? "Drużyna"}: +1 pkt za słowo Usta Usta.`;
@@ -1222,6 +1237,111 @@ export default function ControlRoomPage() {
                 )}
               </>
             )}
+          </div>
+
+          <div className="panel merlin-deck-panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">REWOLWER / PRZYGOTOWANIE RUNDY</p>
+                <h2>Jedno hasło, dwie drużyny</h2>
+              </div>
+              <span className="panel-counter">BEZ LIMITU CZASU</span>
+            </div>
+            <p className="room-hint">Wybierz dwie drużyny i po jednym podpowiadającym. Obaj podpowiadający otrzymają to samo hasło na prywatny ekran. Drużyny próbują na zmianę; po błędnej odpowiedzi kolej przechodzi na drugą stronę.</p>
+            <div className="engine-run-controls">
+              <div className="room-config-select">
+                <label htmlFor="revolver-team-one">Drużyna 1</label>
+                <select id="revolver-team-one" className="merlin-turn-select" value={revolverTeamOneId} disabled={pending || revolverRound?.status === "running"}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setRevolverTeamOneId(id);
+                    setRevolverClueGiverOneId(players.find((player) => player.team_id === id)?.id ?? "");
+                    if (id === revolverTeamTwoId) {
+                      const other = teams.find((team) => team.id !== id && players.some((player) => player.team_id === team.id))?.id ?? "";
+                      setRevolverTeamTwoId(other);
+                      setRevolverClueGiverTwoId(players.find((player) => player.team_id === other)?.id ?? "");
+                    }
+                  }}>
+                  <option value="">Wybierz drużynę</option>
+                  {teams.filter((team) => players.some((player) => player.team_id === team.id)).map((team) =>
+                    <option key={team.id} value={team.id}>{team.name}</option>
+                  )}
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="revolver-team-two">Drużyna 2</label>
+                <select id="revolver-team-two" className="merlin-turn-select" value={revolverTeamTwoId} disabled={pending || revolverRound?.status === "running"}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setRevolverTeamTwoId(id);
+                    setRevolverClueGiverTwoId(players.find((player) => player.team_id === id)?.id ?? "");
+                  }}>
+                  <option value="">Wybierz drugą drużynę</option>
+                  {teams.filter((team) => team.id !== revolverTeamOneId && players.some((player) => player.team_id === team.id)).map((team) =>
+                    <option key={team.id} value={team.id}>{team.name}</option>
+                  )}
+                </select>
+              </div>
+            </div>
+            <div className="engine-run-controls">
+              <div className="room-config-select">
+                <label htmlFor="revolver-clue-one">Podpowiadający — {teams.find((team) => team.id === revolverTeamOneId)?.name ?? "Drużyna 1"}</label>
+                <select id="revolver-clue-one" className="merlin-turn-select" value={revolverClueGiverOneId} disabled={pending || revolverRound?.status === "running" || !revolverTeamOneId}
+                  onChange={(event) => setRevolverClueGiverOneId(event.target.value)}>
+                  <option value="">Wybierz osobę</option>
+                  {players.filter((player) => player.team_id === revolverTeamOneId).map((player) =>
+                    <option key={player.id} value={player.id}>{player.nickname}</option>
+                  )}
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="revolver-clue-two">Podpowiadający — {teams.find((team) => team.id === revolverTeamTwoId)?.name ?? "Drużyna 2"}</label>
+                <select id="revolver-clue-two" className="merlin-turn-select" value={revolverClueGiverTwoId} disabled={pending || revolverRound?.status === "running" || !revolverTeamTwoId}
+                  onChange={(event) => setRevolverClueGiverTwoId(event.target.value)}>
+                  <option value="">Wybierz osobę</option>
+                  {players.filter((player) => player.team_id === revolverTeamTwoId).map((player) =>
+                    <option key={player.id} value={player.id}>{player.nickname}</option>
+                  )}
+                </select>
+              </div>
+            </div>
+            <label className="score-reason-label" htmlFor="revolver-secret">Tajne hasło (jedno słowo)</label>
+            <input id="revolver-secret" className="score-reason-input" value={revolverSecretWord}
+              onChange={(event) => setRevolverSecretWord(event.target.value)} disabled={pending || revolverRound?.status === "running"}
+              placeholder="Hasło widoczne tylko dla prowadzącego i podpowiadających" />
+            {revolverRound?.status === "running" ? (
+              <div className="usta-live-controls">
+                <div className="room-setting">
+                  <span>Teraz próbuje</span>
+                  <strong>{teams.find((team) => team.id === (revolverRound.active_team_index === 0 ? revolverRound.team_one_id : revolverRound.team_two_id))?.name ?? "Drużyna"}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Podpowiadający</span>
+                  <strong>{players.find((player) => player.id === (revolverRound.active_team_index === 0 ? revolverRound.clue_giver_one_id : revolverRound.clue_giver_two_id))?.nickname ?? "—"}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>Liczba prób</span>
+                  <strong>{revolverRound.attempt_count}</strong>
+                </div>
+                <label className="score-reason-label" htmlFor="revolver-guess">Odpowiedź drużyny</label>
+                <input id="revolver-guess" className="score-reason-input" value={revolverGuessInput}
+                  onChange={(event) => setRevolverGuessInput(event.target.value)} disabled={pending}
+                  onKeyDown={(event) => { if (event.key === "Enter") void submitRevolverAttempt(); }}
+                  placeholder="Jedno słowo — odpowiedź drużyny" />
+                <button className="button button-secondary" type="button" disabled={pending || !revolverGuessInput.trim()}
+                  onClick={() => void submitRevolverAttempt()}>Rozlicz próbę</button>
+              </div>
+            ) : revolverRound?.status === "completed" ? (
+              <div className="room-setting">
+                <span>Zwycięzca rundy</span>
+                <strong>{teams.find((team) => team.id === revolverRound.winner_team_id)?.name ?? "—"} · {revolverRound.attempt_count} prób</strong>
+              </div>
+            ) : null}
+            <button className="button button-launch" type="button"
+              disabled={pending || room?.status !== "in_progress" || !revolverTeamOneId || !revolverTeamTwoId || revolverTeamOneId === revolverTeamTwoId || !revolverClueGiverOneId || !revolverClueGiverTwoId || revolverClueGiverOneId === revolverClueGiverTwoId || !revolverSecretWord.trim() || revolverRound?.status === "running"}
+              onClick={() => void prepareRevolverRound()}>
+              Przygotuj Rewolwer <span>→</span>
+            </button>
           </div>
 
           <div className="panel merlin-deck-panel">
