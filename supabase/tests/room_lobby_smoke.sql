@@ -430,6 +430,54 @@ select (public.complete_usta_usta_round(:'usta_round_id'::uuid, 1)->>'status') =
   \quit 1
 \endif
 
+-- Rewolwer persists alternating attempts while keeping the secret word private.
+select id as revolver_team_two_id from public.teams
+where room_id=:'room_id'::uuid and id<>:'score_team_id'::uuid
+order by sort_order limit 1 \gset
+select public.assign_player_team(:'room_id'::uuid, :'player_two_id'::uuid, :'revolver_team_two_id'::uuid);
+select public.create_revolver_round(
+  :'room_id'::uuid, :'score_team_id'::uuid, :'revolver_team_two_id'::uuid,
+  :'player_one_id'::uuid, :'player_two_id'::uuid, 'rewolwer'
+) as revolver_created \gset
+select (:'revolver_created'::jsonb ->> 'id') as revolver_round_id \gset
+select (public.get_active_revolver_round(:'room_id'::uuid) ->> 'secret_word') = 'rewolwer'
+  as host_can_restore_revolver_secret \gset
+\if :host_can_restore_revolver_secret
+\else
+  \echo 'FAIL: host could not restore active Rewolwer round'
+  \quit 1
+\endif
+select not has_table_privilege(current_user, 'public.revolver_rounds', 'SELECT')
+  as revolver_secret_table_is_private \gset
+\if :revolver_secret_table_is_private
+\else
+  \echo 'FAIL: authenticated user can directly read private Rewolwer secret words'
+  \quit 1
+\endif
+select (public.submit_revolver_guess(:'revolver_round_id'::uuid,0,'pistolet')->>'correct')::boolean = false
+  as revolver_wrong_guess_advances_turn \gset
+\if :revolver_wrong_guess_advances_turn
+\else
+  \echo 'FAIL: incorrect Rewolwer guess did not advance to the other team'
+  \quit 1
+\endif
+select (public.submit_revolver_guess(:'revolver_round_id'::uuid,1,'REWOLWER')->>'correct')::boolean
+  as revolver_correct_guess_wins \gset
+\if :revolver_correct_guess_wins
+\else
+  \echo 'FAIL: correct Rewolwer guess did not end the round'
+  \quit 1
+\endif
+select winner_team_id=:'revolver_team_two_id'::uuid and status='completed' and attempt_count=2
+  as revolver_winner_and_attempts_persisted
+from public.revolver_rounds where id=:'revolver_round_id'::uuid \gset
+\if :revolver_winner_and_attempts_persisted
+\else
+  \echo 'FAIL: Rewolwer winner or attempt count was not persisted'
+  \quit 1
+\endif
+
+
 
 
 -- The card bank/history are private; hosts deal a card into one player's existing private state.
