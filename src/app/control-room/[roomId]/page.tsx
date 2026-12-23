@@ -412,7 +412,12 @@ export default function ControlRoomPage() {
       setUstaMoutherId("");
       return;
     }
-    const shuffled = [...members].sort(() => Math.random() - 0.5);
+    // Fisher–Yates gives every player pair an unbiased random ordering.
+    const shuffled = [...members];
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+    }
     setUstaGuesserId(shuffled[0].id);
     setUstaMoutherId(shuffled[1].id);
   }
