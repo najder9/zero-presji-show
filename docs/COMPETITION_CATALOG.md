@@ -14,7 +14,7 @@ To jest jedyny aktywny katalog konkurencji w aplikacji. Nazwy spoza listy nie mo
 | 4 | Gra na P | Rdzeń potwierdzony: podpowiedzi wyłącznie słowami na P, minuta na osobę, błędne słowo przepala hasło |
 | 5 | Rewolwer | Naprzemienne próby, wspólne hasło, podpowiadający z każdej drużyny, bez limitu czasu; prototyp rundy i prywatnych haseł działa; punktacja rundy nadal nieustalona |
 | 6 | Cicho tam | Potwierdzono ciszę i wyłącznie pokazywanie; bez rysowania |
-| 7 | Gra Nerda | Wariant B ustalony: drużynowe zegary szachowe po 20 s; odpowiedzi naprzemienne; pula czasu maleje do zera |
+| 7 | Gra Nerda | Wariant B: dwa serwerowe zegary po 20 s; poprawna, unikalna odpowiedź przekazuje ruch; prowadzący ocenia odpowiedź; Studio pokazuje pytanie i oba zegary |
 | 8 | Usta Usta | Jedna osoba w słuchawkach zgaduje, druga z tej samej drużyny mówi hasło ruchem ust; 60 s, 1 pkt za słowo; potem gra druga drużyna |
 
 ## Wyłączone z katalogu
