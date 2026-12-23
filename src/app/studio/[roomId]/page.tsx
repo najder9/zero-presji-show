@@ -169,6 +169,27 @@ export default function StudioPage() {
     ? bombaLivePayload.winner_team_id : null;
   const bombaAttempts = typeof bombaLivePayload.attempt_count === "number"
     ? bombaLivePayload.attempt_count : 0;
+  const graNaPEvents = roomEvents.filter((event) => event.event_type.startsWith("gra_na_p_"))
+    .sort((a, b) => a.id - b.id);
+  const latestGraNaPPrepared = [...graNaPEvents].reverse()
+    .find((event) => event.event_type === "gra_na_p_round_prepared");
+  const latestGraNaPRoundEvents = latestGraNaPPrepared
+    ? graNaPEvents.filter((event) => event.id >= latestGraNaPPrepared.id)
+    : [];
+  const latestGraNaPEvent = latestGraNaPRoundEvents[latestGraNaPRoundEvents.length - 1];
+  const graNaPBasePayload = latestGraNaPPrepared?.public_payload ?? {};
+  const graNaPLivePayload = latestGraNaPEvent?.public_payload ?? graNaPBasePayload;
+  const graNaPStartedAt = typeof graNaPLivePayload.started_at === "string"
+    ? Date.parse(graNaPLivePayload.started_at) : Date.now();
+  const graNaPDurationMs = typeof graNaPLivePayload.duration_ms === "number"
+    ? graNaPLivePayload.duration_ms : 60_000;
+  const graNaPCompleted = latestGraNaPEvent?.event_type === "gra_na_p_round_completed";
+  const graNaPRemainingMs = graNaPCompleted ? 0
+    : Math.max(0, graNaPDurationMs - Math.max(0, clockNow + clockOffsetMs - graNaPStartedAt));
+  const graNaPCorrectCount = typeof graNaPLivePayload.correct_count === "number"
+    ? graNaPLivePayload.correct_count : 0;
+  const graNaPForfeitedCount = typeof graNaPLivePayload.forfeited_count === "number"
+    ? graNaPLivePayload.forfeited_count : 0;
 
 
   if (error && !room) {
@@ -267,6 +288,30 @@ export default function StudioPage() {
               ? `WYGRYWA ${teams.find((team) => team.id === nerdWinnerId)?.name ?? "DRUŻYNA"}`
               : `TERAZ ODPOWIADA: ${teams.find((team) => team.id === (nerdActiveIndex === 0 ? nerdBasePayload.team_one_id : nerdBasePayload.team_two_id))?.name ?? "DRUŻYNA"}`}</span>
             <strong>{nerdAttemptCount} PRÓB</strong>
+          </div>
+        </section>
+      )}
+
+      {latestGraNaPPrepared && (
+        <section className="tv-studio-roster tv-merlin-turn-live">
+          <div className="tv-roster-topline">
+            <span>GRA NA P / RUNDA PODPOWIADAJĄCEGO</span>
+            <strong>{graNaPCompleted ? "MINUTA ZAKOŃCZONA" : "60 SEKUND"}</strong>
+          </div>
+          <div className="tv-studio-turn">
+            {graNaPCompleted ? "KONIEC CZASU" : formatRemainingTime(graNaPRemainingMs)}
+          </div>
+          <div className="tv-team-grid">
+            <div className="tv-team-card">
+              <div className="tv-team-name"><strong>{teams.find((team) => team.id === graNaPBasePayload.team_id)?.name ?? "DRUŻYNA"}</strong></div>
+              <div className="tv-team-players">
+                <span>Podpowiada: {players.find((player) => player.id === graNaPLivePayload.clue_giver_id)?.nickname ?? "—"}</span>
+              </div>
+            </div>
+          </div>
+          <div className="tv-roster-topline">
+            <span>ZALICZONE HASŁA / UTRACONE</span>
+            <strong>{graNaPCorrectCount} / {graNaPForfeitedCount}</strong>
           </div>
         </section>
       )}
