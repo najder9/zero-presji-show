@@ -1115,32 +1115,32 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001
 select public.create_bomba_round(
   :'room_id'::uuid, :'score_team_id'::uuid, :'revolver_team_two_id'::uuid,
   0, 'Pierwsze haslo'
-) as bomba_created \\gset
-select (:'bomba_created'::jsonb ->> 'id') as bomba_round_id \\gset
+) as bomba_created \gset
+select (:'bomba_created'::jsonb ->> 'id') as bomba_round_id \gset
 select (public.get_active_bomba_round(:'room_id'::uuid) ->> 'current_prompt') = 'Pierwsze haslo'
-  as host_can_restore_bomba_prompt \\gset
-\\if :host_can_restore_bomba_prompt
-\\else
-  \\echo 'FAIL: host could not restore the Bomba prompt after reload'
-  \\quit 1
-\\endif
+  as host_can_restore_bomba_prompt \gset
+\if :host_can_restore_bomba_prompt
+\else
+  \echo 'FAIL: host could not restore the Bomba prompt after reload'
+  \quit 1
+\endif
 select not has_table_privilege(current_user, 'public.bomba_rounds', 'SELECT')
-  as bomba_round_table_is_private \\gset
-\\if :bomba_round_table_is_private
-\\else
-  \\echo 'FAIL: authenticated user can directly read private Bomba round state'
-  \\quit 1
-\\endif
+  as bomba_round_table_is_private \gset
+\if :bomba_round_table_is_private
+\else
+  \echo 'FAIL: authenticated user can directly read private Bomba round state'
+  \quit 1
+\endif
 select (
   select duration_ms = 60000 + abs(score_one_at_start-score_two_at_start)*1000
     and score_one_at_start = (select score from public.game_scores where room_id=:'room_id'::uuid and team_id=:'score_team_id'::uuid)
   from public.bomba_rounds where id=:'bomba_round_id'::uuid
-) as bomba_duration_uses_frozen_score_gap \\gset
-\\if :bomba_duration_uses_frozen_score_gap
-\\else
-  \\echo 'FAIL: Bomba duration did not use the frozen score gap'
-  \\quit 1
-\\endif
+) as bomba_duration_uses_frozen_score_gap \gset
+\if :bomba_duration_uses_frozen_score_gap
+\else
+  \echo 'FAIL: Bomba duration did not use the frozen score gap'
+  \quit 1
+\endif
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
 do $bomba_host_gate$
 declare rejected boolean := false;
@@ -1154,37 +1154,37 @@ begin
 end;
 $bomba_host_gate$;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
-select public.submit_bomba_answer(:'bomba_round_id'::uuid,0,false,null) as bomba_wrong \\gset
+select public.submit_bomba_answer(:'bomba_round_id'::uuid,0,false,null) as bomba_wrong \gset
 select (:'bomba_wrong'::jsonb ->> 'accepted')::boolean = false
   and (:'bomba_wrong'::jsonb ->> 'active_team_index')::integer = 0
   and (:'bomba_wrong'::jsonb ->> 'prompts_used')::integer = 1
-  as bomba_wrong_answer_keeps_bomb_and_prompt \\gset
-\\if :bomba_wrong_answer_keeps_bomb_and_prompt
-\\else
-  \\echo 'FAIL: wrong Bomba answer changed the holder or prompt'
-  \\quit 1
-\\endif
-select public.submit_bomba_answer(:'bomba_round_id'::uuid,1,true,'Drugie haslo') as bomba_passed \\gset
+  as bomba_wrong_answer_keeps_bomb_and_prompt \gset
+\if :bomba_wrong_answer_keeps_bomb_and_prompt
+\else
+  \echo 'FAIL: wrong Bomba answer changed the holder or prompt'
+  \quit 1
+\endif
+select public.submit_bomba_answer(:'bomba_round_id'::uuid,1,true,'Drugie haslo') as bomba_passed \gset
 select (:'bomba_passed'::jsonb ->> 'accepted')::boolean
   and (:'bomba_passed'::jsonb ->> 'active_team_index')::integer = 1
   and (:'bomba_passed'::jsonb ->> 'prompts_used')::integer = 2
   and (:'bomba_passed'::jsonb ->> 'current_prompt') = 'Drugie haslo'
-  as bomba_correct_answer_passes_bomb \\gset
-\\if :bomba_correct_answer_passes_bomb
-\\else
-  \\echo 'FAIL: correct Bomba answer did not pass the bomb and load a new prompt'
-  \\quit 1
-\\endif
+  as bomba_correct_answer_passes_bomb \gset
+\if :bomba_correct_answer_passes_bomb
+\else
+  \echo 'FAIL: correct Bomba answer did not pass the bomb and load a new prompt'
+  \quit 1
+\endif
 select count(*) = 0 as bomba_prompt_not_leaked_to_public_events
 from public.game_events
 where room_id=:'room_id'::uuid
   and event_type in ('bomba_round_prepared','bomba_passed','bomba_wrong_answer')
-  and public_payload ? 'current_prompt' \\gset
-\\if :bomba_prompt_not_leaked_to_public_events
-\\else
-  \\echo 'FAIL: private Bomba prompt leaked into the public event stream'
-  \\quit 1
-\\endif
+  and public_payload ? 'current_prompt' \gset
+\if :bomba_prompt_not_leaked_to_public_events
+\else
+  \echo 'FAIL: private Bomba prompt leaked into the public event stream'
+  \quit 1
+\endif
 
 -- The persisted generic engine is tested with a synthetic definition only.
 select public.create_competition_run(
