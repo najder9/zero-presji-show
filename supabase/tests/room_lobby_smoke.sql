@@ -375,6 +375,63 @@ select public.record_public_event(
 
 select public.set_room_status(:'room_id'::uuid, 'in_progress');
 
+-- Usta Usta stores the prompt privately, starts a server clock and awards points atomically.
+select public.assign_player_team(:'room_id'::uuid, :'player_two_id'::uuid, :'score_team_id'::uuid);
+select public.create_usta_usta_round(
+  :'room_id'::uuid,
+  :'score_team_id'::uuid,
+  :'player_one_id'::uuid,
+  :'player_two_id'::uuid,
+  'Kot goni psa',
+  array['Kot','goni','psa']::text[]
+) as usta_created \gset
+select (:'usta_created'::jsonb ->> 'id') as usta_round_id \gset
+select (public.get_active_usta_usta_round(:'room_id'::uuid) ->> 'prompt') = 'Kot goni psa'
+  as host_can_restore_private_usta_prompt \gset
+\if :host_can_restore_private_usta_prompt
+\else
+  \echo 'FAIL: host could not restore active Usta Usta round after reload'
+  \quit 1
+\endif
+select not has_table_privilege(current_user, 'public.usta_usta_rounds', 'SELECT')
+  as usta_round_table_is_private \gset
+\if :usta_round_table_is_private
+\else
+  \echo 'FAIL: authenticated user can directly read private Usta Usta prompts'
+  \quit 1
+\endif
+select (public.submit_usta_usta_guess(:'usta_round_id'::uuid, 0, 'KOT')->>'accepted')::boolean
+  as usta_correct_guess_accepted \gset
+\if :usta_correct_guess_accepted
+\else
+  \echo 'FAIL: correct Usta Usta word was not accepted'
+  \quit 1
+\endif
+select (public.submit_usta_usta_guess(:'usta_round_id'::uuid, 1, 'kot')->>'accepted')::boolean = false
+  as usta_duplicate_guess_rejected \gset
+\if :usta_duplicate_guess_rejected
+\else
+  \echo 'FAIL: duplicate Usta Usta word was scored twice'
+  \quit 1
+\endif
+select score = 3 from public.game_scores
+where room_id = :'room_id'::uuid and team_id = :'score_team_id'::uuid
+  as usta_score_and_scoreboard_are_atomic \gset
+\if :usta_score_and_scoreboard_are_atomic
+\else
+  \echo 'FAIL: Usta Usta point was not atomically added to the scoreboard'
+  \quit 1
+\endif
+select (public.complete_usta_usta_round(:'usta_round_id'::uuid, 1)->>'status') = 'completed'
+  as usta_round_completed \gset
+\if :usta_round_completed
+\else
+  \echo 'FAIL: Usta Usta round did not complete'
+  \quit 1
+\endif
+
+
+
 -- The card bank/history are private; hosts deal a card into one player's existing private state.
 select not has_table_privilege(current_user, 'public.merlin_card_bank', 'SELECT')
   as merlin_bank_is_private \gset
