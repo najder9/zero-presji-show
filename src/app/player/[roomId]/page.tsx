@@ -243,6 +243,9 @@ export default function PlayerRoomPage() {
     : typeof ustaPayload?.phrase === "string" ? ustaPayload.phrase : "";
   const revolverPayload = privateState?.private_kind === "revolver" ? privateState.private_payload : null;
   const revolverSecretWord = typeof revolverPayload?.secret_word === "string" ? revolverPayload.secret_word : "";
+  const bombaPayload = privateState?.private_kind === "bomba" ? privateState.private_payload : null;
+  const bombaRole = typeof bombaPayload?.role === "string" ? bombaPayload.role : "";
+  const bombaPrompt = typeof bombaPayload?.prompt === "string" ? bombaPayload.prompt : "";
 
 
   return (
@@ -367,7 +370,23 @@ export default function PlayerRoomPage() {
             <section className="player-private-card">
               <p className="eyebrow">TYLKO DLA CIEBIE</p>
               <h2>{merlinCharacter ? "Twoja karta do opisu" : privateState && privateState.private_kind !== "none" ? privateState.private_kind : "Brak prywatnego zadania"}</h2>
-              {ustaPayload ? (
+              {bombaPayload ? (
+                <div className="merlin-private-card">
+                  <small>KONKURENCJA / BOMBA — FINAŁ</small>
+                  {bombaRole === "describer" ? (
+                    <>
+                      <strong className="merlin-character-name">{bombaPrompt ? bombaPrompt : "Czekasz na bombę"}</strong>
+                      <p>Opisuj hasło swojej parze. Możesz mówić, pokazywać i używać dźwięków, ale nie wypowiadaj żadnego z dwóch słów hasła.</p>
+                      {!bombaPrompt && <small className="merlin-private-warning">Hasło pojawi się, gdy bomba trafi do Twojej drużyny.</small>}
+                    </>
+                  ) : (
+                    <>
+                      <strong className="merlin-character-name">Zgadujesz</strong>
+                      <p>Odgadnij dwuczłonowe hasło opisywane przez partnera. Nie zaglądaj na jego ekran.</p>
+                    </>
+                  )}
+                </div>
+              ) : ustaPayload ? (
                 <div className="merlin-private-card">
                   <small>KONKURENCJA / USTA USTA</small>
                   {ustaRole === "guesser" || ustaRole === "zgadujacy" ? (
