@@ -14,6 +14,10 @@ import {
   getActiveUstaUstaRound,
   getActiveRevolverRound,
   getActiveNerdRound,
+  getActiveBombaRound,
+  createBombaRound,
+  submitBombaAnswer,
+  expireBombaRound,
   createNerdRound,
   submitPersistedNerdAnswer,
   expirePersistedNerdRound,
@@ -46,7 +50,8 @@ import {
   type PersistedMerlinTurn,
   type PersistedUstaUstaRound,
   type PersistedRevolverRound,
-  type PersistedNerdRound,\n  type PersistedBombaRound,
+  type PersistedNerdRound,
+  type PersistedBombaRound,
   type MerlinCardOutcome,
   type MerlinTurnAction,
   type LaunchableCompetitionDefinition,
@@ -78,7 +83,11 @@ const EVENT_LABELS: Record<string, string> = {
   revolver_round_completed: "Zakończono rundę Rewolwer",
   nerd_round_prepared: "Przygotowano Gra Nerda",
   nerd_answer_resolved: "Rozliczono odpowiedź Gra Nerda",
-  nerd_round_completed: "Zakończono Gra Nerda",\n  bomba_round_prepared: "Przygotowano finał Bomba",\n  bomba_passed: "Bomba przekazana",\n  bomba_wrong_answer: "Błędna odpowiedź Bomba",\n  bomba_round_completed: "Zakończono finał Bomba",
+  nerd_round_completed: "Zakończono Gra Nerda",
+  bomba_round_prepared: "Przygotowano finał Bomba",
+  bomba_passed: "Bomba przekazana",
+  bomba_wrong_answer: "Błędna odpowiedź Bomba",
+  bomba_round_completed: "Zakończono finał Bomba",
   run_started: "Konkurencja rozpoczęta",
   run_paused: "Pauza konkurencji",
   run_resumed: "Wznowiono konkurencję",
@@ -89,7 +98,8 @@ const EVENT_LABELS: Record<string, string> = {
 
 type UstaUstaLiveState = UstaUstaTimedRound & { id: string; revision: number };
 type RevolverLiveState = PersistedRevolverRound;
-type NerdLiveState = PersistedNerdRound & { clock: NerdClockState };\ntype BombaLiveState = PersistedBombaRound;
+type NerdLiveState = PersistedNerdRound & { clock: NerdClockState };
+type BombaLiveState = PersistedBombaRound;
 
 function mapPersistedNerdRound(value: PersistedNerdRound): NerdLiveState {
   return {
@@ -171,7 +181,13 @@ export default function ControlRoomPage() {
   const [nerdTeamTwoId, setNerdTeamTwoId] = useState("");
   const [nerdQuestion, setNerdQuestion] = useState("");
   const [nerdAnswerInput, setNerdAnswerInput] = useState("");
-  const [nerdRound, setNerdRound] = useState<NerdLiveState | null>(null);\n  const [bombaTeamOneId, setBombaTeamOneId] = useState("");\n  const [bombaTeamTwoId, setBombaTeamTwoId] = useState("");\n  const [bombaStartingTeamIndex, setBombaStartingTeamIndex] = useState<0 | 1>(0);\n  const [bombaFirstPrompt, setBombaFirstPrompt] = useState("");\n  const [bombaNextPrompt, setBombaNextPrompt] = useState("");\n  const [bombaRound, setBombaRound] = useState<BombaLiveState | null>(null);
+  const [nerdRound, setNerdRound] = useState<NerdLiveState | null>(null);
+  const [bombaTeamOneId, setBombaTeamOneId] = useState("");
+  const [bombaTeamTwoId, setBombaTeamTwoId] = useState("");
+  const [bombaStartingTeamIndex, setBombaStartingTeamIndex] = useState<0 | 1>(0);
+  const [bombaFirstPrompt, setBombaFirstPrompt] = useState("");
+  const [bombaNextPrompt, setBombaNextPrompt] = useState("");
+  const [bombaRound, setBombaRound] = useState<BombaLiveState | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
@@ -187,7 +203,8 @@ export default function ControlRoomPage() {
   const [notice, setNotice] = useState("Łączenie z pokojem...");
   const expiringMerlinTurnId = useRef<string | null>(null);
   const expiringUstaRoundAt = useRef<string | null>(null);
-  const expiringNerdRoundId = useRef<string | null>(null);\n  const expiringBombaRoundId = useRef<string | null>(null);
+  const expiringNerdRoundId = useRef<string | null>(null);
+  const expiringBombaRoundId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextBombaRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
@@ -226,9 +243,12 @@ export default function ControlRoomPage() {
     setActiveMerlinTurn(nextMerlinTurn);
     setUstaTimedRound(nextUstaRound ? mapPersistedUstaUstaRound(nextUstaRound) : null);
     setRevolverRound(nextRevolverRound ? mapPersistedRevolverRound(nextRevolverRound) : null);
-    setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);\n    setBombaRound(nextBombaRound);
+    setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);
+    setBombaRound(nextBombaRound);
     setNerdTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
-    setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");\n    setBombaTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");\n    setBombaTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
+    setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
+    setBombaTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
+    setBombaTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
