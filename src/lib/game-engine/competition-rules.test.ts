@@ -4,7 +4,8 @@ import {
   getBombaDurationMs,
   getUstaUstaRemainingWords,
   getUstaUstaScore,
-  recordUstaUstaGuess
+  recordUstaUstaGuess,
+  resolveMerlinForbiddenWords
 } from "./competition-rules";
 
 describe("Usta Usta rules", () => {
@@ -103,5 +104,31 @@ describe("Bomba finale timer", () => {
 
   it("rejects non-integer scores", () => {
     expect(() => getBombaDurationMs(1.5, 0)).toThrow("INVALID_BOMBA_SCORE");
+  });
+});
+
+describe("Merlin, Monro forbidden-word penalty", () => {
+  it("applies one minus point and replaces the card for one or several forbidden words", () => {
+    expect(resolveMerlinForbiddenWords(1)).toEqual({
+      scoreDelta: -1,
+      replaceCard: true
+    });
+    expect(resolveMerlinForbiddenWords(3)).toEqual({
+      scoreDelta: -1,
+      replaceCard: true
+    });
+  });
+
+  it("does not apply a penalty or replace the card when no forbidden word was used", () => {
+    expect(resolveMerlinForbiddenWords(0)).toEqual({
+      scoreDelta: 0,
+      replaceCard: false
+    });
+  });
+
+  it("rejects invalid forbidden-word counts", () => {
+    expect(() => resolveMerlinForbiddenWords(-1)).toThrow(
+      "INVALID_MERLIN_FORBIDDEN_WORD_COUNT"
+    );
   });
 });
