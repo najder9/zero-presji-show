@@ -21,6 +21,23 @@ describe("competition research gate", () => {
     expect(canLaunchCompetition(item!)).toBe(false);
   });
 
+  it("contains exactly the eight approved games and excludes removed entries", () => {
+    expect(competitionCatalog.map((item) => item.title)).toEqual([
+      "Merlin, Monro",
+      "Szpieg",
+      "Bomba (finał)",
+      "Gra na P",
+      "Rewolwer",
+      "Cicho tam",
+      "Gra Nerda",
+      "Usta Usta"
+    ]);
+    expect(getCompetitionByKey("small-talk")).toBeUndefined();
+    expect(getCompetitionByKey("dylematy")).toBeUndefined();
+    expect(getCompetitionByKey("familiada")).toBeUndefined();
+    expect(getCompetitionByKey("jopek")).toBeUndefined();
+  });
+
   it("does not accept an otherwise verified item without a source reference", () => {
     const incomplete = {
       key: "incomplete",
