@@ -89,17 +89,15 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 
 ## Usta Usta
 
-- Na każdą turę losowany jest nowy zestaw uczestników z aktywnej drużyny: jedna osoba pokazuje hasło oraz dwie osoby zgadują.
-- Zgadujący są losowani; nie wybiera ich prowadzący ani drużyna.
-- Obaj zgadujący odczytują to samo hasło w tej samej 60-sekundowej turze.
-- Osoba pokazująca jest całkowicie cicho.
-- Hasło/zdanie przekazuje wyłącznie ruchem ust; bez gestów i mowy ciała.
+- W turze aktywnej drużyny biorą udział dokładnie dwie osoby: jedna zgaduje, druga przekazuje hasło ruchem ust.
+- Osoba zgadująca ma założone słuchawki z muzyką/głośnym dźwiękiem, tak aby nie słyszała wypowiadanych słów.
+- Druga osoba z tej samej drużyny stoi naprzeciwko i „mówi” hasło wyłącznie ruchem ust; nie wydaje głosu i nie używa gestów ani mowy ciała.
 - Hasłem jest zazwyczaj zdanie.
-- Czas wynosi 60 sekund.
-- Każde poprawnie odgadnięte słowo jest warte 1 punkt.
-- Słowa mogą być odgadywane w dowolnej kolejności.
-- Po upływie czasu każdy z dwóch zgadujących osobno podaje słowa, które udało mu się odczytać; przyznaje się po 1 pkt za każde poprawne słowo, bez podwójnego punktowania tego samego słowa w obrębie tury.
-- Po turze następuje kolejna drużyna.
+- Tura trwa 60 sekund.
+- Osoba w słuchawkach odczytuje z ruchu ust jak najwięcej słów i wypowiada swoje próby na głos.
+- Każde poprawnie odgadnięte słowo jest warte 1 punkt; słowa mogą być odgadywane w dowolnej kolejności.
+- Po zakończeniu tury następuje analogiczna tura drugiej drużyny z nową parą uczestników i nowym hasłem.
+- Dobór uczestników jest losowy; w kolejnych turach należy unikać niepotrzebnego powtarzania tej samej pary, o ile skład drużyny na to pozwala.
 
 ## Zasady ogólne produktu
 
