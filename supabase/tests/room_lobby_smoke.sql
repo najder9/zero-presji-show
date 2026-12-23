@@ -502,6 +502,64 @@ select (public.get_active_revolver_round(:'room_id'::uuid) ->> 'status') = 'comp
   \quit 1
 \endif
 
+-- Gra Nerda keeps cumulative team clocks, accepts only unique answers and passes turns on correct answers.
+select public.create_nerd_round(
+  :'room_id'::uuid, :'score_team_id'::uuid, :'revolver_team_two_id'::uuid,
+  'Wymień planety Układu Słonecznego'
+) as nerd_created \gset
+select (:'nerd_created'::jsonb ->> 'id') as nerd_round_id \gset
+select (public.get_active_nerd_round(:'room_id'::uuid) ->> 'question') = 'Wymień planety Układu Słonecznego'
+  as nerd_question_restores_after_reload \gset
+\if :nerd_question_restores_after_reload
+\else
+  \echo 'FAIL: Gra Nerda question did not restore after reload'
+  \quit 1
+\endif
+select (public.submit_nerd_answer(:'nerd_round_id'::uuid,0,'Pluton',false)->>'accepted')::boolean = false
+  and (public.get_active_nerd_round(:'room_id'::uuid)->>'active_team_index')::integer = 0
+  as nerd_wrong_answer_keeps_turn \gset
+\if :nerd_wrong_answer_keeps_turn
+\else
+  \echo 'FAIL: incorrect Gra Nerda answer passed the turn'
+  \quit 1
+\endif
+select public.submit_nerd_answer(:'nerd_round_id'::uuid,1,'Mars',true) as nerd_correct \gset
+select (:'nerd_correct'::jsonb ->> 'accepted')::boolean
+  and (:'nerd_correct'::jsonb ->> 'active_team_index')::integer = 1
+  as nerd_correct_answer_passes_turn \gset
+\if :nerd_correct_answer_passes_turn
+\else
+  \echo 'FAIL: correct Gra Nerda answer did not pass the turn'
+  \quit 1
+\endif
+select public.submit_nerd_answer(:'nerd_round_id'::uuid,2,'MARS',true) as nerd_duplicate \gset
+select (:'nerd_duplicate'::jsonb ->> 'accepted')::boolean = false
+  and (:'nerd_duplicate'::jsonb ->> 'active_team_index')::integer = 1
+  as nerd_duplicate_answer_does_not_pass_turn \gset
+\if :nerd_duplicate_answer_does_not_pass_turn
+\else
+  \echo 'FAIL: duplicate Gra Nerda answer was accepted or passed the turn'
+  \quit 1
+\endif
+select public.submit_nerd_answer(:'nerd_round_id'::uuid,3,'Wenus',true) as nerd_second_correct \gset
+select (:'nerd_second_correct'::jsonb ->> 'accepted')::boolean
+  and (:'nerd_second_correct'::jsonb ->> 'active_team_index')::integer = 0
+  and (:'nerd_second_correct'::jsonb ->> 'attempt_count')::integer = 3
+  as nerd_team_clocks_alternate \gset
+\if :nerd_team_clocks_alternate
+\else
+  \echo 'FAIL: Gra Nerda clock turns did not alternate correctly'
+  \quit 1
+\endif
+select not has_table_privilege(current_user, 'public.nerd_rounds', 'SELECT')
+  as nerd_round_table_is_private \gset
+\if :nerd_round_table_is_private
+\else
+  \echo 'FAIL: authenticated user can directly read private Gra Nerda round state'
+  \quit 1
+\endif
+
+
 
 
 
