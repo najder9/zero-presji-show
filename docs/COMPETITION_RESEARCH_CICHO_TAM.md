@@ -23,15 +23,16 @@
 - The clue-giver does not speak (user-confirmed).
 - The clue-giver communicates only by showing/acting out the answer; drawing is not allowed (user-confirmed).
 - A one-minute limit is mentioned in the #16 transcript.
+- In the same episode, the host awards one point for a correctly guessed target; the turn continues with another target while time remains.
+- Targets vary in type: sayings/proverbs, films and other phrases appear in the transcript.
 
 ## Unresolved rules — confirm before implementation
 
-1. Confirmed by the user: the clue-giver must remain silent. The exact scope of the silence rule (e.g. whether any vocal sounds are also forbidden) is not yet confirmed.
-2. Confirmed by the user: the clue-giver may only show/act out the answer; drawing is not allowed.
-3. Does the clue-giver change after each word/card or only between rounds?
-4. Is the target always a multiword saying/phrase, or can it be a single word?
-5. Does each correctly guessed answer score one point? How are skipped/invalid clues handled?
-6. Is the one-minute limit used for every team's turn?
+1. Confirmed by the user: the clue-giver must remain silent and may only act/show; drawing is not allowed. The source episode #16 uses drawing, so this is a deliberate user-approved digital rule that overrides that episode's variation.
+2. The #16 episode uses one minute and awards one point per correctly guessed target. These are source-supported defaults, but have not yet been explicitly confirmed by the user for the app.
+3. Does the clue-giver change after each word/card or only between rounds? The source suggests turns rotate between players.
+4. Are vocal sounds completely prohibited, or does “silent” only prohibit spoken words?
+5. Are all target categories allowed, or should the host select categories?
 
 ## Digital adaptation considerations (not official rules)
 
