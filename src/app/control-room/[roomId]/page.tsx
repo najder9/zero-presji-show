@@ -300,6 +300,7 @@ export default function ControlRoomPage() {
         setNotice(`Gra Nerda: czas minął. Wygrywa ${teams.find((team) => team.id === result.winner_team_id)?.name ?? "druga drużyna"}.`);
       })
       .catch(async (error: unknown) => {
+        expiringNerdRoundId.current = null;
         await refresh().catch(() => undefined);
         const message = error instanceof Error ? error.message : "Nie udało się zakończyć zegara Gra Nerda.";
         if (!message.includes("REVISION_CONFLICT") && !message.includes("NERD_CLOCK_NOT_EXPIRED")) setNotice(message);
