@@ -8,6 +8,7 @@ import {
   completeUstaUstaRound,
   getBombaDurationMs,
   createBombaRound,
+  createBombaPrivateAssignments,
   getBombaRemainingMs,
   passBombaAfterCorrectGuess,
   submitBombaWrongAnswer,
@@ -374,6 +375,33 @@ describe("Bomba — finał", () => {
   it("does not allow early expiry or an empty next prompt", () => {
     expect(() => expireBombaRound(round(), 20_000)).toThrow("BOMBA_CLOCK_NOT_EXPIRED");
     expect(() => passBombaAfterCorrectGuess(round(), "   ")).toThrow("BOMBA_PROMPT_EMPTY");
+  });
+
+  it("sends the prompt only to the active team's describer, never to guessers or TV roles", () => {
+    const assignments = createBombaPrivateAssignments({
+      describerOneId: "d1",
+      guesserOneId: "g1",
+      describerTwoId: "d2",
+      guesserTwoId: "g2",
+      activeTeamIndex: 1,
+      prompt: "Łódź podwodna"
+    });
+    expect(assignments).toHaveLength(4);
+    expect(assignments.find((item) => item.playerId === "d2")?.payload.prompt).toBe("Łódź podwodna");
+    expect(assignments.find((item) => item.playerId === "d1")?.payload).not.toHaveProperty("prompt");
+    expect(assignments.find((item) => item.playerId === "g1")?.payload).not.toHaveProperty("prompt");
+    expect(assignments.find((item) => item.playerId === "g2")?.payload).not.toHaveProperty("prompt");
+  });
+
+  it("rejects duplicated Bomba role assignments", () => {
+    expect(() => createBombaPrivateAssignments({
+      describerOneId: "same",
+      guesserOneId: "same",
+      describerTwoId: "d2",
+      guesserTwoId: "g2",
+      activeTeamIndex: 0,
+      prompt: "Łódź podwodna"
+    })).toThrow("BOMBA_PLAYERS_MUST_BE_FOUR_DISTINCT");
   });
 
   it("requires every Bomba card to contain exactly two words", () => {
