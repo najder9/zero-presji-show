@@ -26,6 +26,7 @@ import {
   removeRoomPlayer,
   setRoomStatus,
   setRoomCompetitions,
+  setPlayerPrivateState,
   subscribeToRoom,
   transitionPersistedCompetitionRun,
   updateRoomConfiguration,
@@ -41,6 +42,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -84,6 +86,10 @@ export default function ControlRoomPage() {
   const [merlinTimerDurationMs, setMerlinTimerDurationMs] = useState(60_000);
   const [merlinRecipientId, setMerlinRecipientId] = useState("");
   const [merlinGeneratedCount, setMerlinGeneratedCount] = useState(0);
+  const [ustaTeamId, setUstaTeamId] = useState("");
+  const [ustaGuesserId, setUstaGuesserId] = useState("");
+  const [ustaMoutherId, setUstaMoutherId] = useState("");
+  const [ustaPrompt, setUstaPrompt] = useState("");
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
@@ -318,6 +324,58 @@ export default function ControlRoomPage() {
     } finally {
       setPending(false);
     }
+  }
+
+  async function prepareUstaUstaRound() {
+    if (!ustaTeamId || !ustaGuesserId || !ustaMoutherId || ustaGuesserId === ustaMoutherId) {
+      setNotice("Wybierz dwie różne osoby z tej samej drużyny.");
+      return;
+    }
+    if (!ustaPrompt.trim()) {
+      setNotice("Wpisz zdanie lub hasło do odczytania z ruchu ust.");
+      return;
+    }
+
+    setPending(true);
+    try {
+      const round = createUstaUstaRound({
+        teamId: ustaTeamId,
+        guesserPlayerId: ustaGuesserId,
+        moutherPlayerId: ustaMoutherId,
+        prompt: ustaPrompt,
+        durationMs: 60_000
+      });
+      const assignments = createUstaUstaPrivateAssignments(round);
+      await Promise.all(assignments.map((assignment) =>
+        setPlayerPrivateState(roomId, assignment.playerId, assignment.privateKind, assignment.payload)
+      ));
+      await recordPublicEvent(roomId, "usta_usta_round_prepared", {
+        team_id: ustaTeamId,
+        guesser_player_id: ustaGuesserId,
+        mouther_player_id: ustaMoutherId,
+        word_count: round.words.length,
+        duration_ms: round.durationMs
+      });
+      setUstaPrompt("");
+      await refresh();
+      setNotice("Usta Usta przygotowane. Hasło trafiło wyłącznie do osoby pokazującej; zgadujący ma instrukcję i tryb słuchawek.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się przygotować rundy Usta Usta.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function randomizeUstaPair(teamId: string) {
+    const members = players.filter((player) => player.team_id === teamId);
+    if (members.length < 2) {
+      setUstaGuesserId("");
+      setUstaMoutherId("");
+      return;
+    }
+    const shuffled = [...members].sort(() => Math.random() - 0.5);
+    setUstaGuesserId(shuffled[0].id);
+    setUstaMoutherId(shuffled[1].id);
   }
 
   async function prepareMerlinTurn() {
@@ -938,6 +996,67 @@ export default function ControlRoomPage() {
                 )}
               </>
             )}
+          </div>
+
+          <div className="panel merlin-deck-panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">USTA USTA / PRZYGOTOWANIE RUNDY</p>
+                <h2>Odczytywanie z ruchu ust</h2>
+              </div>
+              <span className="panel-counter">60 SEK. · +1 / SŁOWO</span>
+            </div>
+            <p className="room-hint">Wybierz drużynę i dwie osoby. Jedna zakłada słuchawki, druga dostaje zdanie na prywatny ekran. Hasło nie jest wysyłane do zgadującego ani na Studio TV.</p>
+            <label className="score-reason-label" htmlFor="usta-team">Drużyna</label>
+            <select id="usta-team" className="merlin-turn-select" value={ustaTeamId} disabled={pending}
+              onChange={(event) => {
+                const teamId = event.target.value;
+                setUstaTeamId(teamId);
+                const members = players.filter((player) => player.team_id === teamId);
+                setUstaGuesserId(members[0]?.id ?? "");
+                setUstaMoutherId(members[1]?.id ?? "");
+              }}>
+              <option value="">Wybierz drużynę</option>
+              {teams.filter((team) => players.filter((player) => player.team_id === team.id).length >= 2).map((team) =>
+                <option value={team.id} key={team.id}>{team.name}</option>
+              )}
+            </select>
+            <div className="engine-run-controls">
+              <div className="room-config-select">
+                <label htmlFor="usta-guesser">Słuchawki / zgaduje</label>
+                <select id="usta-guesser" className="merlin-turn-select" value={ustaGuesserId} disabled={pending || !ustaTeamId}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setUstaGuesserId(id);
+                    if (id === ustaMoutherId) setUstaMoutherId(players.find((p) => p.team_id === ustaTeamId && p.id !== id)?.id ?? "");
+                  }}>
+                  <option value="">Wybierz osobę</option>
+                  {players.filter((player) => player.team_id === ustaTeamId).map((player) =>
+                    <option value={player.id} key={player.id}>{player.nickname}</option>
+                  )}
+                </select>
+              </div>
+              <div className="room-config-select">
+                <label htmlFor="usta-mouther">Pokazuje ruchem ust</label>
+                <select id="usta-mouther" className="merlin-turn-select" value={ustaMoutherId} disabled={pending || !ustaTeamId}
+                  onChange={(event) => setUstaMoutherId(event.target.value)}>
+                  <option value="">Wybierz osobę</option>
+                  {players.filter((player) => player.team_id === ustaTeamId && player.id !== ustaGuesserId).map((player) =>
+                    <option value={player.id} key={player.id}>{player.nickname}</option>
+                  )}
+                </select>
+              </div>
+            </div>
+            <button className="button button-secondary" type="button" disabled={pending || !ustaTeamId}
+              onClick={() => randomizeUstaPair(ustaTeamId)}>Losuj parę</button>
+            <label className="score-reason-label" htmlFor="usta-prompt">Zdanie / hasło</label>
+            <textarea id="usta-prompt" className="merlin-turn-select" rows={3} value={ustaPrompt} disabled={pending}
+              onChange={(event) => setUstaPrompt(event.target.value)} placeholder="Wpisz zdanie, które będzie odczytywane z ruchu ust." />
+            <button className="button button-launch" type="button"
+              disabled={pending || room?.status !== "in_progress" || !ustaTeamId || !ustaGuesserId || !ustaMoutherId || ustaGuesserId === ustaMoutherId || !ustaPrompt.trim()}
+              onClick={() => void prepareUstaUstaRound()}>
+              Przydziel role i wyślij hasło <span>→</span>
+            </button>
           </div>
 
           <div className="panel merlin-deck-panel">
