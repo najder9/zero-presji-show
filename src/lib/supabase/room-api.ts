@@ -915,3 +915,102 @@ export async function getHostMode(roomId: string): Promise<HostMode> {
   const state = await getRoomPublicState(roomId);
   return state.host_mode;
 }
+
+export type PersistedBombaRound = {
+  id: string;
+  room_id: string;
+  team_one_id: string;
+  team_two_id: string;
+  score_one_at_start: number;
+  score_two_at_start: number;
+  duration_ms: number;
+  started_at: string;
+  active_team_index: 0 | 1;
+  current_prompt: string;
+  prompts_used: number;
+  attempt_count: number;
+  status: "running" | "completed" | "aborted";
+  winner_team_id: string | null;
+  revision: number;
+  created_at: string;
+  completed_at: string | null;
+};
+
+export async function createBombaRound(
+  roomId: string,
+  teamOneId: string,
+  teamTwoId: string,
+  startingTeamIndex: 0 | 1,
+  firstPrompt: string
+): Promise<PersistedBombaRound> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_bomba_round", {
+    p_room_id: roomId,
+    p_team_one_id: teamOneId,
+    p_team_two_id: teamTwoId,
+    p_starting_team_index: startingTeamIndex,
+    p_first_prompt: firstPrompt
+  });
+  if (error) throw error;
+  return data as PersistedBombaRound;
+}
+
+export async function getActiveBombaRound(roomId: string): Promise<PersistedBombaRound | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_active_bomba_round", {
+    p_room_id: roomId
+  });
+  if (error) throw error;
+  return data as PersistedBombaRound | null;
+}
+
+export async function submitBombaAnswer(
+  roundId: string,
+  expectedRevision: number,
+  isCorrect: boolean,
+  nextPrompt?: string
+): Promise<{
+  expired: boolean;
+  accepted?: boolean;
+  active_team_index?: 0 | 1;
+  prompts_used?: number;
+  attempt_count?: number;
+  status?: PersistedBombaRound["status"];
+  revision: number;
+  current_prompt?: string;
+  winner_team_id?: string | null;
+}> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("submit_bomba_answer", {
+    p_round_id: roundId,
+    p_expected_revision: expectedRevision,
+    p_is_correct: isCorrect,
+    p_next_prompt: nextPrompt ?? null
+  });
+  if (error) throw error;
+  return data as {
+    expired: boolean;
+    accepted?: boolean;
+    active_team_index?: 0 | 1;
+    prompts_used?: number;
+    attempt_count?: number;
+    status?: PersistedBombaRound["status"];
+    revision: number;
+    current_prompt?: string;
+    winner_team_id?: string | null;
+  };
+}
+
+export async function expireBombaRound(
+  roundId: string,
+  expectedRevision: number
+): Promise<{ status: "completed"; winner_team_id: string; revision: number; attempt_count: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("expire_bomba_round", {
+    p_round_id: roundId,
+    p_expected_revision: expectedRevision
+  });
+  if (error) throw error;
+  return data as { status: "completed"; winner_team_id: string; revision: number; attempt_count: number };
+}
+
