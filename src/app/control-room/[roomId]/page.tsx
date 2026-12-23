@@ -15,6 +15,10 @@ import {
   getActiveRevolverRound,
   getActiveNerdRound,
   getActiveBombaRound,
+  getActiveGraNaPRound,
+  createGraNaPRound,
+  submitGraNaPEvent,
+  expireGraNaPRound,
   createBombaRound,
   submitBombaAnswer,
   expireBombaRound,
@@ -52,6 +56,7 @@ import {
   type PersistedRevolverRound,
   type PersistedNerdRound,
   type PersistedBombaRound,
+  type PersistedGraNaPRound,
   type MerlinCardOutcome,
   type MerlinTurnAction,
   type LaunchableCompetitionDefinition,
@@ -62,7 +67,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, createBombaPrivateAssignments, getNerdClockRemainingMs, getBombaRemainingMs, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, createBombaPrivateAssignments, getNerdClockRemainingMs, getBombaRemainingMs, resolveGraNaPClue, getGraNaPRemainingMs, type GraNaPTimedRound, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -88,6 +93,10 @@ const EVENT_LABELS: Record<string, string> = {
   bomba_passed: "Bomba przekazana",
   bomba_wrong_answer: "Błędna odpowiedź Bomba",
   bomba_round_completed: "Zakończono finał Bomba",
+  gra_na_p_round_prepared: "Przygotowano Gra na P",
+  gra_na_p_correct: "Zaliczone hasło Gra na P",
+  gra_na_p_forfeited: "Hasło utracone — Gra na P",
+  gra_na_p_round_completed: "Zakończono turę Gra na P",
   run_started: "Konkurencja rozpoczęta",
   run_paused: "Pauza konkurencji",
   run_resumed: "Wznowiono konkurencję",
@@ -100,6 +109,7 @@ type UstaUstaLiveState = UstaUstaTimedRound & { id: string; revision: number };
 type RevolverLiveState = PersistedRevolverRound;
 type NerdLiveState = PersistedNerdRound & { clock: NerdClockState };
 type BombaLiveState = PersistedBombaRound;
+type GraNaPLiveState = PersistedGraNaPRound;
 
 function mapPersistedNerdRound(value: PersistedNerdRound): NerdLiveState {
   return {
@@ -192,6 +202,13 @@ export default function ControlRoomPage() {
   const [bombaFirstPrompt, setBombaFirstPrompt] = useState("");
   const [bombaNextPrompt, setBombaNextPrompt] = useState("");
   const [bombaRound, setBombaRound] = useState<BombaLiveState | null>(null);
+  const [graNaPTeamId, setGraNaPTeamId] = useState("");
+  const [graNaPClueGiverId, setGraNaPClueGiverId] = useState("");
+  const [graNaPFirstTarget, setGraNaPFirstTarget] = useState("");
+  const [graNaPNextTarget, setGraNaPNextTarget] = useState("");
+  const [graNaPClueText, setGraNaPClueText] = useState("");
+  const [graNaPClueValid, setGraNaPClueValid] = useState<boolean | null>(null);
+  const [graNaPRound, setGraNaPRound] = useState<GraNaPLiveState | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
@@ -209,9 +226,10 @@ export default function ControlRoomPage() {
   const expiringUstaRoundAt = useRef<string | null>(null);
   const expiringNerdRoundId = useRef<string | null>(null);
   const expiringBombaRoundId = useRef<string | null>(null);
+  const expiringGraNaPRoundId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextBombaRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextBombaRound, nextGraNaPRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
@@ -223,6 +241,7 @@ export default function ControlRoomPage() {
       getActiveRevolverRound(roomId),
       getActiveNerdRound(roomId),
       getActiveBombaRound(roomId),
+      getActiveGraNaPRound(roomId),
       getLaunchableCompetitions(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
@@ -249,6 +268,7 @@ export default function ControlRoomPage() {
     setRevolverRound(nextRevolverRound ? mapPersistedRevolverRound(nextRevolverRound) : null);
     setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);
     setBombaRound(nextBombaRound);
+    setGraNaPRound(nextGraNaPRound);
     setNerdTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     const bombaTeamOne = roster.teams.some((team) => team.id === bombaTeamOneId)
@@ -271,6 +291,12 @@ export default function ControlRoomPage() {
     setBombaGuesserOneId(bombaGuesserOne);
     setBombaDescriberTwoId(bombaDescriberTwo);
     setBombaGuesserTwoId(bombaGuesserTwo);
+    const graNaPTeam = roster.teams.some((team) => team.id === graNaPTeamId)
+      ? graNaPTeamId : roster.teams[0]?.id ?? "";
+    setGraNaPTeamId(graNaPTeam);
+    const graNaPMembers = roster.players.filter((player) => player.team_id === graNaPTeam);
+    setGraNaPClueGiverId((current) => graNaPMembers.some((player) => player.id === current)
+      ? current : graNaPMembers[0]?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
