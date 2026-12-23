@@ -921,7 +921,7 @@ export default function ControlRoomPage() {
     }
     if (event.event_type === "nerd_answer_resolved") {
       const activeIndex = payload.active_team_index === 1 ? 1 : 0;
-      const team = teams.find((item) => item.id === (activeIndex === 0 ? nerdRound?.team_one_id : nerdRound?.team_two_id));
+      const team = teams.find((item) => item.id === (activeIndex === 0 ? payload.team_one_id : payload.team_two_id));
       return payload.accepted === true
         ? `Gra Nerda: poprawna odpowiedź. Ruch przechodzi na ${team?.name ?? "drugą drużynę"}.`
         : `Gra Nerda: odpowiedź niezaliczona. Zegar ${team?.name ?? "aktywnej drużyny"} nadal biegnie.`;
