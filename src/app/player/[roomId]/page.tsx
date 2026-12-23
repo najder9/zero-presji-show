@@ -243,6 +243,8 @@ export default function PlayerRoomPage() {
     : typeof ustaPayload?.phrase === "string" ? ustaPayload.phrase : "";
   const revolverPayload = privateState?.private_kind === "revolver" ? privateState.private_payload : null;
   const revolverSecretWord = typeof revolverPayload?.secret_word === "string" ? revolverPayload.secret_word : "";
+  const graNaPPayload = privateState?.private_kind === "gra-na-p" ? privateState.private_payload : null;
+  const graNaPTarget = typeof graNaPPayload?.target_word === "string" ? graNaPPayload.target_word : "";
   const bombaPayload = privateState?.private_kind === "bomba" ? privateState.private_payload : null;
   const bombaRole = typeof bombaPayload?.role === "string" ? bombaPayload.role : "";
   const bombaPrompt = typeof bombaPayload?.prompt === "string" ? bombaPayload.prompt : "";
@@ -370,7 +372,15 @@ export default function PlayerRoomPage() {
             <section className="player-private-card">
               <p className="eyebrow">TYLKO DLA CIEBIE</p>
               <h2>{merlinCharacter ? "Twoja karta do opisu" : privateState && privateState.private_kind !== "none" ? privateState.private_kind : "Brak prywatnego zadania"}</h2>
-              {bombaPayload ? (
+              {graNaPPayload ? (
+                <div className="merlin-private-card">
+                  <small>KONKURENCJA / GRA NA P</small>
+                  <strong className="merlin-character-name">Twoje hasło</strong>
+                  <div className="merlin-character-name">{graNaPTarget}</div>
+                  <p>Naprowadzaj swoją drużynę wyłącznie słowami zaczynającymi się na literę P. Każde słowo w podpowiedzi musi zaczynać się na P.</p>
+                  <small className="merlin-private-warning">Jeśli użyjesz słowa spoza P, aktualne hasło przepada i dostajesz nowe. Nie ma za to dodatkowej kary punktowej.</small>
+                </div>
+              ) : bombaPayload ? (
                 <div className="merlin-private-card">
                   <small>KONKURENCJA / BOMBA — FINAŁ</small>
                   {bombaRole === "describer" ? (
