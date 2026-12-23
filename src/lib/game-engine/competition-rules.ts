@@ -232,3 +232,79 @@ export function getNerdClockRemainingMs(state: NerdClockState, now: number): num
   const elapsed = Math.max(0, now - state.turnStartedAt);
   return Math.max(0, state.remainingMs[state.activeTeamIndex] - elapsed);
 }
+
+export type RevolverRound = {
+  secretWord: string;
+  teamIds: [string, string];
+  clueGiverIds: [string, string];
+  activeTeamIndex: 0 | 1;
+  attemptCount: number;
+  status: "running" | "completed";
+  winnerTeamId: string | null;
+  timerDurationMs: null;
+};
+
+function normalizeRevolverWord(value: string): string {
+  return value
+    .normalize("NFC")
+    .toLocaleLowerCase("pl-PL")
+    .trim()
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+}
+
+/** Rewolwer is untimed: teams alternate until one guesses the shared word. */
+export function createRevolverRound(input: {
+  secretWord: string;
+  teamOneId: string;
+  teamTwoId: string;
+  teamOneClueGiverId: string;
+  teamTwoClueGiverId: string;
+}): RevolverRound {
+  const secretWord = normalizeRevolverWord(input.secretWord);
+  if (!secretWord || /\s/u.test(secretWord)) {
+    throw new Error("REVOLVER_REQUIRES_ONE_WORD");
+  }
+  if (!input.teamOneId.trim() || !input.teamTwoId.trim() ||
+      input.teamOneId === input.teamTwoId) {
+    throw new Error("INVALID_REVOLVER_TEAMS");
+  }
+  if (!input.teamOneClueGiverId.trim() || !input.teamTwoClueGiverId.trim() ||
+      input.teamOneClueGiverId === input.teamTwoClueGiverId) {
+    throw new Error("INVALID_REVOLVER_CLUE_GIVERS");
+  }
+  return {
+    secretWord,
+    teamIds: [input.teamOneId, input.teamTwoId],
+    clueGiverIds: [input.teamOneClueGiverId, input.teamTwoClueGiverId],
+    activeTeamIndex: 0,
+    attemptCount: 0,
+    status: "running",
+    winnerTeamId: null,
+    timerDurationMs: null
+  };
+}
+
+export function submitRevolverGuess(
+  round: RevolverRound,
+  guess: string
+): RevolverRound {
+  if (round.status !== "running") throw new Error("REVOLVER_ROUND_NOT_RUNNING");
+  const normalizedGuess = normalizeRevolverWord(guess);
+  if (!normalizedGuess) throw new Error("REVOLVER_GUESS_EMPTY");
+
+  const correct = normalizedGuess === round.secretWord;
+  if (correct) {
+    return {
+      ...round,
+      attemptCount: round.attemptCount + 1,
+      status: "completed",
+      winnerTeamId: round.teamIds[round.activeTeamIndex]
+    };
+  }
+
+  return {
+    ...round,
+    attemptCount: round.attemptCount + 1,
+    activeTeamIndex: round.activeTeamIndex === 0 ? 1 : 0
+  };
+}
