@@ -519,6 +519,13 @@ export default function ControlRoomPage() {
     }
   }
 
+  function pickRevolverClueGiver(teamId: string, avoidPlayerId?: string | null): string {
+    const members = players.filter((player) => player.team_id === teamId);
+    const alternatives = avoidPlayerId ? members.filter((player) => player.id !== avoidPlayerId) : members;
+    const pool = alternatives.length ? alternatives : members;
+    return pool[Math.floor(Math.random() * pool.length)]?.id ?? "";
+  }
+
   async function prepareRevolverRound() {
     if (!revolverTeamOneId || !revolverTeamTwoId || revolverTeamOneId === revolverTeamTwoId ||
         !revolverClueGiverOneId || !revolverClueGiverTwoId ||
@@ -528,28 +535,41 @@ export default function ControlRoomPage() {
     }
     setPending(true);
     try {
+      // If the same teams play another round, avoid repeating their previous clue-givers whenever possible.
+      const clueGiverOneId = revolverRound?.status === "completed" &&
+        revolverRound.team_one_id === revolverTeamOneId &&
+        revolverRound.clue_giver_one_id === revolverClueGiverOneId
+        ? pickRevolverClueGiver(revolverTeamOneId, revolverRound.clue_giver_one_id)
+        : revolverClueGiverOneId;
+      const clueGiverTwoId = revolverRound?.status === "completed" &&
+        revolverRound.team_two_id === revolverTeamTwoId &&
+        revolverRound.clue_giver_two_id === revolverClueGiverTwoId
+        ? pickRevolverClueGiver(revolverTeamTwoId, revolverRound.clue_giver_two_id)
+        : revolverClueGiverTwoId;
+      setRevolverClueGiverOneId(clueGiverOneId);
+      setRevolverClueGiverTwoId(clueGiverTwoId);
       // Reuse the pure rules validator before sending the round to PostgreSQL.
       const validatedRound = createRevolverRound({
         secretWord: revolverSecretWord,
         teamOneId: revolverTeamOneId,
         teamTwoId: revolverTeamTwoId,
-        teamOneClueGiverId: revolverClueGiverOneId,
-        teamTwoClueGiverId: revolverClueGiverTwoId
+        teamOneClueGiverId: clueGiverOneId,
+        teamTwoClueGiverId: clueGiverTwoId
       });
       await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
       await Promise.all([
-        setPlayerPrivateState(roomId, revolverClueGiverOneId, "revolver", {
+        setPlayerPrivateState(roomId, clueGiverOneId, "revolver", {
           role: "clue-giver", secret_word: validatedRound.secretWord, team_order: 1
         }),
-        setPlayerPrivateState(roomId, revolverClueGiverTwoId, "revolver", {
+        setPlayerPrivateState(roomId, clueGiverTwoId, "revolver", {
           role: "clue-giver", secret_word: validatedRound.secretWord, team_order: 2
         })
       ]);
       const persisted = await createPersistedRevolverRound(roomId, {
         teamOneId: revolverTeamOneId,
         teamTwoId: revolverTeamTwoId,
-        clueGiverOneId: revolverClueGiverOneId,
-        clueGiverTwoId: revolverClueGiverTwoId,
+        clueGiverOneId,
+        clueGiverTwoId,
         secretWord: validatedRound.secretWord
       });
       setRevolverRound(persisted);
