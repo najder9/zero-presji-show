@@ -146,7 +146,7 @@ function normalizeNerdAnswer(answer: string): string {
     .normalize("NFC")
     .toLocaleLowerCase("pl-PL")
     .trim()
-    .replace(/\\s+/g, " ");
+    .replace(/\s+/g, " ");
 }
 
 /** Variant B: both teams receive a cumulative 20-second chess clock. */
