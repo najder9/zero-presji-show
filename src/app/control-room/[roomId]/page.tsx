@@ -888,10 +888,11 @@ export default function ControlRoomPage() {
                 ) : (
                   <div className="engine-locked-games">
                     <strong>Na razie żadna gra nie jest dopuszczona.</strong>
-                    {competitionCatalog.slice(0, 5).map((item) => (
+                    {competitionCatalog.map((item) => (
                       <div className="engine-locked-game" key={item.key}>
                         <span>{item.title}</span>
                         <small>{item.researchStatus === "partially-understood" ? "CZĘŚCIOWO ROZPOZNANA" : "DO ZBADANIA"}</small>
+                        {item.openQuestions.length > 0 && <small>Do ustalenia: {item.openQuestions[0]}</small>}
                       </div>
                     ))}
                     <p>Pełny katalog i pytania badawcze znajdują się w dokumentacji projektu.</p>
