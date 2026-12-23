@@ -422,3 +422,120 @@ export function createUstaUstaPrivateAssignments(round: UstaUstaRound): UstaUsta
     }
   ];
 }
+
+export type BombaRound = {
+  teamIds: [string, string];
+  scoreAtStart: [number, number];
+  durationMs: number;
+  startedAt: number;
+  activeTeamIndex: 0 | 1;
+  currentPrompt: string;
+  promptsUsed: number;
+  status: "running" | "completed";
+  winnerTeamId: string | null;
+  completedAt: number | null;
+};
+
+function normalizeBombaPrompt(prompt: string): string {
+  return prompt.normalize("NFC").trim().replace(/\\s+/gu, " ");
+}
+
+/**
+ * Starts the finale with one continuous bomb clock.
+ * The point lead adds one second per point; the team with the lead receives
+ * the longer overall round. The host chooses who starts and supplies prompts.
+ */
+export function createBombaRound(input: {
+  teamOneId: string;
+  teamTwoId: string;
+  teamOneScore: number;
+  teamTwoScore: number;
+  startingTeamIndex: 0 | 1;
+  firstPrompt: string;
+  now: number;
+}): BombaRound {
+  if (!input.teamOneId.trim() || !input.teamTwoId.trim() ||
+      input.teamOneId === input.teamTwoId) {
+    throw new Error("INVALID_BOMBA_TEAMS");
+  }
+  if (!Number.isSafeInteger(input.teamOneScore) || !Number.isSafeInteger(input.teamTwoScore) ||
+      input.teamOneScore < 0 || input.teamTwoScore < 0) {
+    throw new Error("INVALID_BOMBA_SCORE");
+  }
+  if (input.startingTeamIndex !== 0 && input.startingTeamIndex !== 1) {
+    throw new Error("INVALID_BOMBA_STARTING_TEAM");
+  }
+  if (!Number.isFinite(input.now) || input.now < 0) {
+    throw new Error("INVALID_BOMBA_TIMESTAMP");
+  }
+  const firstPrompt = normalizeBombaPrompt(input.firstPrompt);
+  if (!firstPrompt) throw new Error("BOMBA_PROMPT_EMPTY");
+
+  return {
+    teamIds: [input.teamOneId, input.teamTwoId],
+    scoreAtStart: [input.teamOneScore, input.teamTwoScore],
+    durationMs: getBombaDurationMs(input.teamOneScore, input.teamTwoScore),
+    startedAt: input.now,
+    activeTeamIndex: input.startingTeamIndex,
+    currentPrompt: firstPrompt,
+    promptsUsed: 1,
+    status: "running",
+    winnerTeamId: null,
+    completedAt: null
+  };
+}
+
+export function getBombaRemainingMs(state: BombaRound, now: number): number {
+  if (state.status === "completed") return 0;
+  if (!Number.isFinite(now) || now < state.startedAt) {
+    throw new Error("INVALID_BOMBA_TIMESTAMP");
+  }
+  return Math.max(0, state.durationMs - (now - state.startedAt));
+}
+
+/** A wrong answer changes nothing: the same team keeps the bomb and prompt. */
+export function submitBombaWrongAnswer(state: BombaRound): BombaRound {
+  if (state.status !== "running") throw new Error("BOMBA_ROUND_NOT_RUNNING");
+  return state;
+}
+
+/**
+ * A correct answer passes the bomb to the other team and loads the next prompt.
+ * The single round clock is never reset during a pass.
+ */
+export function passBombaAfterCorrectGuess(
+  state: BombaRound,
+  nextPrompt: string
+): BombaRound {
+  if (state.status !== "running") throw new Error("BOMBA_ROUND_NOT_RUNNING");
+  const prompt = normalizeBombaPrompt(nextPrompt);
+  if (!prompt) throw new Error("BOMBA_PROMPT_EMPTY");
+  return {
+    ...state,
+    activeTeamIndex: state.activeTeamIndex === 0 ? 1 : 0,
+    currentPrompt: prompt,
+    promptsUsed: state.promptsUsed + 1
+  };
+}
+
+/** The team holding the bomb at zero loses; the other team wins. */
+export function expireBombaRound(
+  state: BombaRound,
+  now: number
+): BombaRound {
+  if (state.status !== "running") return state;
+  if (!Number.isFinite(now) || now < state.startedAt) {
+    throw new Error("INVALID_BOMBA_TIMESTAMP");
+  }
+  if (getBombaRemainingMs(state, now) > 0) {
+    throw new Error("BOMBA_CLOCK_NOT_EXPIRED");
+  }
+  const losingTeamIndex = state.activeTeamIndex;
+  return {
+    ...state,
+    status: "completed",
+    winnerTeamId: state.teamIds[losingTeamIndex === 0 ? 1 : 0],
+    completedAt: state.startedAt + state.durationMs
+  };
+}
+
