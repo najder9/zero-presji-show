@@ -454,23 +454,27 @@ select not has_table_privilege(current_user, 'public.revolver_rounds', 'SELECT')
   \echo 'FAIL: authenticated user can directly read private Rewolwer secret words'
   \quit 1
 \endif
-select (public.submit_revolver_guess(:'revolver_round_id'::uuid,0,'pistolet')->>'correct')::boolean = false
+select public.submit_revolver_guess(:'revolver_round_id'::uuid,0,'pistolet') as revolver_missed \gset
+select (:'revolver_missed'::jsonb ->> 'correct')::boolean = false
+  and (:'revolver_missed'::jsonb ->> 'active_team_index')::integer = 1
   as revolver_wrong_guess_advances_turn \gset
 \if :revolver_wrong_guess_advances_turn
 \else
   \echo 'FAIL: incorrect Rewolwer guess did not advance to the other team'
   \quit 1
 \endif
-select (public.submit_revolver_guess(:'revolver_round_id'::uuid,1,'REWOLWER')->>'correct')::boolean
+select public.submit_revolver_guess(:'revolver_round_id'::uuid,1,'REWOLWER') as revolver_won \gset
+select (:'revolver_won'::jsonb ->> 'correct')::boolean
   as revolver_correct_guess_wins \gset
 \if :revolver_correct_guess_wins
 \else
   \echo 'FAIL: correct Rewolwer guess did not end the round'
   \quit 1
 \endif
-select winner_team_id=:'revolver_team_two_id'::uuid and status='completed' and attempt_count=2
-  as revolver_winner_and_attempts_persisted
-from public.revolver_rounds where id=:'revolver_round_id'::uuid \gset
+select (:'revolver_won'::jsonb ->> 'winner_team_id')::uuid = :'revolver_team_two_id'::uuid
+  and (:'revolver_won'::jsonb ->> 'status') = 'completed'
+  and (:'revolver_won'::jsonb ->> 'attempt_count')::integer = 2
+  as revolver_winner_and_attempts_persisted \gset
 \if :revolver_winner_and_attempts_persisted
 \else
   \echo 'FAIL: Rewolwer winner or attempt count was not persisted'
