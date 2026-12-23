@@ -72,7 +72,7 @@ declare v_round public.revolver_rounds%rowtype;
 begin
   if not public.is_room_host(p_room_id) then raise exception 'HOST_ONLY'; end if;
   select * into v_round from public.revolver_rounds
-  where room_id=p_room_id and status='running' order by created_at desc limit 1;
+  where room_id=p_room_id order by created_at desc limit 1;
   if not found then return null; end if;
   return jsonb_build_object('id',v_round.id,'room_id',v_round.room_id,
     'team_one_id',v_round.team_one_id,'team_two_id',v_round.team_two_id,
