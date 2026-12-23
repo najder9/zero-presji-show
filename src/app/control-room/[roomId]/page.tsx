@@ -1449,7 +1449,6 @@ export default function ControlRoomPage() {
                 <label className="score-reason-label" htmlFor="nerd-answer">Odpowiedź drużyny</label>
                 <input id="nerd-answer" className="score-reason-input" value={nerdAnswerInput}
                   onChange={(event) => setNerdAnswerInput(event.target.value)} disabled={pending}
-                  onKeyDown={(event) => { if (event.key === "Enter") void resolveNerdAnswer(false); }}
                   placeholder="Wpisz odpowiedź podaną przez drużynę" />
                 <div className="engine-run-controls">
                   <button className="button button-secondary" type="button" disabled={pending || !nerdAnswerInput.trim()}
