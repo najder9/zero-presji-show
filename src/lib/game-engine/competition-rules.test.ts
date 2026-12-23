@@ -376,6 +376,19 @@ describe("Bomba — finał", () => {
     expect(() => passBombaAfterCorrectGuess(round(), "   ")).toThrow("BOMBA_PROMPT_EMPTY");
   });
 
+  it("requires every Bomba card to contain exactly two words", () => {
+    expect(() => createBombaRound({
+      teamOneId: "team-a", teamTwoId: "team-b",
+      teamOneScore: 0, teamTwoScore: 0,
+      startingTeamIndex: 0, firstPrompt: "Pojedyncze", now: 0
+    })).toThrow("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+    expect(() => createBombaRound({
+      teamOneId: "team-a", teamTwoId: "team-b",
+      teamOneScore: 0, teamTwoScore: 0,
+      startingTeamIndex: 0, firstPrompt: "Za dużo słów", now: 0
+    })).toThrow("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  });
+
   it("rejects invalid teams, negative scores and empty opening prompts", () => {
     expect(() => createBombaRound({
       teamOneId: "team-a", teamTwoId: "team-a",
