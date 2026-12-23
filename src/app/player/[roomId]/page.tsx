@@ -241,6 +241,9 @@ export default function PlayerRoomPage() {
   const ustaPrompt = typeof ustaPayload?.prompt === "string"
     ? ustaPayload.prompt
     : typeof ustaPayload?.phrase === "string" ? ustaPayload.phrase : "";
+  const revolverPayload = privateState?.private_kind === "revolver" ? privateState.private_payload : null;
+  const revolverSecretWord = typeof revolverPayload?.secret_word === "string" ? revolverPayload.secret_word : "";
+
 
   return (
     <main className="player-room-page">
@@ -387,6 +390,14 @@ export default function PlayerRoomPage() {
                   ) : (
                     <p>Prowadzący przypisze Ci rolę i instrukcję przed rozpoczęciem tury.</p>
                   )}
+                </div>
+              ) : revolverPayload ? (
+                <div className="merlin-private-card">
+                  <small>KONKURENCJA / REWOLWER</small>
+                  <strong className="merlin-character-name">Twoje tajne hasło</strong>
+                  <div className="merlin-character-name">{revolverSecretWord}</div>
+                  <p>Jesteś podpowiadającym swojej drużyny. Podawaj wyłącznie jednowyrazowe skojarzenia zgodnie z zasadami gry.</p>
+                  <small className="merlin-private-warning">Nie pokazuj tego ekranu osobom zgadującym. Hasło jest takie samo dla obu podpowiadających.</small>
                 </div>
               ) : merlinCharacter ? (
                 <div className="merlin-private-card">
