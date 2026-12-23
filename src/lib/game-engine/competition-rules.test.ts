@@ -4,6 +4,9 @@ import {
   getBombaDurationMs,
   getUstaUstaRemainingWords,
   getUstaUstaScore,
+  createNerdClock,
+  getNerdClockRemainingMs,
+  submitNerdAnswer,
   recordUstaUstaGuess,
   resolveMerlinForbiddenWords
 } from "./competition-rules";
@@ -129,6 +132,54 @@ describe("Merlin, Monro forbidden-word penalty", () => {
   it("rejects invalid forbidden-word counts", () => {
     expect(() => resolveMerlinForbiddenWords(-1)).toThrow(
       "INVALID_MERLIN_FORBIDDEN_WORD_COUNT"
+    );
+  });
+});
+
+describe("Gra Nerda — wariant B / zegary szachowe", () => {
+  it("starts both teams with 20 seconds and activates the first team", () => {
+    const state = createNerdClock("team-a", "team-b", 1_000);
+    expect(state.remainingMs).toEqual([20_000, 20_000]);
+    expect(state.activeTeamIndex).toBe(0);
+    expect(getNerdClockRemainingMs(state, 6_000)).toBe(15_000);
+  });
+
+  it("passes the turn only after a correct unique answer", () => {
+    const initial = createNerdClock("team-a", "team-b", 1_000);
+    const next = submitNerdAnswer(initial, "Warszawa", true, 4_000);
+
+    expect(next.activeTeamIndex).toBe(1);
+    expect(next.remainingMs).toEqual([17_000, 20_000]);
+    expect(next.acceptedAnswers).toEqual(["warszawa"]);
+  });
+
+  it("keeps the active team's clock running after a wrong or repeated answer", () => {
+    const initial = createNerdClock("team-a", "team-b", 1_000);
+    const wrong = submitNerdAnswer(initial, "Niepoprawna", false, 4_000);
+    const valid = submitNerdAnswer(wrong, "Warszawa", true, 6_000);
+    const repeated = submitNerdAnswer(valid, "WARSZAWA", true, 9_000);
+
+    expect(wrong.activeTeamIndex).toBe(0);
+    expect(wrong.remainingMs[0]).toBe(17_000);
+    expect(repeated.activeTeamIndex).toBe(1);
+    expect(repeated.remainingMs[1]).toBe(17_000);
+  });
+
+  it("declares the other team the winner when the active clock reaches zero", () => {
+    const initial = createNerdClock("team-a", "team-b", 1_000);
+    const expired = submitNerdAnswer(initial, "Odpowiedź", false, 21_000);
+
+    expect(expired.status).toBe("completed");
+    expect(expired.winnerTeamId).toBe("team-b");
+    expect(expired.remainingMs[0]).toBe(0);
+  });
+
+  it("rejects identical teams and answers submitted after the clock ends", () => {
+    expect(() => createNerdClock("team-a", "team-a", 1_000)).toThrow("INVALID_NERD_TEAMS");
+    const initial = createNerdClock("team-a", "team-b", 1_000);
+    const expired = submitNerdAnswer(initial, "Odpowiedź", false, 21_000);
+    expect(() => submitNerdAnswer(expired, "Kolejna", true, 22_000)).toThrow(
+      "NERD_CLOCK_NOT_RUNNING"
     );
   });
 });
