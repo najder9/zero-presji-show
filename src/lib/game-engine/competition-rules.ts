@@ -470,6 +470,9 @@ export function createBombaRound(input: {
   }
   const firstPrompt = normalizeBombaPrompt(input.firstPrompt);
   if (!firstPrompt) throw new Error("BOMBA_PROMPT_EMPTY");
+  if (firstPrompt.split(/\\s+/u).length !== 2) {
+    throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  }
 
   return {
     teamIds: [input.teamOneId, input.teamTwoId],
