@@ -25,6 +25,7 @@ import {
   getRoomScores,
   removeRoomPlayer,
   setRoomStatus,
+  setRoomCompetitions,
   subscribeToRoom,
   transitionPersistedCompetitionRun,
   updateRoomConfiguration,
@@ -84,6 +85,7 @@ export default function ControlRoomPage() {
   const [merlinRecipientId, setMerlinRecipientId] = useState("");
   const [merlinGeneratedCount, setMerlinGeneratedCount] = useState(0);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
+  const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
@@ -110,6 +112,7 @@ export default function ControlRoomPage() {
       getServerClockOffsetMs().catch(() => 0)
     ]);
     setRoom(nextRoom);
+    setSelectedCompetitionKeys((current) => current.length ? current : nextRoom.enabled_competitions);
     setPlayers(roster.players);
     setMerlinRecipientId((current) => roster.players.some((player) => player.id === current)
       ? current
@@ -463,6 +466,18 @@ export default function ControlRoomPage() {
     }
   }
 
+  async function saveCompetitionSelection() {
+    setPending(true);
+    try {
+      const saved = await setRoomCompetitions(roomId, selectedCompetitionKeys);
+      setSelectedCompetitionKeys(saved);
+      await refresh();
+      setNotice("Lista konkurencji na ten wieczór została zapisana.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się zapisać wyboru konkurencji.");
+    } finally { setPending(false); }
+  }
+
   async function changeStatus(status: RoomPublicState["status"]) {
     setPending(true);
     try {
@@ -587,6 +602,29 @@ export default function ControlRoomPage() {
 
       <div className="room-layout">
         <section className="room-main-column">
+          <div className="panel">
+            <div className="room-panel-heading">
+              <div><p className="eyebrow">PROGRAM WIECZORU</p><h2>Wybierz konkurencje</h2></div>
+              <span className="panel-counter">{selectedCompetitionKeys.length} / {competitionCatalog.length}</span>
+            </div>
+            <p className="room-hint">Zaznacz gry, które chcecie rozegrać. Wybór zapisuje się w pokoju i jest wspólny dla Control Room oraz Studio TV.</p>
+            <div className="engine-locked-games">
+              {competitionCatalog.map((item) => (
+                <label className="engine-locked-game" key={item.key} style={{ display: "flex", gap: "12px", alignItems: "flex-start", cursor: "pointer" }}>
+                  <input type="checkbox" checked={selectedCompetitionKeys.includes(item.key)}
+                    disabled={pending || room?.status !== "lobby" || Boolean(activeRun)}
+                    onChange={(event) => setSelectedCompetitionKeys((current) => event.target.checked ? [...current, item.key] : current.filter((key) => key !== item.key))} />
+                  <span><strong>{item.title}</strong><small>{item.summary}</small><small>{item.researchStatus === "verified" ? "ZWERYFIKOWANA" : "ZASADY W TRAKCIE DOMYKANIA"}</small></span>
+                </label>
+              ))}
+            </div>
+            <div className="engine-abort-controls">
+              <button className="button button-launch" type="button" disabled={pending || room?.status !== "lobby" || Boolean(activeRun) || selectedCompetitionKeys.length === 0} onClick={() => void saveCompetitionSelection()}>
+                Zapisz wybór konkurencji <span>→</span>
+              </button>
+              {room?.status !== "lobby" && <small>Wybór jest zablokowany po rozpoczęciu show.</small>}
+            </div>
+          </div>
           <div className="panel room-pin-panel">
             <div className="room-panel-heading">
               <div>
