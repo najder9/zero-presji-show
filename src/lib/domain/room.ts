@@ -16,6 +16,7 @@ export type RoomPublicState = {
   team_count: number;
   host_mode: HostMode;
   host_persona: HostPersona;
+  enabled_competitions: string[];
   created_at: string;
   expires_at: string;
 };
