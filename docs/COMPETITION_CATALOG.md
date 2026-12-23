@@ -15,7 +15,7 @@ To jest jedyny aktywny katalog konkurencji w aplikacji. Nazwy spoza listy nie mo
 | 5 | Rewolwer | Rdzeń potwierdzony: jedno hasło, naprowadzanie, brak limitu czasu, nowe hasło i osoby w kolejnej rundzie |
 | 6 | Cicho tam | Potwierdzono ciszę i wyłącznie pokazywanie; bez rysowania |
 | 7 | Gra Nerda | Wariant B ustalony: drużynowe zegary szachowe po 20 s; odpowiedzi naprzemienne; pula czasu maleje do zera |
-| 8 | Usta Usta | Czytanie z ruchu ust, 60 s, 1 pkt za słowo; losowany zestaw: pokazujący + 2 zgadujących |
+| 8 | Usta Usta | Jedna osoba w słuchawkach zgaduje, druga z tej samej drużyny mówi hasło ruchem ust; 60 s, 1 pkt za słowo; potem gra druga drużyna |
 
 ## Wyłączone z katalogu
 
