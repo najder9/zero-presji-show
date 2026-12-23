@@ -1757,6 +1757,10 @@ export default function ControlRoomPage() {
                   disabled={pending || graNaPRound?.status === "running"} placeholder="Np. Żółw" />
               </div>
             </div>
+            {graNaPTeamId && players.filter((player) => player.team_id === graNaPTeamId).length > 0 &&
+              players.filter((player) => player.team_id === graNaPTeamId).every((player) => graNaPUsedClueGiverIds.has(player.id)) && (
+                <p className="room-hint">Każdy gracz tej drużyny wykorzystał już swoją minutę jako podpowiadający.</p>
+              )}
             {graNaPRound?.status === "running" ? (
               <>
                 <div className="room-setting">
