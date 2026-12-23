@@ -631,7 +631,7 @@ export type GraNaPTimedRound = {
 };
 
 function normalizeGraNaPTarget(target: string): string {
-  return target.normalize("NFC").trim().replace(/\\s+/gu, " ");
+  return target.normalize("NFC").trim().replace(/\s+/gu, " ");
 }
 
 export function createGraNaPTimedRound(input: {
@@ -642,7 +642,7 @@ export function createGraNaPTimedRound(input: {
 }): GraNaPTimedRound {
   const targetWord = normalizeGraNaPTarget(input.targetWord);
   if (!input.teamId.trim() || !input.clueGiverId.trim()) throw new Error("GRA_NA_P_PLAYER_REQUIRED");
-  if (!targetWord || targetWord.split(/\\s+/u).length !== 1) throw new Error("GRA_NA_P_TARGET_MUST_BE_ONE_WORD");
+  if (!targetWord || targetWord.split(/\s+/u).length !== 1) throw new Error("GRA_NA_P_TARGET_MUST_BE_ONE_WORD");
   if (!Number.isFinite(input.now) || input.now < 0) throw new Error("INVALID_GRA_NA_P_TIMESTAMP");
   return {
     teamId: input.teamId,
@@ -667,14 +667,14 @@ export function getGraNaPRemainingMs(round: GraNaPTimedRound, now: number): numb
 export function recordGraNaPCorrectGuess(round: GraNaPTimedRound, nextTargetWord: string): GraNaPTimedRound {
   if (round.status !== "running") throw new Error("GRA_NA_P_ROUND_NOT_RUNNING");
   const targetWord = normalizeGraNaPTarget(nextTargetWord);
-  if (!targetWord || targetWord.split(/\\s+/u).length !== 1) throw new Error("GRA_NA_P_TARGET_MUST_BE_ONE_WORD");
+  if (!targetWord || targetWord.split(/\s+/u).length !== 1) throw new Error("GRA_NA_P_TARGET_MUST_BE_ONE_WORD");
   return { ...round, targetWord, correctCount: round.correctCount + 1, attemptCount: round.attemptCount + 1 };
 }
 
 export function forfeitGraNaPTarget(round: GraNaPTimedRound, nextTargetWord: string): GraNaPTimedRound {
   if (round.status !== "running") throw new Error("GRA_NA_P_ROUND_NOT_RUNNING");
   const targetWord = normalizeGraNaPTarget(nextTargetWord);
-  if (!targetWord || targetWord.split(/\\s+/u).length !== 1) throw new Error("GRA_NA_P_TARGET_MUST_BE_ONE_WORD");
+  if (!targetWord || targetWord.split(/\s+/u).length !== 1) throw new Error("GRA_NA_P_TARGET_MUST_BE_ONE_WORD");
   return { ...round, targetWord, forfeitedCount: round.forfeitedCount + 1, attemptCount: round.attemptCount + 1 };
 }
 
