@@ -12,6 +12,9 @@ import {
   createMerlinTurn,
   getActiveMerlinTurn,
   getActiveUstaUstaRound,
+  getActiveRevolverRound,
+  createPersistedRevolverRound,
+  submitPersistedRevolverGuess,
   createUstaUstaRound as createPersistedUstaUstaRound,
   submitPersistedUstaUstaGuess,
   completePersistedUstaUstaRound,
@@ -38,6 +41,7 @@ import {
   type CompetitionRunAction,
   type PersistedMerlinTurn,
   type PersistedUstaUstaRound,
+  type PersistedRevolverRound,
   type MerlinCardOutcome,
   type MerlinTurnAction,
   type LaunchableCompetitionDefinition,
@@ -48,7 +52,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, type UstaUstaTimedRound } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, type UstaUstaTimedRound, type RevolverRound } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -64,6 +68,9 @@ const EVENT_LABELS: Record<string, string> = {
   usta_usta_word_guessed: "Odgadnięto słowo Usta Usta",
   usta_usta_round_completed: "Zakończono rundę Usta Usta",
   usta_usta_round_prepared: "Przygotowano rundę Usta Usta",
+  revolver_round_prepared: "Przygotowano rundę Rewolwer",
+  revolver_attempt_missed: "Nieodgadnięte hasło Rewolwer",
+  revolver_round_completed: "Zakończono rundę Rewolwer",
   run_started: "Konkurencja rozpoczęta",
   run_paused: "Pauza konkurencji",
   run_resumed: "Wznowiono konkurencję",
@@ -73,6 +80,12 @@ const EVENT_LABELS: Record<string, string> = {
 };
 
 type UstaUstaLiveState = UstaUstaTimedRound & { id: string; revision: number };
+type RevolverLiveState = PersistedRevolverRound;
+
+function mapPersistedRevolverRound(value: PersistedRevolverRound): RevolverLiveState {
+  return value;
+}
+
 
 function mapPersistedUstaUstaRound(value: PersistedUstaUstaRound): UstaUstaLiveState {
   return {
@@ -122,6 +135,13 @@ export default function ControlRoomPage() {
   const [ustaPrompt, setUstaPrompt] = useState("");
   const [ustaTimedRound, setUstaTimedRound] = useState<UstaUstaLiveState | null>(null);
   const [ustaGuessInput, setUstaGuessInput] = useState("");
+  const [revolverTeamOneId, setRevolverTeamOneId] = useState("");
+  const [revolverTeamTwoId, setRevolverTeamTwoId] = useState("");
+  const [revolverClueGiverOneId, setRevolverClueGiverOneId] = useState("");
+  const [revolverClueGiverTwoId, setRevolverClueGiverTwoId] = useState("");
+  const [revolverSecretWord, setRevolverSecretWord] = useState("");
+  const [revolverGuessInput, setRevolverGuessInput] = useState("");
+  const [revolverRound, setRevolverRound] = useState<RevolverLiveState | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
@@ -139,7 +159,7 @@ export default function ControlRoomPage() {
   const expiringUstaRoundAt = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
@@ -148,6 +168,7 @@ export default function ControlRoomPage() {
       getActiveCompetitionRun(roomId),
       getActiveMerlinTurn(roomId),
       getActiveUstaUstaRound(roomId),
+      getActiveRevolverRound(roomId),
       getLaunchableCompetitions(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
@@ -171,6 +192,11 @@ export default function ControlRoomPage() {
     setActiveRun(nextRun);
     setActiveMerlinTurn(nextMerlinTurn);
     setUstaTimedRound(nextUstaRound ? mapPersistedUstaUstaRound(nextUstaRound) : null);
+    setRevolverRound(nextRevolverRound ? mapPersistedRevolverRound(nextRevolverRound) : null);
+    setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
+    setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current && team.id !== (roster.teams[0]?.id ?? "")) ? current : roster.teams[1]?.id ?? "");
+    setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[0]?.id ?? "")) ? current : roster.players.find((player) => player.team_id === (roster.teams[0]?.id ?? ""))?.id ?? "");
+    setRevolverClueGiverTwoId((current) => roster.players.some((player) => player.id === current && player.team_id === (roster.teams[1]?.id ?? "")) ? current : roster.players.find((player) => player.team_id === (roster.teams[1]?.id ?? ""))?.id ?? "");
     setLaunchableCompetitions(nextLaunchableCompetitions);
     setClockOffsetMs(serverClockOffset);
   }, [roomId]);
@@ -486,6 +512,77 @@ export default function ControlRoomPage() {
     } catch (error) {
       await refresh().catch(() => undefined);
       setNotice(error instanceof Error ? error.message : "Nie udało się zakończyć rundy.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function prepareRevolverRound() {
+    if (!revolverTeamOneId || !revolverTeamTwoId || revolverTeamOneId === revolverTeamTwoId ||
+        !revolverClueGiverOneId || !revolverClueGiverTwoId ||
+        revolverClueGiverOneId === revolverClueGiverTwoId || !revolverSecretWord.trim()) {
+      setNotice("Wybierz dwie drużyny, po jednym podpowiadającym z każdej i jedno hasło.");
+      return;
+    }
+    setPending(true);
+    try {
+      // Reuse the pure rules validator before sending the round to PostgreSQL.
+      createRevolverRound({
+        secretWord: revolverSecretWord,
+        teamOneId: revolverTeamOneId,
+        teamTwoId: revolverTeamTwoId,
+        teamOneClueGiverId: revolverClueGiverOneId,
+        teamTwoClueGiverId: revolverClueGiverTwoId
+      });
+      await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
+      await Promise.all([
+        setPlayerPrivateState(roomId, revolverClueGiverOneId, "revolver", {
+          role: "clue-giver", secret_word: revolverSecretWord.trim(), team_order: 1
+        }),
+        setPlayerPrivateState(roomId, revolverClueGiverTwoId, "revolver", {
+          role: "clue-giver", secret_word: revolverSecretWord.trim(), team_order: 2
+        })
+      ]);
+      const persisted = await createPersistedRevolverRound(roomId, {
+        teamOneId: revolverTeamOneId,
+        teamTwoId: revolverTeamTwoId,
+        clueGiverOneId: revolverClueGiverOneId,
+        clueGiverTwoId: revolverClueGiverTwoId,
+        secretWord: revolverSecretWord
+      });
+      setRevolverRound(persisted);
+      setRevolverSecretWord("");
+      setRevolverGuessInput("");
+      await refresh();
+      setNotice("Rewolwer przygotowany. Hasło otrzymali wyłącznie podpowiadający; drużyny grają na zmianę.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się przygotować Rewolweru.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function submitRevolverAttempt() {
+    if (!revolverRound || revolverRound.status !== "running" || !revolverGuessInput.trim()) return;
+    setPending(true);
+    try {
+      const result = await submitPersistedRevolverGuess(revolverRound.id, revolverRound.revision, revolverGuessInput);
+      setRevolverGuessInput("");
+      await refresh();
+      if (result.correct) {
+        const winningTeam = teams.find((team) => team.id === result.winner_team_id)?.name ?? "Drużyna";
+        setNotice(`Rewolwer: ${winningTeam} odgadła hasło i wygrywa rundę.`);
+      } else {
+        const nextTeamId = result.active_team_index === 0 ? revolverRound.team_one_id : revolverRound.team_two_id;
+        const nextTeam = teams.find((team) => team.id === nextTeamId)?.name ?? "Druga drużyna";
+        setNotice(`Nie trafiono. Teraz próbuje: ${nextTeam}.`);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Nie udało się rozliczyć próby.";
+      if (message.includes("REVISION_CONFLICT")) {
+        await refresh();
+        setNotice("Rewolwer zmienił się na innym ekranie. Pobrano najnowszy stan.");
+      } else setNotice(message);
     } finally {
       setPending(false);
     }
