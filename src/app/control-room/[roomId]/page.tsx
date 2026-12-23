@@ -529,7 +529,7 @@ export default function ControlRoomPage() {
     setPending(true);
     try {
       // Reuse the pure rules validator before sending the round to PostgreSQL.
-      createRevolverRound({
+      const validatedRound = createRevolverRound({
         secretWord: revolverSecretWord,
         teamOneId: revolverTeamOneId,
         teamTwoId: revolverTeamTwoId,
@@ -539,10 +539,10 @@ export default function ControlRoomPage() {
       await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
       await Promise.all([
         setPlayerPrivateState(roomId, revolverClueGiverOneId, "revolver", {
-          role: "clue-giver", secret_word: revolverSecretWord.trim(), team_order: 1
+          role: "clue-giver", secret_word: validatedRound.secretWord, team_order: 1
         }),
         setPlayerPrivateState(roomId, revolverClueGiverTwoId, "revolver", {
-          role: "clue-giver", secret_word: revolverSecretWord.trim(), team_order: 2
+          role: "clue-giver", secret_word: validatedRound.secretWord, team_order: 2
         })
       ]);
       const persisted = await createPersistedRevolverRound(roomId, {
@@ -550,7 +550,7 @@ export default function ControlRoomPage() {
         teamTwoId: revolverTeamTwoId,
         clueGiverOneId: revolverClueGiverOneId,
         clueGiverTwoId: revolverClueGiverTwoId,
-        secretWord: revolverSecretWord
+        secretWord: validatedRound.secretWord
       });
       setRevolverRound(persisted);
       setRevolverSecretWord("");
