@@ -170,17 +170,19 @@ export const competitionCatalog: readonly CompetitionCatalogItem[] = [
     key: "usta-usta",
     title: "Usta Usta",
     researchStatus: "partially-understood",
-    summary: "Odczytywanie zdania z ruchu ust bez głosu i gestów.",
+    summary: "Jedna osoba z drużyny zgaduje w słuchawkach, a druga przekazuje jej hasło wyłącznie ruchem ust.",
     knownMechanics: [
-      "Na turę losowana jest osoba pokazująca i dwie osoby zgadujące.",
-      "Osoba pokazująca jest całkowicie cicho i komunikuje wyłącznie ruchem ust.",
+      "Na turę losowana jest para z aktywnej drużyny: jedna osoba zgaduje, druga pokazuje hasło ruchem ust.",
+      "Osoba zgadująca ma założone słuchawki z muzyką/głośnym dźwiękiem, aby nie słyszeć wypowiadanych słów.",
+      "Osoba pokazująca jest całkowicie cicho; komunikuje wyłącznie ruchem ust, bez gestów i mowy ciała.",
       "Tura trwa 60 sekund; hasłem jest zazwyczaj zdanie.",
-      "Każde poprawnie odgadnięte słowo jest warte 1 punkt; słowa mogą być podawane w dowolnej kolejności."
+      "Każde poprawnie odgadnięte słowo jest warte 1 punkt; słowa mogą być odgadywane w dowolnej kolejności.",
+      "Po zakończeniu tury gra druga drużyna z nową parą i nowym hasłem."
     ],
     openQuestions: [
-      "Czy dwaj zgadujący odpowiadają równolegle, czy w ustalonej kolejności.",
-      "Jak rozliczać słowa powtórzone przez obie osoby.",
-      "Czy punktacja jest indywidualna czy wspólna dla drużyny."
+      "Czy muzyka w słuchawkach jest stała dla wszystkich urządzeń, czy zapewnia ją uczestnik.",
+      "Czy para jest losowana ponownie w każdej kolejnej rundzie, czy każdy ma wystąpić raz przed powtórką.",
+      "Czy punktacja jest wspólna dla drużyny czy zapisywana także indywidualnie."
     ],
     rulesVersion: null,
     implementationKey: null,
