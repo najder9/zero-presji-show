@@ -291,17 +291,17 @@ export default function ControlRoomPage() {
     setBombaGuesserOneId(bombaGuesserOne);
     setBombaDescriberTwoId(bombaDescriberTwo);
     setBombaGuesserTwoId(bombaGuesserTwo);
-    const graNaPTeam = roster.teams.some((team) => team.id === graNaPTeamId)
-      ? graNaPTeamId : roster.teams[0]?.id ?? "";
+    const graNaPTeam = nextGraNaPRound?.status === "running"
+      ? nextGraNaPRound.team_id
+      : roster.teams.some((team) => team.id === graNaPTeamId) ? graNaPTeamId : roster.teams[0]?.id ?? "";
     setGraNaPTeamId(graNaPTeam);
     const graNaPMembers = roster.players.filter((player) => player.team_id === graNaPTeam);
     const usedGraNaPClueGivers = new Set(nextRoomEvents
       .filter((event) => event.event_type === "gra_na_p_round_prepared")
       .map((event) => event.public_payload.clue_giver_id)
       .filter((id): id is string => typeof id === "string"));
-    setGraNaPClueGiverId((current) => nextGraNaPRound?.status === "running" &&
-      graNaPMembers.some((player) => player.id === current)
-      ? current
+    setGraNaPClueGiverId(nextGraNaPRound?.status === "running"
+      ? nextGraNaPRound.clue_giver_id
       : graNaPMembers.find((player) => !usedGraNaPClueGivers.has(player.id))?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
