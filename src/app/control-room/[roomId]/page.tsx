@@ -52,7 +52,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, type UstaUstaTimedRound, type RevolverRound } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, type UstaUstaTimedRound } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -556,6 +556,10 @@ export default function ControlRoomPage() {
       await refresh();
       setNotice("Rewolwer przygotowany. Hasło otrzymali wyłącznie podpowiadający; drużyny grają na zmianę.");
     } catch (error) {
+      await Promise.all([
+        setPlayerPrivateState(roomId, revolverClueGiverOneId, "none", {}).catch(() => undefined),
+        setPlayerPrivateState(roomId, revolverClueGiverTwoId, "none", {}).catch(() => undefined)
+      ]);
       setNotice(error instanceof Error ? error.message : "Nie udało się przygotować Rewolweru.");
     } finally {
       setPending(false);
@@ -568,6 +572,12 @@ export default function ControlRoomPage() {
     try {
       const result = await submitPersistedRevolverGuess(revolverRound.id, revolverRound.revision, revolverGuessInput);
       setRevolverGuessInput("");
+      if (result.correct) {
+        await Promise.all([
+          setPlayerPrivateState(roomId, revolverRound.clue_giver_one_id, "none", {}),
+          setPlayerPrivateState(roomId, revolverRound.clue_giver_two_id, "none", {})
+        ]);
+      }
       await refresh();
       if (result.correct) {
         const winningTeam = teams.find((team) => team.id === result.winner_team_id)?.name ?? "Drużyna";
