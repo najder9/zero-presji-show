@@ -442,8 +442,8 @@ function normalizeBombaPrompt(prompt: string): string {
 
 /**
  * Starts the finale with one continuous bomb clock.
- * The point lead adds one second per point; the team with the lead receives
- * the longer overall round. The host chooses who starts and supplies prompts.
+ * The point lead adds one second per point to the single shared round clock.
+ * The host chooses who starts and supplies prompts.
  */
 export function createBombaRound(input: {
   teamOneId: string;
