@@ -73,6 +73,27 @@ select (:'created'::jsonb ->> 'room_id') as room_id \gset
 select (:'created'::jsonb ->> 'pin') as pin \gset
 select (:'created'::jsonb ->> 'studio_key') as studio_key \gset
 
+-- The host can persist a selected subset using canonical competition keys.
+select public.set_room_competitions(
+  :'room_id'::uuid,
+  array['zero-presji-final-bomb','usta-usta']::text[]
+) = array['zero-presji-final-bomb','usta-usta']::text[] as competition_selection_saved \gset
+\if :competition_selection_saved
+\else
+  \echo 'FAIL: host could not save the selected competition subset'
+  \quit 1
+\endif
+
+select enabled_competitions = array['zero-presji-final-bomb','usta-usta']::text[]
+  as competition_selection_is_publicly_synchronized
+from public.room_public_state
+where room_id = :'room_id'::uuid \gset
+\if :competition_selection_is_publicly_synchronized
+\else
+  \echo 'FAIL: public room state did not receive the selected competitions'
+  \quit 1
+\endif
+
 -- Only a host can enumerate definitions, and the private table is not directly readable.
 select count(*) = 1 as host_sees_only_enabled_verified_definition
 from public.list_launchable_competitions(:'room_id'::uuid) \gset
@@ -116,6 +137,7 @@ select set_config('test.player_id', :'player_one_id', true);
 do $hostgate$
 declare
   host_gate_worked boolean := false;
+  selection_gate_worked boolean := false;
   merlin_gate_worked boolean := false;
   merlin_ai_context_gate_worked boolean := false;
   merlin_ai_save_gate_worked boolean := false;
@@ -136,6 +158,17 @@ begin
   end;
   if not host_gate_worked then
     raise exception 'FAIL: non-host was not rejected by competition discovery';
+  end if;
+  begin
+    perform public.set_room_competitions(
+      current_setting('test.room_id')::uuid,
+      array['usta-usta']::text[]
+    );
+  exception when others then
+    selection_gate_worked := sqlerrm = 'HOST_ONLY';
+  end;
+  if not selection_gate_worked then
+    raise exception 'FAIL: non-host was not rejected by competition selection';
   end if;
   if not merlin_gate_worked then
     raise exception 'FAIL: non-host was not rejected by Merlin card dealing';
