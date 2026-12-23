@@ -33,7 +33,9 @@ Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej 
 - Błędna odpowiedź nie zmienia drużyny ani hasła.
 - Po upływie czasu przegrywa drużyna trzymająca bombę; wygrywa druga.
 - Wybór drużyny rozpoczynającej pozostaje jawnie przekazany prowadzącemu w prototypie; nie zakładamy jeszcze oryginalnego sposobu losowania.
-- To na razie silnik reguł z testami jednostkowymi, a nie kompletna, serwerowo utrwalana konkurencja w interfejsie.
+- Stan rundy, czas startowy, zmiany drużyny i zwycięzca są utrwalane po stronie serwera. Control Room pozwala uruchomić finał, oceniać odpowiedzi i podawać kolejne hasła; Studio TV pokazuje zegar i drużynę trzymającą bombę.
+- Hasło pozostaje w prywatnym stanie prowadzącego i nie trafia do publicznego dziennika zdarzeń.
+- Obecny interfejs to nadal prototyp prowadzącego: nie przydziela automatycznie opisującego/zgadującego na telefony. Nie oznacza to jeszcze gotowości do uruchomienia finału w produkcyjnej sesji.
 
 ## Otwarte szczegóły — nie zgadywać
 
@@ -51,4 +53,4 @@ Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej 
 - Nie wolno dopuścić do pominięcia hasła.
 - Nie stosować walidacji zakazanych słów.
 - Każde poprawne odgadnięcie i przekazanie bomby zapisuje się jako osobne zdarzenie.
-- Do czasu zamknięcia otwartych pytań i wdrożenia trwałego stanu serwerowego konkurencja pozostaje zablokowana przed uruchomieniem w produkcyjnej sesji.
+- Do czasu zamknięcia otwartych pytań dotyczących ról i potwierdzenia pełnego przebiegu konkurencja pozostaje zablokowana przed uruchomieniem w produkcyjnej sesji.
