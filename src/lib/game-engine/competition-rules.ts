@@ -117,3 +117,16 @@ export function getBombaDurationMs(teamOneScore: number, teamTwoScore: number): 
   }
   return 60_000 + Math.abs(teamOneScore - teamTwoScore) * 1_000;
 }
+
+/** A Merlin card can incur at most one forbidden-word penalty, then it is replaced. */
+export function resolveMerlinForbiddenWords(forbiddenWordsUsed: number): {
+  scoreDelta: -1 | 0;
+  replaceCard: boolean;
+} {
+  if (!Number.isSafeInteger(forbiddenWordsUsed) || forbiddenWordsUsed < 0) {
+    throw new Error("INVALID_MERLIN_FORBIDDEN_WORD_COUNT");
+  }
+  return forbiddenWordsUsed === 0
+    ? { scoreDelta: 0, replaceCard: false }
+    : { scoreDelta: -1, replaceCard: true };
+}
