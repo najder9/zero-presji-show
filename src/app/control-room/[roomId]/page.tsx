@@ -356,6 +356,40 @@ export default function ControlRoomPage() {
   }, [ustaTimedRound, clockNow, clockOffsetMs, refresh]);
 
   useEffect(() => {
+    if (!graNaPRound || graNaPRound.status !== "running") {
+      expiringGraNaPRoundId.current = null;
+      return;
+    }
+    const timedRound: GraNaPTimedRound = {
+      teamId: graNaPRound.team_id,
+      clueGiverId: graNaPRound.clue_giver_id,
+      targetWord: graNaPRound.target_word,
+      startedAt: Date.parse(graNaPRound.started_at),
+      durationMs: graNaPRound.duration_ms,
+      correctCount: graNaPRound.correct_count,
+      forfeitedCount: graNaPRound.forfeited_count,
+      attemptCount: graNaPRound.attempt_count,
+      status: "running",
+      completedAt: null
+    };
+    const remaining = getGraNaPRemainingMs(timedRound, clockNow + clockOffsetMs);
+    if (remaining > 0 || expiringGraNaPRoundId.current === graNaPRound.id) return;
+    expiringGraNaPRoundId.current = graNaPRound.id;
+    void expireGraNaPRound(graNaPRound.id, graNaPRound.revision)
+      .then(async (result) => {
+        await setPlayerPrivateState(roomId, graNaPRound.clue_giver_id, "none", {});
+        await refresh();
+        setNotice(`Koniec minuty Gra na P. Zaliczone hasła: ${result.correct_count}.`);
+      })
+      .catch(async (error: unknown) => {
+        expiringGraNaPRoundId.current = null;
+        await refresh().catch(() => undefined);
+        const message = error instanceof Error ? error.message : "Nie udało się zakończyć tury Gra na P.";
+        if (!message.includes("REVISION_CONFLICT") && !message.includes("GRA_NA_P_CLOCK_NOT_EXPIRED")) setNotice(message);
+      });
+  }, [graNaPRound, clockNow, clockOffsetMs, refresh, roomId]);
+
+  useEffect(() => {
     if (!bombaRound || bombaRound.status !== "running") {
       expiringBombaRoundId.current = null;
       return;
