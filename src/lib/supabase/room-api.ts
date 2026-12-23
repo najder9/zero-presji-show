@@ -1026,3 +1026,77 @@ export async function expireBombaRound(
   return data as { status: "completed"; winner_team_id: string; revision: number; attempt_count: number };
 }
 
+export type PersistedGraNaPRound = {
+  id: string;
+  room_id: string;
+  team_id: string;
+  clue_giver_id: string;
+  target_word: string;
+  duration_ms: number;
+  started_at: string;
+  correct_count: number;
+  forfeited_count: number;
+  attempt_count: number;
+  status: "running" | "completed" | "aborted";
+  revision: number;
+  created_at: string;
+  completed_at: string | null;
+};
+
+export async function createGraNaPRound(
+  roomId: string, teamId: string, clueGiverId: string, targetWord: string
+): Promise<PersistedGraNaPRound> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_gra_na_p_round", {
+    p_room_id: roomId, p_team_id: teamId, p_clue_giver_id: clueGiverId, p_target_word: targetWord
+  });
+  if (error) throw error;
+  return data as PersistedGraNaPRound;
+}
+
+export async function getActiveGraNaPRound(roomId: string): Promise<PersistedGraNaPRound | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_active_gra_na_p_round", { p_room_id: roomId });
+  if (error) throw error;
+  return data as PersistedGraNaPRound | null;
+}
+
+export async function submitGraNaPEvent(
+  roundId: string, expectedRevision: number, eventType: "correct" | "forfeit", nextTarget: string
+): Promise<{
+  expired: boolean;
+  event_type?: "correct" | "forfeit";
+  target_word?: string;
+  correct_count?: number;
+  forfeited_count?: number;
+  attempt_count?: number;
+  revision: number;
+}> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("submit_gra_na_p_event", {
+    p_round_id: roundId, p_expected_revision: expectedRevision,
+    p_event_type: eventType, p_next_target: nextTarget
+  });
+  if (error) throw error;
+  return data as {
+    expired: boolean;
+    event_type?: "correct" | "forfeit";
+    target_word?: string;
+    correct_count?: number;
+    forfeited_count?: number;
+    attempt_count?: number;
+    revision: number;
+  };
+}
+
+export async function expireGraNaPRound(
+  roundId: string, expectedRevision: number
+): Promise<{ status: "completed"; correct_count: number; forfeited_count: number; revision: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("expire_gra_na_p_round", {
+    p_round_id: roundId, p_expected_revision: expectedRevision
+  });
+  if (error) throw error;
+  return data as { status: "completed"; correct_count: number; forfeited_count: number; revision: number };
+}
+
