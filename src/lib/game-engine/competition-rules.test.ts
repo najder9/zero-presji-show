@@ -388,6 +388,7 @@ describe("Bomba — finał", () => {
   it("does not allow early expiry or an empty next prompt", () => {
     expect(() => expireBombaRound(round(), 20_000)).toThrow("BOMBA_CLOCK_NOT_EXPIRED");
     expect(() => passBombaAfterCorrectGuess(round(), "   ")).toThrow("BOMBA_PROMPT_EMPTY");
+    expect(() => passBombaAfterCorrectGuess(round(), "Jedno")).toThrow("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
   });
 
   it("sends the prompt only to the active team's describer, never to guessers or TV roles", () => {
