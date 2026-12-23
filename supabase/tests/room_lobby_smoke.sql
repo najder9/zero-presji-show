@@ -454,6 +454,19 @@ select not has_table_privilege(current_user, 'public.revolver_rounds', 'SELECT')
   \echo 'FAIL: authenticated user can directly read private Rewolwer secret words'
   \quit 1
 \endif
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+do $revolver_host_gate$
+declare rejected boolean := false;
+begin
+  begin
+    perform public.get_active_revolver_round(current_setting('test.room_id')::uuid);
+  exception when others then
+    rejected := sqlerrm = 'HOST_ONLY';
+  end;
+  if not rejected then raise exception 'FAIL: non-host could read the Rewolwer secret through RPC'; end if;
+end;
+$revolver_host_gate$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 select public.submit_revolver_guess(:'revolver_round_id'::uuid,0,'pistolet') as revolver_missed \gset
 select (:'revolver_missed'::jsonb ->> 'correct')::boolean = false
   and (:'revolver_missed'::jsonb ->> 'active_team_index')::integer = 1
