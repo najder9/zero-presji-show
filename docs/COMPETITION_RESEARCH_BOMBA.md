@@ -1,7 +1,7 @@
 # Research note: Bomba
 
-**Stan:** reguły aplikacji częściowo zatwierdzone przez użytkownika; konkurencja finałowa  
-**Catalog key:** `bomba`
+**Stan:** rdzeń reguł i silnik rundy zaimplementowane; role oraz kilka szczegółów przebiegu nadal wymagają potwierdzenia  
+**Catalog key:** `zero-presji-final-bomb`
 
 ## Kontekst źródłowy
 
@@ -24,6 +24,17 @@ Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej 
 - Minimalny czas wynosi 60 sekund.
 - Drużyna, u której bomba wybuchnie, przegrywa.
 
+## Zaimplementowany rdzeń silnika
+
+- Wynik drużyn jest zamrażany przy uruchomieniu finału; czas całkowity wynosi 60 sekund + bezwzględna różnica punktów.
+- Zegar uruchamia się raz i nie resetuje przy przekazywaniu bomby.
+- Silnik przechowuje drużynę aktualnie trzymającą bombę oraz bieżące hasło.
+- Potwierdzenie poprawnej odpowiedzi przekazuje bombę drugiej drużynie i wymaga podania kolejnego hasła.
+- Błędna odpowiedź nie zmienia drużyny ani hasła.
+- Po upływie czasu przegrywa drużyna trzymająca bombę; wygrywa druga.
+- Wybór drużyny rozpoczynającej pozostaje jawnie przekazany prowadzącemu w prototypie; nie zakładamy jeszcze oryginalnego sposobu losowania.
+- To na razie silnik reguł z testami jednostkowymi, a nie kompletna, serwerowo utrwalana konkurencja w interfejsie.
+
 ## Otwarte szczegóły — nie zgadywać
 
 1. Czy karta zawsze zawiera dwuwyrazowe wyrażenie, czy dopuszczalne są również inne hasła?
@@ -35,9 +46,9 @@ Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej 
 
 ## Wskazówki implementacyjne
 
-- Czas wylicza serwer na podstawie zamrożonego wyniku po poprzednich konkurencjach.
+- Czas wylicza silnik na podstawie zamrożonego wyniku po poprzednich konkurencjach; docelowo źródłem czasu i stanu będzie serwer.
 - Nie wolno resetować zegara podczas zmiany hasła ani przekazywania bomby.
 - Nie wolno dopuścić do pominięcia hasła.
 - Nie stosować walidacji zakazanych słów.
 - Każde poprawne odgadnięcie i przekazanie bomby zapisuje się jako osobne zdarzenie.
-- Do czasu zamknięcia otwartych pytań konkurencja pozostaje zablokowana przed uruchomieniem w produkcyjnej sesji.
+- Do czasu zamknięcia otwartych pytań i wdrożenia trwałego stanu serwerowego konkurencja pozostaje zablokowana przed uruchomieniem w produkcyjnej sesji.
