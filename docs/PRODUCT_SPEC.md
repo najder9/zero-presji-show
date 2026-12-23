@@ -23,6 +23,8 @@ This must remain an adaptation of the recognizable show format, not a generic co
 - Individual play is available only for competitions whose verified rules support it.
 - A human host and Pan Presja are both supported. Pan Presja must not require an additional human host/player.
 - The host chooses which of the eight approved competitions are included in a session.
+- Gra Nerda uses the approved Variant B: two team chess clocks, 20 seconds each, alternating accepted unique answers, with a shared countdown pool per team.
+- Usta Usta selects one silent lip-reader and two randomly selected guessers per team turn; both guessers work from the same phrase and score distinct correctly identified words.
 - The lobby displays connected participants, nicknames and team assignments.
 
 ## Approved competition catalog
