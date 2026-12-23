@@ -146,6 +146,7 @@ function normalizeNerdAnswer(answer: string): string {
     .normalize("NFC")
     .toLocaleLowerCase("pl-PL")
     .trim()
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")
     .replace(/\s+/g, " ");
 }
 
