@@ -1,0 +1,119 @@
+export type UstaUstaRound = {
+  teamId: string;
+  guesserPlayerId: string;
+  moutherPlayerId: string;
+  words: string[];
+  guessedWordIndexes: number[];
+  durationMs: number;
+};
+
+export type UstaUstaGuessResult = {
+  round: UstaUstaRound;
+  accepted: boolean;
+  matchedWordIndex: number | null;
+  scoreDelta: 0 | 1;
+};
+
+function normalizeWord(value: string): string {
+  return value
+    .normalize("NFC")
+    .toLocaleLowerCase("pl-PL")
+    .replace(/^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$/gu, "");
+}
+
+/** Creates a 60-second lip-reading round. The prompt stays in the host-side state. */
+export function createUstaUstaRound(input: {
+  teamId: string;
+  guesserPlayerId: string;
+  moutherPlayerId: string;
+  prompt: string;
+  durationMs?: number;
+}): UstaUstaRound {
+  const teamId = input.teamId.trim();
+  const guesserPlayerId = input.guesserPlayerId.trim();
+  const moutherPlayerId = input.moutherPlayerId.trim();
+  const words = input.prompt.match(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)?/gu) ?? [];
+
+  if (!teamId || !guesserPlayerId || !moutherPlayerId) {
+    throw new Error("USTA_USTA_REQUIRED_PLAYER");
+  }
+  if (guesserPlayerId === moutherPlayerId) {
+    throw new Error("USTA_USTA_PLAYERS_MUST_DIFFER");
+  }
+  if (words.length === 0) {
+    throw new Error("USTA_USTA_PROMPT_EMPTY");
+  }
+
+  const durationMs = input.durationMs ?? 60_000;
+  if (!Number.isSafeInteger(durationMs) || durationMs <= 0) {
+    throw new Error("USTA_USTA_INVALID_DURATION");
+  }
+
+  return {
+    teamId,
+    guesserPlayerId,
+    moutherPlayerId,
+    words,
+    guessedWordIndexes: [],
+    durationMs
+  };
+}
+
+/**
+ * Accepts one correctly spoken word at a time, in any order.
+ * Repeated words in a phrase are separate scoring opportunities.
+ */
+export function recordUstaUstaGuess(
+  round: UstaUstaRound,
+  spokenGuess: string
+): UstaUstaGuessResult {
+  const normalizedGuess = normalizeWord(spokenGuess);
+  if (!normalizedGuess) {
+    return {
+      round,
+      accepted: false,
+      matchedWordIndex: null,
+      scoreDelta: 0
+    };
+  }
+
+  const guessed = new Set(round.guessedWordIndexes);
+  const matchedWordIndex = round.words.findIndex(
+    (word, index) => !guessed.has(index) && normalizeWord(word) === normalizedGuess
+  );
+
+  if (matchedWordIndex < 0) {
+    return {
+      round,
+      accepted: false,
+      matchedWordIndex: null,
+      scoreDelta: 0
+    };
+  }
+
+  return {
+    round: {
+      ...round,
+      guessedWordIndexes: [...round.guessedWordIndexes, matchedWordIndex]
+    },
+    accepted: true,
+    matchedWordIndex,
+    scoreDelta: 1
+  };
+}
+
+export function getUstaUstaScore(round: UstaUstaRound): number {
+  return round.guessedWordIndexes.length;
+}
+
+export function getUstaUstaRemainingWords(round: UstaUstaRound): number {
+  return round.words.length - round.guessedWordIndexes.length;
+}
+
+/** Bomba gets one extra second for each point of the pre-finale lead. */
+export function getBombaDurationMs(teamOneScore: number, teamTwoScore: number): number {
+  if (!Number.isSafeInteger(teamOneScore) || !Number.isSafeInteger(teamTwoScore)) {
+    throw new Error("INVALID_BOMBA_SCORE");
+  }
+  return 60_000 + Math.abs(teamOneScore - teamTwoScore) * 1_000;
+}
