@@ -725,7 +725,7 @@ export default function ControlRoomPage() {
     if (!bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId ||
         !bombaDescriberOneId || !bombaGuesserOneId || !bombaDescriberTwoId || !bombaGuesserTwoId ||
         bombaDescriberOneId === bombaGuesserOneId || bombaDescriberTwoId === bombaGuesserTwoId ||
-        !bombaFirstPrompt.trim() || bombaFirstPrompt.trim().split(/\\s+/u).length !== 2) {
+        !bombaFirstPrompt.trim() || bombaFirstPrompt.trim().split(/\s+/u).length !== 2) {
       setNotice("Wybierz dwie drużyny, po parze opisujący/zgadujący i wpisz dwuwyrazowe hasło.");
       return;
     }
