@@ -42,7 +42,7 @@ describe("Usta Usta rules", () => {
 
   it("awards one point for each correctly guessed word in any order", () => {
     let current = round();
-    const guesses = ["koty", "Ala", "dwa", "ma", "kota"];
+    const guesses = ["koty", "Ala", "dwa", "ma", "kota", "i"];
 
     for (const guess of guesses) {
       const result = recordUstaUstaGuess(current, guess);
