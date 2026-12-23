@@ -157,7 +157,7 @@ describe("Gra Nerda — wariant B / zegary szachowe", () => {
     const initial = createNerdClock("team-a", "team-b", 1_000);
     const wrong = submitNerdAnswer(initial, "Niepoprawna", false, 4_000);
     const valid = submitNerdAnswer(wrong, "Warszawa", true, 6_000);
-    const repeated = submitNerdAnswer(valid, "WARSZAWA", true, 9_000);
+    const repeated = submitNerdAnswer(valid, "WARSZAWA!", true, 9_000);
 
     expect(wrong.activeTeamIndex).toBe(0);
     expect(wrong.remainingMs[0]).toBe(17_000);
