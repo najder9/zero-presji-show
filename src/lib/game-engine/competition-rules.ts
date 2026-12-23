@@ -130,3 +130,104 @@ export function resolveMerlinForbiddenWords(forbiddenWordsUsed: number): {
     ? { scoreDelta: 0, replaceCard: false }
     : { scoreDelta: -1, replaceCard: true };
 }
+
+export type NerdClockState = {
+  teamIds: [string, string];
+  remainingMs: [number, number];
+  activeTeamIndex: 0 | 1;
+  acceptedAnswers: string[];
+  status: "running" | "completed";
+  winnerTeamId: string | null;
+  turnStartedAt: number;
+};
+
+function normalizeNerdAnswer(answer: string): string {
+  return answer
+    .normalize("NFC")
+    .toLocaleLowerCase("pl-PL")
+    .trim()
+    .replace(/\\s+/g, " ");
+}
+
+/** Variant B: both teams receive a cumulative 20-second chess clock. */
+export function createNerdClock(
+  teamOneId: string,
+  teamTwoId: string,
+  now: number,
+  initialTimeMs = 20_000
+): NerdClockState {
+  if (!teamOneId.trim() || !teamTwoId.trim() || teamOneId === teamTwoId) {
+    throw new Error("INVALID_NERD_TEAMS");
+  }
+  if (!Number.isFinite(now) || now < 0) throw new Error("INVALID_NERD_TIMESTAMP");
+  if (!Number.isSafeInteger(initialTimeMs) || initialTimeMs <= 0) {
+    throw new Error("INVALID_NERD_CLOCK_DURATION");
+  }
+  return {
+    teamIds: [teamOneId, teamTwoId],
+    remainingMs: [initialTimeMs, initialTimeMs],
+    activeTeamIndex: 0,
+    acceptedAnswers: [],
+    status: "running",
+    winnerTeamId: null,
+    turnStartedAt: now
+  };
+}
+
+/**
+ * The host/host AI judges correctness. Only a correct, non-empty, unique
+ * answer passes the turn. Incorrect or repeated answers keep the same clock running.
+ */
+export function submitNerdAnswer(
+  state: NerdClockState,
+  answer: string,
+  isCorrect: boolean,
+  now: number
+): NerdClockState {
+  if (state.status !== "running") throw new Error("NERD_CLOCK_NOT_RUNNING");
+  if (!Number.isFinite(now) || now < state.turnStartedAt) {
+    throw new Error("INVALID_NERD_TIMESTAMP");
+  }
+
+  const elapsed = now - state.turnStartedAt;
+  const active = state.activeTeamIndex;
+  const remaining = Math.max(0, state.remainingMs[active] - elapsed);
+  const nextRemaining: [number, number] = [...state.remainingMs];
+  nextRemaining[active] = remaining;
+
+  if (remaining <= 0) {
+    return {
+      ...state,
+      remainingMs: nextRemaining,
+      status: "completed",
+      winnerTeamId: state.teamIds[active === 0 ? 1 : 0],
+      turnStartedAt: now
+    };
+  }
+
+  const answerKey = normalizeNerdAnswer(answer);
+  const isUnique = answerKey.length > 0 &&
+    !state.acceptedAnswers.includes(answerKey);
+  const accepted = isCorrect && isUnique;
+
+  if (!accepted) {
+    return { ...state, remainingMs: nextRemaining, turnStartedAt: now };
+  }
+
+  const nextIndex = active === 0 ? 1 : 0;
+  return {
+    ...state,
+    remainingMs: nextRemaining,
+    activeTeamIndex: nextIndex,
+    acceptedAnswers: [...state.acceptedAnswers, answerKey],
+    turnStartedAt: now
+  };
+}
+
+export function getNerdClockRemainingMs(state: NerdClockState, now: number): number {
+  if (state.status !== "running") {
+    return state.remainingMs[state.activeTeamIndex];
+  }
+  const elapsed = Math.max(0, now - state.turnStartedAt);
+  return Math.max(0, state.remainingMs[state.activeTeamIndex] - elapsed);
+}
