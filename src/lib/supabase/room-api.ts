@@ -511,6 +511,55 @@ export async function getActiveCompetitionRun(
   return data as PersistedCompetitionRun | null;
 }
 
+export type PersistedRevolverRound = {
+  id: string;
+  room_id: string;
+  team_one_id: string;
+  team_two_id: string;
+  clue_giver_one_id: string;
+  clue_giver_two_id: string;
+  secret_word: string;
+  active_team_index: 0 | 1;
+  attempt_count: number;
+  status: "running" | "completed" | "aborted";
+  winner_team_id: string | null;
+  revision: number;
+  created_at: string;
+  completed_at: string | null;
+};
+
+export async function getActiveRevolverRound(roomId: string): Promise<PersistedRevolverRound | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_active_revolver_round", { p_room_id: roomId });
+  if (error) throw error;
+  return data as PersistedRevolverRound | null;
+}
+
+export async function createPersistedRevolverRound(
+  roomId: string,
+  input: { teamOneId: string; teamTwoId: string; clueGiverOneId: string; clueGiverTwoId: string; secretWord: string }
+): Promise<PersistedRevolverRound> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_revolver_round", {
+    p_room_id: roomId, p_team_one_id: input.teamOneId, p_team_two_id: input.teamTwoId,
+    p_clue_giver_one_id: input.clueGiverOneId, p_clue_giver_two_id: input.clueGiverTwoId,
+    p_secret_word: input.secretWord
+  });
+  if (error) throw error;
+  return data as PersistedRevolverRound;
+}
+
+export async function submitPersistedRevolverGuess(
+  roundId: string, expectedRevision: number, guess: string
+): Promise<{ correct: boolean; active_team_index: 0 | 1; attempt_count: number; status: "running" | "completed"; winner_team_id: string | null; revision: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("submit_revolver_guess", {
+    p_round_id: roundId, p_expected_revision: expectedRevision, p_guess: guess
+  });
+  if (error) throw error;
+  return data as { correct: boolean; active_team_index: 0 | 1; attempt_count: number; status: "running" | "completed"; winner_team_id: string | null; revision: number };
+}
+
 export type PersistedUstaUstaRound = {
   id: string;
   room_id: string;
