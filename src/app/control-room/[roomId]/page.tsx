@@ -24,6 +24,7 @@ import {
   getRoomRoster,
   getRoomScores,
   removeRoomPlayer,
+  recordPublicEvent,
   setRoomStatus,
   setRoomCompetitions,
   setPlayerPrivateState,
