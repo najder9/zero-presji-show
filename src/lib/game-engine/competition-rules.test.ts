@@ -6,7 +6,7 @@ import {
   getUstaUstaRemainingMs,
   submitTimedUstaUstaGuess,
   completeUstaUstaRound,
-  getBombaDurationMs,
+  getBombaDurationMs,\n  createBombaRound,\n  getBombaRemainingMs,\n  passBombaAfterCorrectGuess,\n  submitBombaWrongAnswer,\n  expireBombaRound,
   getUstaUstaRemainingWords,
   getUstaUstaScore,
   createNerdClock,
@@ -314,5 +314,78 @@ describe("Gra na P", () => {
 
   it("rejects an empty clue", () => {
     expect(() => resolveGraNaPClue(" !!! ")).toThrow("GRA_NA_P_EMPTY_CLUE");
+  });
+});
+
+
+describe("Bomba — finał", () => {
+  function round(startingTeamIndex: 0 | 1 = 0) {
+    return createBombaRound({
+      teamOneId: "team-a",
+      teamTwoId: "team-b",
+      teamOneScore: 15,
+      teamTwoScore: 10,
+      startingTeamIndex,
+      firstPrompt: "Czarna kawa",
+      now: 1_000
+    });
+  }
+
+  it("starts one continuous 65-second finale using the frozen pre-finale score", () => {
+    const state = round();
+    expect(state.durationMs).toBe(65_000);
+    expect(state.activeTeamIndex).toBe(0);
+    expect(state.currentPrompt).toBe("Czarna kawa");
+    expect(getBombaRemainingMs(state, 11_000)).toBe(55_000);
+  });
+
+  it("passes the bomb and loads the next prompt without resetting the clock", () => {
+    const initial = round();
+    const passed = passBombaAfterCorrectGuess(initial, "Zimny prysznic");
+
+    expect(passed.activeTeamIndex).toBe(1);
+    expect(passed.currentPrompt).toBe("Zimny prysznic");
+    expect(passed.promptsUsed).toBe(2);
+    expect(getBombaRemainingMs(passed, 21_000)).toBe(45_000);
+    expect(passed.startedAt).toBe(initial.startedAt);
+    expect(passed.durationMs).toBe(initial.durationMs);
+  });
+
+  it("keeps the bomb and current prompt with the same team after a wrong answer", () => {
+    const initial = round();
+    const afterWrong = submitBombaWrongAnswer(initial);
+    expect(afterWrong).toEqual(initial);
+  });
+
+  it("declares the team not holding the bomb as winner when it explodes", () => {
+    const passed = passBombaAfterCorrectGuess(round(), "Zimny prysznic");
+    const finished = expireBombaRound(passed, 66_000);
+    expect(finished.status).toBe("completed");
+    expect(finished.winnerTeamId).toBe("team-a");
+    expect(finished.completedAt).toBe(66_000);
+    expect(getBombaRemainingMs(finished, 67_000)).toBe(0);
+  });
+
+  it("does not allow early expiry or an empty next prompt", () => {
+    expect(() => expireBombaRound(round(), 20_000)).toThrow("BOMBA_CLOCK_NOT_EXPIRED");
+    expect(() => passBombaAfterCorrectGuess(round(), "   ")).toThrow("BOMBA_PROMPT_EMPTY");
+  });
+
+  it("rejects invalid teams, negative scores and empty opening prompts", () => {
+    expect(() => createBombaRound({
+      teamOneId: "team-a", teamTwoId: "team-a",
+      teamOneScore: 1, teamTwoScore: 0,
+      startingTeamIndex: 0, firstPrompt: "Hasło", now: 0
+    })).toThrow("INVALID_BOMBA_TEAMS");
+    expect(() => createBombaRound({
+      teamOneId: "team-a", teamTwoId: "team-b",
+      teamOneScore: -1, teamTwoScore: 0,
+      startingTeamIndex: 0, firstPrompt: "Hasło", now: 0
+    })).toThrow("INVALID_BOMBA_SCORE");
+    expect(() => createBombaRound({
+      teamOneId: "team-a", teamTwoId: "team-b",
+      teamOneScore: 1, teamTwoScore: 0,
+      startingTeamIndex: 0, firstPrompt: "  ", now: 0
+    })).toThrow("BOMBA_PROMPT_EMPTY");
   });
 });
