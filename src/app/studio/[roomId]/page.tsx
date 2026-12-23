@@ -123,6 +123,31 @@ export default function StudioPage() {
   const revolverAttempts = latestRevolverEvent && typeof latestRevolverEvent.public_payload.attempt_count === "number"
     ? latestRevolverEvent.public_payload.attempt_count : 0;
 
+  const nerdEvents = roomEvents.filter((event) => event.event_type.startsWith("nerd_"))
+    .sort((a, b) => a.id - b.id);
+  const latestNerdPrepared = [...nerdEvents].reverse()
+    .find((event) => event.event_type === "nerd_round_prepared");
+  const latestNerdRoundEvents = latestNerdPrepared
+    ? nerdEvents.filter((event) => event.id >= latestNerdPrepared.id)
+    : [];
+  const latestNerdEvent = latestNerdRoundEvents[latestNerdRoundEvents.length - 1];
+  const nerdBasePayload = latestNerdPrepared?.public_payload ?? {};
+  const nerdLivePayload = latestNerdEvent?.public_payload ?? nerdBasePayload;
+  const nerdActiveIndex = nerdLivePayload.active_team_index === 1 ? 1 : 0;
+  const nerdStartedAt = typeof nerdLivePayload.turn_started_at === "string"
+    ? Date.parse(nerdLivePayload.turn_started_at) : Date.now();
+  const nerdElapsed = Math.max(0, clockNow + clockOffsetMs - nerdStartedAt);
+  const nerdRemainingOneBase = typeof nerdLivePayload.remaining_ms_one === "number"
+    ? nerdLivePayload.remaining_ms_one : 20_000;
+  const nerdRemainingTwoBase = typeof nerdLivePayload.remaining_ms_two === "number"
+    ? nerdLivePayload.remaining_ms_two : 20_000;
+  const nerdRemainingOne = Math.max(0, nerdRemainingOneBase - (nerdActiveIndex === 0 && latestNerdEvent?.event_type !== "nerd_round_completed" ? nerdElapsed : 0));
+  const nerdRemainingTwo = Math.max(0, nerdRemainingTwoBase - (nerdActiveIndex === 1 && latestNerdEvent?.event_type !== "nerd_round_completed" ? nerdElapsed : 0));
+  const nerdWinnerId = latestNerdEvent?.event_type === "nerd_round_completed" &&
+    typeof nerdLivePayload.winner_team_id === "string" ? nerdLivePayload.winner_team_id : null;
+  const nerdAttemptCount = typeof nerdLivePayload.attempt_count === "number" ? nerdLivePayload.attempt_count : 0;
+
+
   if (error && !room) {
     return (
       <main className="tv-studio-page">
@@ -193,6 +218,32 @@ export default function StudioPage() {
                 </div>
               ) : null;
             })}
+          </div>
+        </section>
+      )}
+
+      {latestNerdPrepared && (
+        <section className="tv-studio-roster tv-merlin-turn-live">
+          <div className="tv-roster-topline">
+            <span>GRA NERDA / ZEGARY SZACHOWE</span>
+            <strong>{nerdWinnerId ? "RUNDA ZAKOŃCZONA" : "WARIANT B"}</strong>
+          </div>
+          <div className="tv-studio-turn">{String(nerdBasePayload.question ?? "PYTANIE OTWARTE")}</div>
+          <div className="tv-team-grid">
+            <div className="tv-team-card">
+              <div className="tv-team-name"><strong>{teams.find((team) => team.id === nerdBasePayload.team_one_id)?.name ?? "DRUŻYNA 1"}</strong></div>
+              <div className="tv-studio-timer"><span>ZEGAR 1</span><strong>{formatRemainingTime(nerdRemainingOne)}</strong></div>
+            </div>
+            <div className="tv-team-card">
+              <div className="tv-team-name"><strong>{teams.find((team) => team.id === nerdBasePayload.team_two_id)?.name ?? "DRUŻYNA 2"}</strong></div>
+              <div className="tv-studio-timer"><span>ZEGAR 2</span><strong>{formatRemainingTime(nerdRemainingTwo)}</strong></div>
+            </div>
+          </div>
+          <div className="tv-roster-topline">
+            <span>{nerdWinnerId
+              ? `WYGRYWA ${teams.find((team) => team.id === nerdWinnerId)?.name ?? "DRUŻYNA"}`
+              : `TERAZ ODPOWIADA: ${teams.find((team) => team.id === (nerdActiveIndex === 0 ? nerdBasePayload.team_one_id : nerdBasePayload.team_two_id))?.name ?? "DRUŻYNA"}`}</span>
+            <strong>{nerdAttemptCount} PRÓB</strong>
           </div>
         </section>
       )}
