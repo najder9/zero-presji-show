@@ -310,7 +310,7 @@ export default function StudioPage() {
       )}
 
       {latestSzpiegPrepared && (
-        <section className="tv-studio-panel">
+        <section className="tv-studio-roster tv-merlin-turn-live">
           <div className="tv-roster-topline"><span>SZPIEG / TAJNE ROZDANIE</span><strong>{szpiegCompleted ? "ROZDANIE ZAKOŃCZONE" : "ROLE ROZDANE"}</strong></div>
           <div className="tv-studio-turn">RUNDA {szpiegRoundNumber}</div>
           <div className="tv-roster-topline"><span>UCZESTNICY Z KARTAMI</span><strong>{szpiegPlayerCount}</strong></div>
