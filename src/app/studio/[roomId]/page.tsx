@@ -169,6 +169,12 @@ export default function StudioPage() {
     ? bombaLivePayload.winner_team_id : null;
   const bombaAttempts = typeof bombaLivePayload.attempt_count === "number"
     ? bombaLivePayload.attempt_count : 0;
+  const szpiegEvents = roomEvents.filter((event) => event.event_type.startsWith("szpieg_")).sort((a,b)=>a.id-b.id);
+  const latestSzpiegPrepared = [...szpiegEvents].reverse().find((event)=>event.event_type==="szpieg_round_prepared");
+  const latestSzpiegEvent = latestSzpiegPrepared ? szpiegEvents.filter((event)=>event.id>=latestSzpiegPrepared.id).slice(-1)[0] : null;
+  const szpiegCompleted = latestSzpiegEvent?.event_type==="szpieg_round_completed";
+  const szpiegRoundNumber = typeof latestSzpiegPrepared?.public_payload.round_number==="number" ? latestSzpiegPrepared.public_payload.round_number : 0;
+  const szpiegPlayerCount = typeof latestSzpiegPrepared?.public_payload.player_count==="number" ? latestSzpiegPrepared.public_payload.player_count : 0;
   const cichoTamEvents = roomEvents.filter((event) => event.event_type.startsWith("cicho_tam_")).sort((a,b)=>a.id-b.id);
   const latestCichoTamPrepared = [...cichoTamEvents].reverse().find((event)=>event.event_type==="cicho_tam_round_prepared");
   const latestCichoTamRoundEvents = latestCichoTamPrepared ? cichoTamEvents.filter((event)=>event.id>=latestCichoTamPrepared.id) : [];
@@ -303,6 +309,14 @@ export default function StudioPage() {
         </section>
       )}
 
+      {latestSzpiegPrepared && (
+        <section className="tv-studio-panel">
+          <div className="tv-roster-topline"><span>SZPIEG / TAJNE ROZDANIE</span><strong>{szpiegCompleted ? "ROZDANIE ZAKOŃCZONE" : "ROLE ROZDANE"}</strong></div>
+          <div className="tv-studio-turn">RUNDA {szpiegRoundNumber}</div>
+          <div className="tv-roster-topline"><span>UCZESTNICY Z KARTAMI</span><strong>{szpiegPlayerCount}</strong></div>
+          <p className="room-hint">Sprawdźcie prywatne karty na telefonach. Studio nie ujawnia szpiega ani tajnej lokalizacji.</p>
+        </section>
+      )}
       {latestCichoTamPrepared && (
         <section className="tv-studio-roster tv-merlin-turn-live">
           <div className="tv-roster-topline"><span>CICHO TAM / POKAZYWANIE</span><strong>{cichoTamCompleted ? "MINUTA ZAKOŃCZONA" : "60 SEKUND"}</strong></div>
