@@ -21,6 +21,7 @@ import {
   getActiveSzpiegRound,
   createSzpiegRound as createPersistedSzpiegRound,
   completeSzpiegRound,
+  recordSzpiegActivity,
   createCichoTamRound,
   submitCichoTamCorrect,
   expireCichoTamRound,
@@ -230,6 +231,9 @@ export default function ControlRoomPage() {
   const [cichoTamNextTarget, setCichoTamNextTarget] = useState("");
   const [cichoTamRound, setCichoTamRound] = useState<CichoTamLiveState | null>(null);
   const [szpiegLocation, setSzpiegLocation] = useState("");
+  const [szpiegActionType, setSzpiegActionType] = useState<"question" | "answer" | "spy_guess" | "spy_identification">("question");
+  const [szpiegActorId, setSzpiegActorId] = useState("");
+  const [szpiegActionContent, setSzpiegActionContent] = useState("");
   const [szpiegRound, setSzpiegRound] = useState<PersistedSzpiegRound | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
@@ -691,6 +695,25 @@ export default function ControlRoomPage() {
     } finally {
       setPending(false);
     }
+  }
+
+
+  async function submitSzpiegActivity() {
+    if (!szpiegRound || szpiegRound.status !== "running" || !szpiegActionContent.trim()) return;
+    if ((szpiegActionType === "spy_guess" || szpiegActionType === "spy_identification") && !szpiegActorId) {
+      setNotice("Wskaż osobę zgłaszającą próbę.");
+      return;
+    }
+    setPending(true);
+    try {
+      await recordSzpiegActivity({ roundId: szpiegRound.id, actionType: szpiegActionType,
+        actorPlayerId: szpiegActorId || null, content: szpiegActionContent.trim() });
+      setSzpiegActionContent("");
+      await refresh();
+      setNotice("Zapisano przebieg Szpiega. Wydarzenie jest widoczne na Studio.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się zapisać akcji Szpiega.");
+    } finally { setPending(false); }
   }
 
   async function finishSzpiegRound() {
@@ -1963,6 +1986,46 @@ export default function ControlRoomPage() {
               onClick={() => void prepareGraNaPRound()}>
               Uruchom minutę Gra na P <span>→</span>
             </button>
+          </div>
+
+
+          <div className="panel merlin-deck-panel">
+            <div className="room-panel-heading"><div><p className="eyebrow">SZPIEG / PYTANIA I PRÓBY</p><h2>Odkryj szpiega albo lokalizację</h2></div><span className="panel-counter">1 SZPIEG · BEZ ZEGARA</span></div>
+            <p className="room-hint">Prowadzący zadaje pytania, a uczestnicy odpowiadają na głos. Gracze znający lokalizację próbują wskazać szpiega; szpieg próbuje odgadnąć lokalizację. Rejestrujemy przebieg, ale nie naliczamy punktów ani kar za błędne próby, dopóki nie potwierdzimy ich dokładnych zasad.</p>
+            {szpiegRound?.status === "running" ? <>
+              <div className="room-setting"><span>Rozdanie</span><strong>#{szpiegRound.round_number} · {szpiegRound.player_ids.length} graczy</strong></div>
+              <div className="room-config-select"><label htmlFor="szpieg-action-type">Co zapisujemy?</label>
+                <select id="szpieg-action-type" className="merlin-turn-select" value={szpiegActionType} disabled={pending} onChange={(event) => setSzpiegActionType(event.target.value as typeof szpiegActionType)}>
+                  <option value="question">Pytanie prowadzącego</option><option value="answer">Odpowiedź uczestnika</option><option value="spy_guess">Próba szpiega — lokalizacja</option><option value="spy_identification">Próba gracza — kto jest szpiegiem?</option>
+                </select>
+              </div>
+              <div className="room-config-select"><label htmlFor="szpieg-actor">Kto? (wymagane przy próbie zgadywania)</label>
+                <select id="szpieg-actor" className="merlin-turn-select" value={szpiegActorId} disabled={pending} onChange={(event) => setSzpiegActorId(event.target.value)}>
+                  <option value="">Prowadzący / nie wskazano</option>{players.filter((player) => szpiegRound.player_ids.includes(player.id)).map((player) => <option key={player.id} value={player.id}>{player.nickname}</option>)}
+                </select>
+              </div>
+              <label className="score-reason-label" htmlFor="szpieg-action-content">{szpiegActionType === "question" ? "Treść pytania" : szpiegActionType === "answer" ? "Udzielona odpowiedź" : szpiegActionType === "spy_guess" ? "Odgadywana lokalizacja" : "Wskazany szpieg"}</label>
+              <input id="szpieg-action-content" className="score-reason-input" value={szpiegActionContent} onChange={(event) => setSzpiegActionContent(event.target.value)} maxLength={300} disabled={pending}
+                placeholder={szpiegActionType === "question" ? "Np. Co można tu robić?" : szpiegActionType === "answer" ? "Zapisz odpowiedź gracza" : szpiegActionType === "spy_guess" ? "Wpisz lokalizację, którą podaje szpieg" : "Wpisz imię / nick wskazanego gracza"} />
+              <button className="button button-launch" type="button" disabled={pending || !szpiegActionContent.trim()} onClick={() => void submitSzpiegActivity()}>Zapisz zdarzenie <span>→</span></button>
+              <div className="room-setting"><span>Tajna lokalizacja · tylko prowadzący</span><strong>{szpiegRound.location}</strong></div>
+              <div className="room-setting"><span>Szpieg · tylko prowadzący</span><strong>{players.find((player) => player.id === szpiegRound.spy_player_id)?.nickname ?? "Gracz"}</strong></div>
+              <div className="room-setting"><span>Przebieg rundy</span><strong>{roomEvents.filter((event) => event.event_type === "szpieg_activity" && event.public_payload.round_number === szpiegRound.round_number).length} zdarzeń</strong></div>
+              <div className="room-event-list">{roomEvents.filter((event) => event.event_type === "szpieg_activity" && event.public_payload.round_number === szpiegRound.round_number).slice().reverse().map((event) => {
+                const payload = event.public_payload;
+                const action = payload.action_type === "question" ? "PYTANIE" : payload.action_type === "answer" ? "ODPOWIEDŹ" : payload.action_type === "spy_guess" ? "STRZAŁ SZPIEGA" : "WSKAZANIE SZPIEGA";
+                return <div className="room-event-row" key={event.id}><strong>{action} · {typeof payload.actor_nickname === "string" ? payload.actor_nickname : "PROWADZĄCY"}</strong><span>{typeof payload.content === "string" ? payload.content : ""}</span></div>;
+              })}</div>
+              <button className="button button-secondary" type="button" disabled={pending} onClick={() => void finishSzpiegRound()}>Zakończ rozdanie i ujawnij karty</button>
+            </> : szpiegRound?.status === "completed" ? <>
+              <div className="room-setting"><span>Szpieg</span><strong>{players.find((player) => player.id === szpiegRound.spy_player_id)?.nickname ?? "—"}</strong></div>
+              <div className="room-setting"><span>Tajna lokalizacja</span><strong>{szpiegRound.location}</strong></div>
+              <p className="room-hint">Rozdanie zakończone. W kolejnym losowaniu szpiegiem może zostać ta sama osoba.</p>
+            </> : <>
+              <label className="score-reason-label" htmlFor="szpieg-location">Tajna lokalizacja / hasło</label>
+              <input id="szpieg-location" className="merlin-turn-select" value={szpiegLocation} disabled={pending || room?.status !== "in_progress"} onChange={(event) => setSzpiegLocation(event.target.value)} placeholder="Np. lotnisko" maxLength={200} />
+              <button className="button button-launch" type="button" disabled={pending || room?.status !== "in_progress" || !szpiegLocation.trim() || players.filter((player) => player.team_id).length < 2} onClick={() => void prepareSzpiegRound()}>Rozdaj tajne karty <span>→</span></button>
+            </>}
           </div>
 
           <div className="panel merlin-deck-panel">
