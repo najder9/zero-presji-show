@@ -430,6 +430,12 @@ select (public.complete_usta_usta_round(:'usta_round_id'::uuid, 1)->>'status') =
   \quit 1
 \endif
 
+-- Rewolwer persists alternating attempts while keeping the secret word private.
+select id as revolver_team_two_id from public.teams
+where room_id=:'room_id'::uuid and id<>:'score_team_id'::uuid
+order by sort_order limit 1 \gset
+select public.assign_player_team(:'room_id'::uuid, :'player_two_id'::uuid, :'revolver_team_two_id'::uuid);
+
 -- Szpieg deals exactly one hidden role and keeps the location out of public events.
 select public.create_szpieg_round(:'room_id'::uuid, 'Stacja kolejowa') as szpieg_created \gset
 select (:'szpieg_created'::jsonb ->> 'id') as szpieg_round_id \gset
@@ -492,11 +498,7 @@ select (public.complete_szpieg_round(:'szpieg_round_id'::uuid)->>'status') = 'co
   \quit 1
 \endif
 
--- Rewolwer persists alternating attempts while keeping the secret word private.
-select id as revolver_team_two_id from public.teams
-where room_id=:'room_id'::uuid and id<>:'score_team_id'::uuid
-order by sort_order limit 1 \gset
-select public.assign_player_team(:'room_id'::uuid, :'player_two_id'::uuid, :'revolver_team_two_id'::uuid);
+
 select public.create_revolver_round(
   :'room_id'::uuid, :'score_team_id'::uuid, :'revolver_team_two_id'::uuid,
   :'player_one_id'::uuid, :'player_two_id'::uuid, 'rewolwer'
