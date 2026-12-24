@@ -1290,6 +1290,53 @@ where room_id=:'room_id'::uuid
   \quit 1
 \endif
 
+
+-- Cicho tam stores the target privately and publishes only the timer/score metadata.
+select public.create_cicho_tam_round(
+  :'room_id'::uuid, :'score_team_id'::uuid, :'player_one_id'::uuid, 'Czerwony Kapturek'
+) as cicho_tam_created \gset
+select (:'cicho_tam_created'::jsonb ->> 'id') as cicho_tam_round_id \gset
+select (public.get_active_cicho_tam_round(:'room_id'::uuid) ->> 'target_text') = 'Czerwony Kapturek'
+  as host_can_restore_cicho_tam_target \gset
+\if :host_can_restore_cicho_tam_target
+\else
+  \echo 'FAIL: host could not restore Cicho tam target'
+  \quit 1
+\endif
+select public.set_player_private_state(
+  :'room_id'::uuid, :'player_one_id'::uuid, 'cicho-tam',
+  '{"role":"actor","target_text":"Czerwony Kapturek"}'::jsonb
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+select count(*) = 1 and max(private_payload ->> 'target_text') = 'Czerwony Kapturek'
+  as cicho_tam_target_is_private_to_actor
+from public.private_player_state where player_id=:'player_one_id'::uuid \gset
+\if :cicho_tam_target_is_private_to_actor
+\else
+  \echo 'FAIL: Cicho tam actor did not receive private target'
+  \quit 1
+\endif
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select public.submit_cicho_tam_correct(:'cicho_tam_round_id'::uuid,0,'Królowa Śniegu') as cicho_tam_correct \gset
+select (:'cicho_tam_correct'::jsonb ->> 'correct_count')::integer = 1
+  and (:'cicho_tam_correct'::jsonb ->> 'target_text') = 'Królowa Śniegu'
+  as cicho_tam_correct_answer_advances_target \gset
+\if :cicho_tam_correct_answer_advances_target
+\else
+  \echo 'FAIL: Cicho tam correct answer did not advance target'
+  \quit 1
+\endif
+select count(*) = 0 as cicho_tam_target_not_leaked_to_public_events
+from public.game_events
+where room_id=:'room_id'::uuid
+  and event_type in ('cicho_tam_round_prepared','cicho_tam_correct','cicho_tam_round_completed')
+  and public_payload ? 'target_text' \gset
+\if :cicho_tam_target_not_leaked_to_public_events
+\else
+  \echo 'FAIL: Cicho tam target leaked into public events'
+  \quit 1
+\endif
+
 -- The persisted generic engine is tested with a synthetic definition only.
 select public.create_competition_run(
   :'room_id'::uuid,
