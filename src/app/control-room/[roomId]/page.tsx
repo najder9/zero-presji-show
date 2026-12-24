@@ -294,7 +294,8 @@ export default function ControlRoomPage() {
     setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);
     setBombaRound(nextBombaRound);
     setGraNaPRound(nextGraNaPRound);
-    setCichoTamRound(nextCichoTamRound);\n    setSzpiegRound(nextSzpiegRound);
+    setCichoTamRound(nextCichoTamRound);
+    setSzpiegRound(nextSzpiegRound);
     setNerdTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     const bombaTeamOne = roster.teams.some((team) => team.id === bombaTeamOneId)
