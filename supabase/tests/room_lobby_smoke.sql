@@ -447,6 +447,29 @@ select cardinality(array(select jsonb_array_elements_text(public.get_active_szpi
   \echo 'FAIL: Szpieg roster snapshot was not persisted'
   \quit 1
 \endif
+select not exists (
+  select 1 from public.game_events
+  where room_id=:'room_id'::uuid and event_type like 'szpieg_%'
+    and (public_payload ? 'location' or public_payload ? 'spy_player_id' or public_payload ? 'player_ids')
+) as szpieg_public_events_do_not_leak_secrets \gset
+\if :szpieg_public_events_do_not_leak_secrets
+\else
+  \echo 'FAIL: Szpieg public event exposed a secret field'
+  \quit 1
+\endif
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+do $szpieg_host_gate$
+begin
+  begin
+    perform public.get_active_szpieg_round(current_setting('test.room_id')::uuid);
+    raise exception 'FAIL: non-host read Szpieg secret state';
+  exception when others then
+    if sqlerrm <> 'HOST_ONLY' then raise; end if;
+  end;
+end;
+$szpieg_host_gate$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+
 select not has_table_privilege(current_user, 'public.szpieg_rounds', 'SELECT')
   as szpieg_secret_table_is_private \gset
 \if :szpieg_secret_table_is_private
