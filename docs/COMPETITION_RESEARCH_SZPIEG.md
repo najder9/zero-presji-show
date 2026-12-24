@@ -1,7 +1,7 @@
 # Research note: Szpieg
 
 **Research date:** 21 December 2026  
-**Status:** partially understood — do not implement or enable yet  
+**Status:** role-dealing engine implemented; full playable flow is in progress  
 **Catalog key:** `szpieg`
 
 ## Sources examined
@@ -73,9 +73,17 @@ All transcripts are automatic speech-to-text and may contain errors. They suppor
 - The game master question flow could support a free-form question and answer, but the app should not auto-score answers unless an objective scoring mechanism is confirmed.
 - A party can play this with variable player counts only after confirming the minimum number of players and how the role/teams scale.
 
-## Implementation gate
+## Implementation boundary
 
-**Do not implement or enable this competition yet.** The rules are partially understood, but role count, scoring, failed guesses, team assignment and the exact round structure remain unresolved. Review the original videos and confirm these points before writing a deterministic game definition and tests.
+The first implementation slice covers only deterministic role dealing and private card payloads. It deliberately does not implement score changes, guess penalties, automatic question rotation or round completion until those rules are fully confirmed. The existing user-confirmed rule of exactly one randomly selected spy is enforced; the same player may be selected again in the next round.
+
+## Implementation progress — 24 December 2026
+
+- Added a pure game-engine model that deals exactly one spy from the current room roster.
+- All non-spies receive the same normalized location; the spy receives only the spy role and never the location.
+- Random selection is injectable for deterministic tests and uses no anti-repeat rule.
+- Added tests for exactly one spy, location secrecy, repeat selection, invalid rosters and invalid random values.
+- Remaining work: persist the round securely, deliver private cards through player phones, and provide host/Studio controls for the question-and-guess flow. Scoring and failed-guess consequences remain intentionally unimplemented pending rule confirmation.
 
 
 ## User-confirmed rules — 21 December 2026
