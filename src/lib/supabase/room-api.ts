@@ -1160,3 +1160,23 @@ export async function completeSzpiegRound(roundId: string): Promise<{ id: string
   if (error) throw error;
   return data as { id: string; round_number: number; status: "completed"; completed_at: string };
 }
+
+
+export type SzpiegActivityType = "question" | "answer" | "spy_guess" | "spy_identification";
+
+export async function recordSzpiegActivity(input: {
+  roundId: string;
+  actionType: SzpiegActivityType;
+  actorPlayerId?: string | null;
+  content: string;
+}): Promise<{ round_number: number; action_type: SzpiegActivityType; actor_player_id: string | null; actor_nickname: string | null; content: string; created_at: string }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("record_szpieg_activity", {
+    p_round_id: input.roundId,
+    p_action_type: input.actionType,
+    p_actor_player_id: input.actorPlayerId ?? null,
+    p_content: input.content
+  });
+  if (error) throw error;
+  return data as { round_number: number; action_type: SzpiegActivityType; actor_player_id: string | null; actor_nickname: string | null; content: string; created_at: string };
+}
