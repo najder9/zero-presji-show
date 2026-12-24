@@ -18,6 +18,9 @@ import {
   getActiveGraNaPRound,
   createGraNaPRound,
   getActiveCichoTamRound,
+  getActiveSzpiegRound,
+  createSzpiegRound as createPersistedSzpiegRound,
+  completeSzpiegRound,
   createCichoTamRound,
   submitCichoTamCorrect,
   expireCichoTamRound,
@@ -62,6 +65,7 @@ import {
   type PersistedBombaRound,
   type PersistedGraNaPRound,
   type PersistedCichoTamRound,
+  type PersistedSzpiegRound,
   type MerlinCardOutcome,
   type MerlinTurnAction,
   type LaunchableCompetitionDefinition,
@@ -72,7 +76,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, createBombaPrivateAssignments, getNerdClockRemainingMs, getBombaRemainingMs, resolveGraNaPClue, getGraNaPRemainingMs, type GraNaPTimedRound, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, createBombaPrivateAssignments, getNerdClockRemainingMs, getBombaRemainingMs, resolveGraNaPClue, getGraNaPRemainingMs, createSzpiegPrivateAssignments, type SzpiegRound, type GraNaPTimedRound, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -105,6 +109,8 @@ const EVENT_LABELS: Record<string, string> = {
   cicho_tam_round_prepared: "Przygotowano rundę Cicho tam",
   cicho_tam_correct: "Zaliczone hasło Cicho tam",
   cicho_tam_round_completed: "Zakończono rundę Cicho tam",
+  szpieg_round_prepared: "Rozdano role Szpieg",
+  szpieg_round_completed: "Zakończono rozdanie Szpieg",
   run_started: "Konkurencja rozpoczęta",
   run_paused: "Pauza konkurencji",
   run_resumed: "Wznowiono konkurencję",
@@ -223,6 +229,8 @@ export default function ControlRoomPage() {
   const [cichoTamFirstTarget, setCichoTamFirstTarget] = useState("");
   const [cichoTamNextTarget, setCichoTamNextTarget] = useState("");
   const [cichoTamRound, setCichoTamRound] = useState<CichoTamLiveState | null>(null);
+  const [szpiegLocation, setSzpiegLocation] = useState(\"\");
+  const [szpiegRound, setSzpiegRound] = useState<PersistedSzpiegRound | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
@@ -244,7 +252,7 @@ export default function ControlRoomPage() {
   const expiringCichoTamRoundId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextBombaRound, nextGraNaPRound, nextCichoTamRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextBombaRound, nextGraNaPRound, nextCichoTamRound, nextSzpiegRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
@@ -285,7 +293,7 @@ export default function ControlRoomPage() {
     setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);
     setBombaRound(nextBombaRound);
     setGraNaPRound(nextGraNaPRound);
-    setCichoTamRound(nextCichoTamRound);
+    setCichoTamRound(nextCichoTamRound);\n    setSzpiegRound(nextSzpiegRound);
     setNerdTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     const bombaTeamOne = roster.teams.some((team) => team.id === bombaTeamOneId)
@@ -638,6 +646,64 @@ export default function ControlRoomPage() {
       } else {
         setNotice(message);
       }
+    } finally {
+      setPending(false);
+    }
+  }
+
+
+  async function prepareSzpiegRound() {
+    if (!szpiegLocation.trim() || players.filter((player) => player.team_id).length < 2) {
+      setNotice("Wpisz lokalizację i przypisz co najmniej dwóch graczy do drużyn.");
+      return;
+    }
+    setPending(true);
+    try {
+      await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
+      const created = await createPersistedSzpiegRound(roomId, szpiegLocation.trim());
+      const roster = players.filter((player) => created.player_ids.includes(player.id));
+      const spyIndex = roster.findIndex((player) => player.id === created.spy_player_id);
+      if (roster.length !== created.player_ids.length || spyIndex < 0) {
+        throw new Error("SZPIEG_ROSTER_CHANGED_DURING_DEAL");
+      }
+      const draft: SzpiegRound = {
+        players: roster.map((player) => ({ playerId: player.id, nickname: player.nickname })),
+        spyPlayerId: created.spy_player_id,
+        location: created.location,
+        roundNumber: created.round_number,
+        status: "dealt"
+      };
+      // The persisted server-side random draw is authoritative. Inject a value
+      // that reproduces that exact index so the shared engine builds safe payloads.
+      const assignments = createSzpiegPrivateAssignments({
+        ...draft,
+        spyPlayerId: created.player_ids[Math.floor(spyIndex)] ?? created.spy_player_id
+      });
+      await Promise.all(assignments.map((assignment) =>
+        setPlayerPrivateState(roomId, assignment.playerId, assignment.privateKind, assignment.payload)
+      ));
+      setSzpiegRound(created);
+      setSzpiegLocation("");
+      await refresh();
+      setNotice("Szpieg: karty rozdane prywatnie. Każdy gracz sprawdza swój telefon; lokalizacji nie ma na Studio TV.");
+    } catch (error) {
+      await refresh().catch(() => undefined);
+      setNotice(error instanceof Error ? error.message : "Nie udało się rozdać kart Szpieg.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function finishSzpiegRound() {
+    if (!szpiegRound || szpiegRound.status !== "running") return;
+    setPending(true);
+    try {
+      await completeSzpiegRound(szpiegRound.id);
+      await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
+      await refresh();
+      setNotice("Rozdanie Szpieg zakończone. Przygotuj nowe hasło do kolejnego rozdania.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Nie udało się zakończyć rozdania Szpieg.");
     } finally {
       setPending(false);
     }
