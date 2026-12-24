@@ -245,6 +245,8 @@ export default function PlayerRoomPage() {
   const revolverSecretWord = typeof revolverPayload?.secret_word === "string" ? revolverPayload.secret_word : "";
   const graNaPPayload = privateState?.private_kind === "gra-na-p" ? privateState.private_payload : null;
   const graNaPTarget = typeof graNaPPayload?.target_word === "string" ? graNaPPayload.target_word : "";
+  const cichoTamPayload = privateState?.private_kind === "cicho-tam" ? privateState.private_payload : null;
+  const cichoTamTarget = typeof cichoTamPayload?.target_text === "string" ? cichoTamPayload.target_text : "";
   const bombaPayload = privateState?.private_kind === "bomba" ? privateState.private_payload : null;
   const bombaRole = typeof bombaPayload?.role === "string" ? bombaPayload.role : "";
   const bombaPrompt = typeof bombaPayload?.prompt === "string" ? bombaPayload.prompt : "";
@@ -379,6 +381,14 @@ export default function PlayerRoomPage() {
                   <div className="merlin-character-name">{graNaPTarget}</div>
                   <p>Naprowadzaj swoją drużynę wyłącznie słowami zaczynającymi się na literę P. Każde słowo w podpowiedzi musi zaczynać się na P.</p>
                   <small className="merlin-private-warning">Jeśli użyjesz słowa spoza P, aktualne hasło przepada i dostajesz nowe. Nie ma za to dodatkowej kary punktowej.</small>
+                </div>
+              ) : cichoTamPayload ? (
+                <div className="merlin-private-card">
+                  <small>KONKURENCJA / CICHO TAM</small>
+                  <strong className="merlin-character-name">Pokaż to hasło</strong>
+                  <div className="merlin-character-name">{cichoTamTarget}</div>
+                  <p>Pokazuj i odgrywaj hasło wyłącznie ruchem. Nie mów, nie wydawaj dźwięków i nie rysuj. Twoja drużyna ma 60 sekund na odgadywanie kolejnych haseł.</p>
+                  <small className="merlin-private-warning">Hasło jest widoczne tylko na Twoim telefonie. Nie pokazuj ekranu drużynie.</small>
                 </div>
               ) : bombaPayload ? (
                 <div className="merlin-private-card">
