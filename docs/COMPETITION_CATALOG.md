@@ -13,7 +13,7 @@ To jest jedyny aktywny katalog konkurencji w aplikacji. Nazwy spoza listy nie mo
 | 3 | Bomba | Serwerowy prototyp: pary opisujący/zgadujący, dwuwyrazowe hasła, prywatne hasło dla aktywnego opisującego, ciągły zegar 60 s + przewaga, Control Room i Studio TV; rotacja par do potwierdzenia |
 | 4 | Gra na P | Rdzeń potwierdzony: podpowiedzi wyłącznie słowami na P, minuta na osobę, błędne słowo przepala hasło |
 | 5 | Rewolwer | Naprzemienne próby, wspólne hasło, podpowiadający z każdej drużyny, bez limitu czasu; prototyp rundy i prywatnych haseł działa; punktacja rundy nadal nieustalona |
-| 6 | Cicho tam | Potwierdzono ciszę i wyłącznie pokazywanie; bez rysowania |
+| 6 | Cicho tam | Prototyp rundy: prywatne hasło dla pokazującego, minuta, +1 pkt za trafienie, kolejne hasło bez resetu czasu; Studio pokazuje timer i wynik |
 | 7 | Gra Nerda | Wariant B: dwa serwerowe zegary po 20 s; poprawna, unikalna odpowiedź przekazuje ruch; prowadzący ocenia odpowiedź; Studio pokazuje pytanie i oba zegary |
 | 8 | Usta Usta | Jedna osoba w słuchawkach zgaduje, druga z tej samej drużyny mówi hasło ruchem ust; 60 s, 1 pkt za słowo; potem gra druga drużyna |
 
