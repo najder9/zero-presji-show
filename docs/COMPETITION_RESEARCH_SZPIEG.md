@@ -1,7 +1,7 @@
 # Research note: Szpieg
 
 **Research date:** 21 December 2026  
-**Status:** role-dealing engine implemented; full playable flow is in progress  
+**Status:** first host-led playable flow implemented; exact scoring and failed-guess consequences remain unconfirmed  
 **Catalog key:** `szpieg`
 
 ## Sources examined
@@ -94,3 +94,13 @@ The user reviewed the preliminary description and confirmed that the Szpieg rule
 - At the start of every new turn/round, the spy role is randomly assigned to a player. The same player may randomly receive the spy card again in a later turn; the system must not enforce rotation or prevent consecutive repeats.
 
 These are user-confirmed product rules. They supersede any assumption that the spy must rotate to a different person. The exact scoring values, failed-guess consequences and full question/round sequence still need separate confirmation unless already verified from the original recording.
+
+
+## Implementation progress — 24 December 2026 (continued)
+
+- Added a host-led activity flow: the Control Room can record questions, spoken answers, the spy's location guess and a player's attempt to identify the spy.
+- The Studio displays the public question/answer/guess trail while a round is active.
+- On completion, Studio reveals the spy and the secret location; before completion neither is included in public events.
+- The activity stream is persisted in the room event log and validates that a location guess is made by the assigned spy, while a spy-identification attempt is made by a non-spy.
+- No automatic scoring, failed-guess penalty, or forced question order has been added. Those mechanics remain deliberately host-adjudicated until the exact version is confirmed.
+- The current digital flow is therefore a flexible host-led adaptation, not a claim that every episode used an identical question order or scoring rule.
