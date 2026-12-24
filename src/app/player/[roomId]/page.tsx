@@ -377,7 +377,24 @@ export default function PlayerRoomPage() {
             <section className="player-private-card">
               <p className="eyebrow">TYLKO DLA CIEBIE</p>
               <h2>{merlinCharacter ? "Twoja karta do opisu" : privateState && privateState.private_kind !== "none" ? privateState.private_kind : "Brak prywatnego zadania"}</h2>
-              {szpiegPayload ? (\n                <div className="merlin-private-card">\n                  <small>KONKURENCJA / SZPIEG</small>\n                  {szpiegRole === "spy" ? (\n                    <>\n                      <strong className="merlin-character-name">JESTEŚ SZPIEGIEM</strong>\n                      <p>Nie znasz tajnej lokalizacji. Słuchaj odpowiedzi pozostałych i spróbuj odkryć hasło, nie zdradzając swojej roli.</p>\n                    </>\n                  ) : (\n                    <>\n                      <strong className="merlin-character-name">TWOJA TAJNA LOKALIZACJA</strong>\n                      <div className="merlin-character-name">{szpiegLocation}</div>\n                      <p>Odpowiadaj naturalnie na pytania prowadzącego. Nie ułatwiaj szpiegowi odgadnięcia lokalizacji.</p>\n                    </>\n                  )}\n                  <small className="merlin-private-warning">Nie pokazuj swojej karty innym graczom.</small>\n                </div>\n              ) : graNaPPayload ? (
+              {szpiegPayload ? (
+                <div className="merlin-private-card">
+                  <small>KONKURENCJA / SZPIEG</small>
+                  {szpiegRole === "spy" ? (
+                    <>
+                      <strong className="merlin-character-name">JESTEŚ SZPIEGIEM</strong>
+                      <p>Nie znasz tajnej lokalizacji. Słuchaj odpowiedzi pozostałych i spróbuj odkryć hasło, nie zdradzając swojej roli.</p>
+                    </>
+                  ) : (
+                    <>
+                      <strong className="merlin-character-name">TWOJA TAJNA LOKALIZACJA</strong>
+                      <div className="merlin-character-name">{szpiegLocation}</div>
+                      <p>Odpowiadaj naturalnie na pytania prowadzącego. Nie ułatwiaj szpiegowi odgadnięcia lokalizacji.</p>
+                    </>
+                  )}
+                  <small className="merlin-private-warning">Nie pokazuj swojej karty innym graczom.</small>
+                </div>
+              ) : graNaPPayload ? (
                 <div className="merlin-private-card">
                   <small>KONKURENCJA / GRA NA P</small>
                   <strong className="merlin-character-name">Twoje hasło</strong>
