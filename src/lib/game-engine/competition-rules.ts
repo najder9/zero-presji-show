@@ -684,3 +684,26 @@ export function completeGraNaPRound(round: GraNaPTimedRound, now: number): GraNa
   return { ...round, status: "completed", completedAt: round.startedAt + round.durationMs };
 }
 
+
+export type CichoTamRound = {
+  teamId: string; actorPlayerId: string; targetText: string; startedAt: number;
+  durationMs: number; correctCount: number; attemptCount: number; status: "running" | "completed";
+};
+export function createCichoTamRound(input: { teamId: string; actorPlayerId: string; targetText: string; now: number }): CichoTamRound {
+  const targetText = input.targetText.normalize("NFC").trim().replace(/\\s+/gu, " ");
+  if (!input.teamId.trim() || !input.actorPlayerId.trim()) throw new Error("CICHO_TAM_PLAYER_REQUIRED");
+  if (!targetText) throw new Error("CICHO_TAM_TARGET_REQUIRED");
+  if (!Number.isFinite(input.now) || input.now < 0) throw new Error("INVALID_CICHO_TAM_TIMESTAMP");
+  return { teamId: input.teamId, actorPlayerId: input.actorPlayerId, targetText, startedAt: input.now, durationMs: 60_000, correctCount: 0, attemptCount: 0, status: "running" };
+}
+export function getCichoTamRemainingMs(round: CichoTamRound, now: number): number {
+  if (round.status === "completed") return 0;
+  if (!Number.isFinite(now) || now < round.startedAt) throw new Error("INVALID_CICHO_TAM_TIMESTAMP");
+  return Math.max(0, round.durationMs - (now - round.startedAt));
+}
+export function recordCichoTamCorrect(round: CichoTamRound, nextTarget: string): CichoTamRound {
+  if (round.status !== "running") throw new Error("CICHO_TAM_ROUND_NOT_RUNNING");
+  const targetText = nextTarget.normalize("NFC").trim().replace(/\\s+/gu, " ");
+  if (!targetText) throw new Error("CICHO_TAM_TARGET_REQUIRED");
+  return { ...round, targetText, correctCount: round.correctCount + 1, attemptCount: round.attemptCount + 1 };
+}
