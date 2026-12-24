@@ -33,6 +33,8 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Szpieg nie otrzymuje właściwego hasła/lokalizacji.
 - Gdy hasło przepada, losowane jest nowe hasło.
 - Pozostałe szczegóły punktacji i pełnego przebiegu wymagają dalszego domknięcia.
+- **Pierwszy etap cyfrowy:** prowadzący może rejestrować pytania, wypowiedziane odpowiedzi, próbę szpiega odgadnięcia lokalizacji oraz próbę gracza wskazania szpiega. Studio pokazuje te publiczne zdarzenia; po zakończeniu rozdania ujawnia szpiega i lokalizację.
+- Aplikacja nie przyznaje jeszcze punktów ani kar za błędne próby i nie narzuca kolejności pytań. To świadome ograniczenie do czasu potwierdzenia dokładnej punktacji i konsekwencji błędnego strzału.
 
 ## Bomba
 
