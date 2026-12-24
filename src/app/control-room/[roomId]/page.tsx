@@ -229,7 +229,7 @@ export default function ControlRoomPage() {
   const [cichoTamFirstTarget, setCichoTamFirstTarget] = useState("");
   const [cichoTamNextTarget, setCichoTamNextTarget] = useState("");
   const [cichoTamRound, setCichoTamRound] = useState<CichoTamLiveState | null>(null);
-  const [szpiegLocation, setSzpiegLocation] = useState(\"\");
+  const [szpiegLocation, setSzpiegLocation] = useState("");
   const [szpiegRound, setSzpiegRound] = useState<PersistedSzpiegRound | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
@@ -266,6 +266,7 @@ export default function ControlRoomPage() {
       getActiveBombaRound(roomId),
       getActiveGraNaPRound(roomId),
       getActiveCichoTamRound(roomId),
+      getActiveSzpiegRound(roomId),
       getLaunchableCompetitions(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
@@ -675,10 +676,7 @@ export default function ControlRoomPage() {
       };
       // The persisted server-side random draw is authoritative. Inject a value
       // that reproduces that exact index so the shared engine builds safe payloads.
-      const assignments = createSzpiegPrivateAssignments({
-        ...draft,
-        spyPlayerId: created.player_ids[Math.floor(spyIndex)] ?? created.spy_player_id
-      });
+      const assignments = createSzpiegPrivateAssignments(draft);
       await Promise.all(assignments.map((assignment) =>
         setPlayerPrivateState(roomId, assignment.playerId, assignment.privateKind, assignment.payload)
       ));
