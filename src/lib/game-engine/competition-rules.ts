@@ -690,7 +690,7 @@ export type CichoTamRound = {
   durationMs: number; correctCount: number; attemptCount: number; status: "running" | "completed";
 };
 export function createCichoTamRound(input: { teamId: string; actorPlayerId: string; targetText: string; now: number }): CichoTamRound {
-  const targetText = input.targetText.normalize("NFC").trim().replace(/\\s+/gu, " ");
+  const targetText = input.targetText.normalize("NFC").trim().replace(/\s+/gu, " ");
   if (!input.teamId.trim() || !input.actorPlayerId.trim()) throw new Error("CICHO_TAM_PLAYER_REQUIRED");
   if (!targetText) throw new Error("CICHO_TAM_TARGET_REQUIRED");
   if (!Number.isFinite(input.now) || input.now < 0) throw new Error("INVALID_CICHO_TAM_TIMESTAMP");
