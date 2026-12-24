@@ -1,7 +1,7 @@
 # Research note: Cicho tam!
 
 **Research date:** 21 December 2026  
-**Status:** partially understood — silent clue-giver confirmed; clue methods and scoring remain open  
+**Status:** playable prototype implemented; silent acting, no drawing, one-minute turn and one point per correct target are used as a documented source-based adaptation  
 **Catalog key:** `cicho-tam`
 
 ## Sources examined
@@ -22,22 +22,25 @@
 - The active team tries to guess a phrase/answer from clues given by a teammate.
 - The clue-giver does not speak (user-confirmed).
 - The clue-giver communicates only by showing/acting out the answer; drawing is not allowed (user-confirmed).
-- A one-minute limit is mentioned in the #16 transcript.
-- In the same episode, the host awards one point for a correctly guessed target; the turn continues with another target while time remains.
+- A one-minute limit is mentioned in the #16 transcript; used by the app prototype.
+- In the same episode, the host awards one point for a correctly guessed target; the app prototype uses +1 point and continues with another target while time remains.
 - Targets vary in type: sayings/proverbs, films and other phrases appear in the transcript.
 
-## Unresolved rules — confirm before implementation
+## Implemented prototype and remaining assumptions
 
-1. Confirmed by the user: the clue-giver must remain silent and may only act/show; drawing is not allowed. The source episode #16 uses drawing, so this is a deliberate user-approved digital rule that overrides that episode's variation.
-2. The #16 episode uses one minute and awards one point per correctly guessed target. These are source-supported defaults, but have not yet been explicitly confirmed by the user for the app.
-3. Does the clue-giver change after each word/card or only between rounds? The source suggests turns rotate between players.
-4. Are vocal sounds completely prohibited, or does “silent” only prohibit spoken words?
-5. Are all target categories allowed, or should the host select categories?
+1. User-confirmed: the clue-giver remains silent, only acts/shows, and does not draw.
+2. Prototype defaults from episode #16: 60 seconds per selected actor; +1 point per correctly guessed target; host supplies the next target after each correct answer.
+3. The host chooses the active actor and team for each one-minute turn. The host may rotate actors between turns; automated fairness rotation is not yet enforced.
+4. The prototype treats silence strictly: no speech or vocal sounds. This is a conservative digital interpretation of “Cicho tam”.
+5. Prompt text stays private on the actor's phone; Studio TV shows only the team, actor, timer and public score count.
 
 ## Digital adaptation considerations (not official rules)
 
-- Do not implement until clue methods, scoring, and turn structure are confirmed.
-- The digital version should support silent acting/showing only; do not provide a drawing canvas.
+- Control Room creates a persisted one-minute actor turn and privately sends the target only to that player's phone.
+- Studio TV shows the team, actor, timer and correct count without exposing the target.
+- Control Room marks a correct target, adds one team point and sends the next target without resetting the minute.
+- The target is stored in a private host-only table; public events never include it.
+- No drawing canvas, speech or sound is supported.
 
 ## Implementation gate
 
