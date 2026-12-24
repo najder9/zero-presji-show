@@ -1100,3 +1100,29 @@ export async function expireGraNaPRound(
   return data as { status: "completed"; correct_count: number; forfeited_count: number; revision: number };
 }
 
+
+export type PersistedCichoTamRound = {
+  id: string; room_id: string; team_id: string; actor_player_id: string; target_text: string;
+  duration_ms: number; started_at: string; correct_count: number; attempt_count: number;
+  status: "running" | "completed" | "aborted"; revision: number; created_at: string; completed_at: string | null;
+};
+export async function createCichoTamRound(roomId: string, teamId: string, actorPlayerId: string, targetText: string): Promise<PersistedCichoTamRound> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_cicho_tam_round", { p_room_id: roomId, p_team_id: teamId, p_actor_player_id: actorPlayerId, p_target_text: targetText });
+  if (error) throw error; return data as PersistedCichoTamRound;
+}
+export async function getActiveCichoTamRound(roomId: string): Promise<PersistedCichoTamRound | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_active_cicho_tam_round", { p_room_id: roomId });
+  if (error) throw error; return data as PersistedCichoTamRound | null;
+}
+export async function submitCichoTamCorrect(roundId: string, expectedRevision: number, nextTarget: string): Promise<{ expired: boolean; target_text?: string; correct_count?: number; attempt_count?: number; revision: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("submit_cicho_tam_correct", { p_round_id: roundId, p_expected_revision: expectedRevision, p_next_target: nextTarget });
+  if (error) throw error; return data as { expired: boolean; target_text?: string; correct_count?: number; attempt_count?: number; revision: number };
+}
+export async function expireCichoTamRound(roundId: string, expectedRevision: number): Promise<{ status: "completed"; correct_count: number; revision: number }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("expire_cicho_tam_round", { p_round_id: roundId, p_expected_revision: expectedRevision });
+  if (error) throw error; return data as { status: "completed"; correct_count: number; revision: number };
+}
