@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   createUstaUstaRound,
+  createCichoTamRound,
+  getCichoTamRemainingMs,
+  recordCichoTamCorrect,
   createUstaUstaPrivateAssignments,
   startUstaUstaTimer,
   getUstaUstaRemainingMs,
@@ -498,5 +501,22 @@ describe("Bomba — finał", () => {
       teamOneScore: 1, teamTwoScore: 0,
       startingTeamIndex: 0, firstPrompt: "  ", now: 0
     })).toThrow("BOMBA_PROMPT_EMPTY");
+  });
+});
+
+describe("Cicho tam", () => {
+  function round() { return createCichoTamRound({ teamId: "team-a", actorPlayerId: "player-a", targetText: "Czerwony Kapturek", now: 1_000 }); }
+  it("creates a silent acting turn with a one-minute timer", () => {
+    expect(round()).toMatchObject({ teamId: "team-a", actorPlayerId: "player-a", targetText: "Czerwony Kapturek", durationMs: 60_000, correctCount: 0 });
+    expect(getCichoTamRemainingMs(round(), 11_000)).toBe(50_000);
+  });
+  it("counts a correctly guessed target and replaces it without resetting the minute", () => {
+    const next = recordCichoTamCorrect(round(), "Królowa Śniegu");
+    expect(next.correctCount).toBe(1); expect(next.targetText).toBe("Królowa Śniegu");
+    expect(next.startedAt).toBe(1_000); expect(getCichoTamRemainingMs(next, 21_000)).toBe(40_000);
+  });
+  it("rejects empty targets and invalid timestamps", () => {
+    expect(() => createCichoTamRound({ teamId: "team-a", actorPlayerId: "player-a", targetText: " ", now: 0 })).toThrow("CICHO_TAM_TARGET_REQUIRED");
+    expect(() => getCichoTamRemainingMs(round(), 0)).toThrow("INVALID_CICHO_TAM_TIMESTAMP");
   });
 });
