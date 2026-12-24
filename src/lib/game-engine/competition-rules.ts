@@ -741,7 +741,7 @@ export function createSzpiegRound(input: {
     playerId: player.playerId.trim(),
     ...(player.nickname ? { nickname: player.nickname.trim() } : {})
   }));
-  const location = input.location.normalize("NFC").trim().replace(/\\s+/gu, " ");
+  const location = input.location.normalize("NFC").trim().replace(/\s+/gu, " ");
   if (players.length < 2 || players.some((player) => !player.playerId) ||
       new Set(players.map((player) => player.playerId)).size !== players.length) {
     throw new Error("SZPIEG_REQUIRES_TWO_DISTINCT_PLAYERS");
