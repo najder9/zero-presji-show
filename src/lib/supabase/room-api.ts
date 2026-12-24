@@ -1126,3 +1126,37 @@ export async function expireCichoTamRound(roundId: string, expectedRevision: num
   const { data, error } = await supabase.rpc("expire_cicho_tam_round", { p_round_id: roundId, p_expected_revision: expectedRevision });
   if (error) throw error; return data as { status: "completed"; correct_count: number; revision: number };
 }
+
+
+export type PersistedSzpiegRound = {
+  id: string;
+  room_id: string;
+  round_number: number;
+  player_ids: string[];
+  spy_player_id: string;
+  location: string;
+  status: "running" | "completed" | "aborted";
+  created_at: string;
+  completed_at: string | null;
+};
+
+export async function createSzpiegRound(roomId: string, location: string): Promise<PersistedSzpiegRound> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("create_szpieg_round", { p_room_id: roomId, p_location: location });
+  if (error) throw error;
+  return data as PersistedSzpiegRound;
+}
+
+export async function getActiveSzpiegRound(roomId: string): Promise<PersistedSzpiegRound | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_active_szpieg_round", { p_room_id: roomId });
+  if (error) throw error;
+  return data as PersistedSzpiegRound | null;
+}
+
+export async function completeSzpiegRound(roundId: string): Promise<{ id: string; round_number: number; status: "completed"; completed_at: string }> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("complete_szpieg_round", { p_round_id: roundId });
+  if (error) throw error;
+  return data as { id: string; round_number: number; status: "completed"; completed_at: string };
+}
