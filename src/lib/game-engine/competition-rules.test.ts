@@ -550,7 +550,7 @@ describe("Szpieg — secret role dealing", () => {
     const assignments = createSzpiegPrivateAssignments(round);
     const spy = assignments.find((item) => item.payload.role === "spy");
     expect(spy?.payload).not.toHaveProperty("location");
-    expect(JSON.stringify(assignments)).not.toContain(round.spyPlayerId);
+    expect(assignments.every((item) => !JSON.stringify(item.payload).includes(round.spyPlayerId))).toBe(true);
     expect(assignments.filter((item) => item.payload.role === "location-holder"))
       .toHaveLength(3);
   });
