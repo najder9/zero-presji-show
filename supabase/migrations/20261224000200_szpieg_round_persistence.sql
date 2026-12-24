@@ -37,7 +37,7 @@ begin
   if exists(select 1 from public.szpieg_rounds where room_id=p_room_id and status='running') then
     raise exception 'SZPIEG_ROUND_ALREADY_ACTIVE';
   end if;
-  select array_agg(id order by created_at,id) into v_players
+  select array_agg(id order by joined_at,id) into v_players
     from public.room_players where room_id=p_room_id and team_id is not null;
   if coalesce(cardinality(v_players),0)<2 then raise exception 'SZPIEG_REQUIRES_TWO_PLAYERS'; end if;
   select id into v_spy from public.room_players
