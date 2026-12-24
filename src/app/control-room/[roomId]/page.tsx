@@ -17,6 +17,10 @@ import {
   getActiveBombaRound,
   getActiveGraNaPRound,
   createGraNaPRound,
+  getActiveCichoTamRound,
+  createCichoTamRound,
+  submitCichoTamCorrect,
+  expireCichoTamRound,
   submitGraNaPEvent,
   expireGraNaPRound,
   createBombaRound,
@@ -57,6 +61,7 @@ import {
   type PersistedNerdRound,
   type PersistedBombaRound,
   type PersistedGraNaPRound,
+  type PersistedCichoTamRound,
   type MerlinCardOutcome,
   type MerlinTurnAction,
   type LaunchableCompetitionDefinition,
@@ -110,6 +115,7 @@ type RevolverLiveState = PersistedRevolverRound;
 type NerdLiveState = PersistedNerdRound & { clock: NerdClockState };
 type BombaLiveState = PersistedBombaRound;
 type GraNaPLiveState = PersistedGraNaPRound;
+type CichoTamLiveState = PersistedCichoTamRound;
 
 function mapPersistedNerdRound(value: PersistedNerdRound): NerdLiveState {
   return {
@@ -209,6 +215,11 @@ export default function ControlRoomPage() {
   const [graNaPClueText, setGraNaPClueText] = useState("");
   const [graNaPClueValid, setGraNaPClueValid] = useState<boolean | null>(null);
   const [graNaPRound, setGraNaPRound] = useState<GraNaPLiveState | null>(null);
+  const [cichoTamTeamId, setCichoTamTeamId] = useState("");
+  const [cichoTamActorId, setCichoTamActorId] = useState("");
+  const [cichoTamFirstTarget, setCichoTamFirstTarget] = useState("");
+  const [cichoTamNextTarget, setCichoTamNextTarget] = useState("");
+  const [cichoTamRound, setCichoTamRound] = useState<CichoTamLiveState | null>(null);
   const [launchableCompetitions, setLaunchableCompetitions] = useState<LaunchableCompetitionDefinition[]>([]);
   const [selectedCompetitionKeys, setSelectedCompetitionKeys] = useState<string[]>([]);
   const [runReason, setRunReason] = useState("Przerwano na prośbę prowadzącego");
@@ -227,9 +238,10 @@ export default function ControlRoomPage() {
   const expiringNerdRoundId = useRef<string | null>(null);
   const expiringBombaRoundId = useRef<string | null>(null);
   const expiringGraNaPRoundId = useRef<string | null>(null);
+  const expiringCichoTamRoundId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextBombaRound, nextGraNaPRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
+    const [nextRoom, roster, nextScores, nextScoreEvents, nextRoomEvents, nextRun, nextMerlinTurn, nextUstaRound, nextRevolverRound, nextNerdRound, nextBombaRound, nextGraNaPRound, nextCichoTamRound, nextLaunchableCompetitions, serverClockOffset] = await Promise.all([
       getRoomPublicState(roomId),
       getRoomRoster(roomId),
       getRoomScores(roomId),
@@ -242,6 +254,7 @@ export default function ControlRoomPage() {
       getActiveNerdRound(roomId),
       getActiveBombaRound(roomId),
       getActiveGraNaPRound(roomId),
+      getActiveCichoTamRound(roomId),
       getLaunchableCompetitions(roomId),
       getServerClockOffsetMs().catch(() => 0)
     ]);
@@ -269,6 +282,7 @@ export default function ControlRoomPage() {
     setNerdRound(nextNerdRound ? mapPersistedNerdRound(nextNerdRound) : null);
     setBombaRound(nextBombaRound);
     setGraNaPRound(nextGraNaPRound);
+    setCichoTamRound(nextCichoTamRound);
     setNerdTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setNerdTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     const bombaTeamOne = roster.teams.some((team) => team.id === bombaTeamOneId)
@@ -303,6 +317,14 @@ export default function ControlRoomPage() {
     setGraNaPClueGiverId(nextGraNaPRound?.status === "running"
       ? nextGraNaPRound.clue_giver_id
       : graNaPMembers.find((player) => !usedGraNaPClueGivers.has(player.id))?.id ?? "");
+    const cichoTeam = nextCichoTamRound?.status === "running" ? nextCichoTamRound.team_id
+      : roster.teams.some((team) => team.id === cichoTamTeamId) ? cichoTamTeamId : roster.teams[0]?.id ?? "";
+    setCichoTamTeamId(cichoTeam);
+    const cichoMembers = roster.players.filter((player) => player.team_id === cichoTeam);
+    const usedCichoActors = new Set(nextRoomEvents.filter((event) => event.event_type === "cicho_tam_round_prepared")
+      .map((event) => event.public_payload.actor_player_id).filter((id): id is string => typeof id === "string"));
+    setCichoTamActorId(nextCichoTamRound?.status === "running" ? nextCichoTamRound.actor_player_id
+      : cichoMembers.find((player) => !usedCichoActors.has(player.id))?.id ?? cichoMembers[0]?.id ?? "");
     setRevolverTeamOneId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[0]?.id ?? "");
     setRevolverTeamTwoId((current) => roster.teams.some((team) => team.id === current) ? current : roster.teams[1]?.id ?? "");
     setRevolverClueGiverOneId((current) => roster.players.some((player) => player.id === current)
@@ -394,6 +416,16 @@ export default function ControlRoomPage() {
         if (!message.includes("REVISION_CONFLICT") && !message.includes("GRA_NA_P_CLOCK_NOT_EXPIRED")) setNotice(message);
       });
   }, [graNaPRound, clockNow, clockOffsetMs, refresh, roomId]);
+
+  useEffect(() => {
+    if (!cichoTamRound || cichoTamRound.status !== "running") { expiringCichoTamRoundId.current = null; return; }
+    const remaining = Math.max(0, cichoTamRound.duration_ms - Math.max(0, clockNow + clockOffsetMs - Date.parse(cichoTamRound.started_at)));
+    if (remaining > 0 || expiringCichoTamRoundId.current === cichoTamRound.id) return;
+    expiringCichoTamRoundId.current = cichoTamRound.id;
+    void expireCichoTamRound(cichoTamRound.id, cichoTamRound.revision)
+      .then(async (result) => { await setPlayerPrivateState(roomId, cichoTamRound.actor_player_id, "none", {}); await refresh(); setNotice(`Koniec minuty Cicho tam. Odgadnięte hasła: ${result.correct_count}.`); })
+      .catch(async (error: unknown) => { expiringCichoTamRoundId.current = null; await refresh().catch(() => undefined); const message = error instanceof Error ? error.message : "Nie udało się zakończyć Cicho tam."; if (!message.includes("REVISION_CONFLICT") && !message.includes("CICHO_TAM_CLOCK_NOT_EXPIRED")) setNotice(message); });
+  }, [cichoTamRound, clockNow, clockOffsetMs, refresh, roomId]);
 
   useEffect(() => {
     if (!bombaRound || bombaRound.status !== "running") {
@@ -764,6 +796,42 @@ export default function ControlRoomPage() {
     } finally {
       setPending(false);
     }
+  }
+
+  async function prepareCichoTamRound() {
+    if (!cichoTamTeamId || !cichoTamActorId || !cichoTamFirstTarget.trim()) {
+      setNotice("Wybierz drużynę, osobę pokazującą i hasło."); return;
+    }
+    setPending(true);
+    try {
+      await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
+      const created = await createCichoTamRound(roomId, cichoTamTeamId, cichoTamActorId, cichoTamFirstTarget.trim());
+      await setPlayerPrivateState(roomId, created.actor_player_id, "cicho-tam", { role: "actor", target_text: created.target_text });
+      setCichoTamRound(created); setCichoTamFirstTarget(""); setCichoTamNextTarget(""); expiringCichoTamRoundId.current = null;
+      await refresh(); setNotice("Cicho tam wystartowało. Osoba pokazująca ma 60 sekund — bez mówienia i rysowania.");
+    } catch (error) { await refresh().catch(() => undefined); setNotice(error instanceof Error ? error.message : "Nie udało się uruchomić Cicho tam."); }
+    finally { setPending(false); }
+  }
+
+  async function submitCichoTamTarget() {
+    if (!cichoTamRound || cichoTamRound.status !== "running" || !cichoTamNextTarget.trim()) return;
+    setPending(true);
+    try {
+      const result = await submitCichoTamCorrect(cichoTamRound.id, cichoTamRound.revision, cichoTamNextTarget.trim());
+      if (result.expired) {
+        await setPlayerPrivateState(roomId, cichoTamRound.actor_player_id, "none", {});
+        setNotice("Czas minął przed zatwierdzeniem hasła.");
+      } else if (result.target_text) {
+        await adjustTeamScore(roomId, cichoTamRound.team_id, 1, "Cicho tam — odgadnięte hasło");
+        await setPlayerPrivateState(roomId, cichoTamRound.actor_player_id, "cicho-tam", { role: "actor", target_text: result.target_text });
+        setNotice("Hasło zaliczone: +1 pkt. Kolejne hasło wysłane osobie pokazującej.");
+      }
+      setCichoTamNextTarget(""); await refresh();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Nie udało się rozliczyć hasła Cicho tam.";
+      if (message.includes("REVISION_CONFLICT")) { await refresh(); setNotice("Stan rundy zmienił się na innym ekranie. Pobrano najnowszy stan."); }
+      else setNotice(message);
+    } finally { setPending(false); }
   }
 
   async function prepareGraNaPRound() {
@@ -1826,6 +1894,44 @@ export default function ControlRoomPage() {
               disabled={pending || room?.status !== "in_progress" || !graNaPTeamId || !graNaPClueGiverId || graNaPUsedClueGiverIds.has(graNaPClueGiverId) || !graNaPFirstTarget.trim() || graNaPFirstTarget.trim().split(/\s+/u).length !== 1 || graNaPRound?.status === "running" || bombaRound?.status === "running"}
               onClick={() => void prepareGraNaPRound()}>
               Uruchom minutę Gra na P <span>→</span>
+            </button>
+          </div>
+
+          <div className="panel merlin-deck-panel">
+            <div className="room-panel-heading">
+              <div>
+                <p className="eyebrow">CICHO TAM / POKAZYWANIE</p>
+                <h2>Pokazuj hasło — bez słów i rysowania</h2>
+              </div>
+              <span className="panel-counter">60 SEKUND NA OSOBĘ</span>
+            </div>
+            <p className="room-hint">Jedna osoba pokazuje hasło wyłącznie ruchem i odgrywaniem. Nie mówi, nie wydaje dźwięków i nie rysuje. Drużyna zgaduje. Za każde odgadnięte hasło drużyna otrzymuje 1 punkt. Po trafieniu prowadzący podaje kolejne hasło, a minuta biegnie dalej. Minuta na osobę i punktacja są adaptacją opartą na materiale odcinka #16.</p>
+            <div className="engine-run-controls">
+              <div className="room-config-select"><label htmlFor="cicho-team">Drużyna</label>
+                <select id="cicho-team" className="merlin-turn-select" value={cichoTamTeamId} disabled={pending || cichoTamRound?.status === "running"} onChange={(event) => { const id=event.target.value; setCichoTamTeamId(id); setCichoTamActorId(players.find((p)=>p.team_id===id)?.id ?? ""); }}>
+                  <option value="">Wybierz drużynę</option>{teams.map((team)=><option key={team.id} value={team.id}>{team.name}</option>)}
+                </select>
+              </div>
+              <div className="room-config-select"><label htmlFor="cicho-actor">Osoba pokazująca</label>
+                <select id="cicho-actor" className="merlin-turn-select" value={cichoTamActorId} disabled={pending || cichoTamRound?.status === "running" || !cichoTamTeamId} onChange={(event)=>setCichoTamActorId(event.target.value)}>
+                  <option value="">Wybierz gracza</option>{players.filter((p)=>p.team_id===cichoTamTeamId).map((p)=><option key={p.id} value={p.id}>{p.nickname}</option>)}
+                </select>
+              </div>
+              <div className="room-config-select"><label htmlFor="cicho-first">Pierwsze hasło / fraza</label>
+                <input id="cicho-first" className="merlin-turn-select" value={cichoTamFirstTarget} onChange={(event)=>setCichoTamFirstTarget(event.target.value)} maxLength={200} disabled={pending || cichoTamRound?.status === "running"} placeholder="Np. Czerwony Kapturek" />
+              </div>
+            </div>
+            {cichoTamRound?.status === "running" ? <>
+              <div className="room-setting"><span>Pozostały czas</span><strong className="room-timer-value">{formatRemainingTime(Math.max(0,cichoTamRound.duration_ms-Math.max(0,clockNow+clockOffsetMs-Date.parse(cichoTamRound.started_at))))}</strong></div>
+              <div className="room-setting"><span>Pokazuje</span><strong>{players.find((p)=>p.id===cichoTamRound.actor_player_id)?.nickname ?? "—"}</strong></div>
+              <div className="room-setting"><span>Odgadnięte hasła</span><strong>{cichoTamRound.correct_count} pkt</strong></div>
+              <div className="room-config-select"><label htmlFor="cicho-next">Następne hasło po poprawnej odpowiedzi</label>
+                <input id="cicho-next" className="merlin-turn-select" value={cichoTamNextTarget} onChange={(event)=>setCichoTamNextTarget(event.target.value)} maxLength={200} disabled={pending} placeholder="Wpisz kolejne hasło lub frazę" />
+              </div>
+              <button className="button button-launch" type="button" disabled={pending || !cichoTamNextTarget.trim()} onClick={()=>void submitCichoTamTarget()}>Zgadnięto — +1 pkt, następne hasło →</button>
+            </> : cichoTamRound?.status === "completed" ? <div className="room-setting"><span>Tura zakończona</span><strong>{cichoTamRound.correct_count} pkt</strong></div> : null}
+            <button className="button button-launch" type="button" disabled={pending || room?.status !== "in_progress" || !cichoTamTeamId || !cichoTamActorId || !cichoTamFirstTarget.trim() || cichoTamRound?.status === "running" || bombaRound?.status === "running"} onClick={()=>void prepareCichoTamRound()}>
+              Uruchom minutę Cicho tam <span>→</span>
             </button>
           </div>
 
