@@ -175,6 +175,11 @@ export default function StudioPage() {
   const szpiegCompleted = latestSzpiegEvent?.event_type==="szpieg_round_completed";
   const szpiegRoundNumber = typeof latestSzpiegPrepared?.public_payload.round_number==="number" ? latestSzpiegPrepared.public_payload.round_number : 0;
   const szpiegPlayerCount = typeof latestSzpiegPrepared?.public_payload.player_count==="number" ? latestSzpiegPrepared.public_payload.player_count : 0;
+  const szpiegActivityEvents = latestSzpiegPrepared
+    ? szpiegEvents.filter((event) => event.id > latestSzpiegPrepared.id && event.event_type === "szpieg_activity" && event.public_payload.round_number === szpiegRoundNumber)
+    : [];
+  const szpiegRevealPayload = szpiegCompleted ? latestSzpiegEvent?.public_payload ?? {} : {};
+
   const cichoTamEvents = roomEvents.filter((event) => event.event_type.startsWith("cicho_tam_")).sort((a,b)=>a.id-b.id);
   const latestCichoTamPrepared = [...cichoTamEvents].reverse().find((event)=>event.event_type==="cicho_tam_round_prepared");
   const latestCichoTamRoundEvents = latestCichoTamPrepared ? cichoTamEvents.filter((event)=>event.id>=latestCichoTamPrepared.id) : [];
@@ -314,7 +319,23 @@ export default function StudioPage() {
           <div className="tv-roster-topline"><span>SZPIEG / TAJNE ROZDANIE</span><strong>{szpiegCompleted ? "ROZDANIE ZAKOŃCZONE" : "ROLE ROZDANE"}</strong></div>
           <div className="tv-studio-turn">RUNDA {szpiegRoundNumber}</div>
           <div className="tv-roster-topline"><span>UCZESTNICY Z KARTAMI</span><strong>{szpiegPlayerCount}</strong></div>
-          <p className="room-hint">Sprawdźcie prywatne karty na telefonach. Studio nie ujawnia szpiega ani tajnej lokalizacji.</p>
+          {szpiegCompleted ? (
+            <>
+              <div className="tv-roster-topline"><span>SZPIEG</span><strong>{players.find((player) => player.id === szpiegRevealPayload.spy_player_id)?.nickname ?? "UJAWNIONY"}</strong></div>
+              <div className="tv-roster-topline"><span>TAJNA LOKALIZACJA</span><strong>{typeof szpiegRevealPayload.location === "string" ? szpiegRevealPayload.location : "—"}</strong></div>
+            </>
+          ) : (
+            <p className="room-hint">Sprawdźcie prywatne karty na telefonach. Studio nie ujawnia szpiega ani tajnej lokalizacji.</p>
+          )}
+          {szpiegActivityEvents.length > 0 && (
+            <div className="tv-team-players">
+              {szpiegActivityEvents.slice(-5).map((event) => {
+                const payload = event.public_payload;
+                const action = payload.action_type === "question" ? "PYTANIE" : payload.action_type === "answer" ? "ODPOWIEDŹ" : payload.action_type === "spy_guess" ? "STRZAŁ SZPIEGA" : "WSKAZANIE SZPIEGA";
+                return <div key={event.id}><strong>{action}</strong> · {typeof payload.actor_nickname === "string" ? payload.actor_nickname : "PROWADZĄCY"}: {typeof payload.content === "string" ? payload.content : ""}</div>;
+              })}
+            </div>
+          )}
         </section>
       )}
       {latestCichoTamPrepared && (
