@@ -430,6 +430,45 @@ select (public.complete_usta_usta_round(:'usta_round_id'::uuid, 1)->>'status') =
   \quit 1
 \endif
 
+-- Szpieg deals exactly one hidden role and keeps the location out of public events.
+select public.create_szpieg_round(:'room_id'::uuid, 'Stacja kolejowa') as szpieg_created \gset
+select (:'szpieg_created'::jsonb ->> 'id') as szpieg_round_id \gset
+select (public.get_active_szpieg_round(:'room_id'::uuid)->>'location') = 'Stacja kolejowa'
+  as host_can_restore_szpieg_location \gset
+\if :host_can_restore_szpieg_location
+\else
+  \echo 'FAIL: host could not restore active Szpieg location'
+  \quit 1
+\endif
+select cardinality(array(select jsonb_array_elements_text(public.get_active_szpieg_round(:'room_id'::uuid)->'player_ids'))) = 2
+  as szpieg_roster_persisted \gset
+\if :szpieg_roster_persisted
+\else
+  \echo 'FAIL: Szpieg roster snapshot was not persisted'
+  \quit 1
+\endif
+select not has_table_privilege(current_user, 'public.szpieg_rounds', 'SELECT')
+  as szpieg_secret_table_is_private \gset
+\if :szpieg_secret_table_is_private
+\else
+  \echo 'FAIL: authenticated user can directly read private Szpieg roles'
+  \quit 1
+\endif
+select not (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') is null
+  as szpieg_exactly_one_role_stored \gset
+\if :szpieg_exactly_one_role_stored
+\else
+  \echo 'FAIL: Szpieg role was not assigned'
+  \quit 1
+\endif
+select (public.complete_szpieg_round(:'szpieg_round_id'::uuid)->>'status') = 'completed'
+  as szpieg_round_completed \gset
+\if :szpieg_round_completed
+\else
+  \echo 'FAIL: Szpieg round did not complete'
+  \quit 1
+\endif
+
 -- Rewolwer persists alternating attempts while keeping the secret word private.
 select id as revolver_team_two_id from public.teams
 where room_id=:'room_id'::uuid and id<>:'score_team_id'::uuid
