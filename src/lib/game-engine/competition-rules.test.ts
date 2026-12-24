@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   createUstaUstaRound,
+  createSzpiegRound,
+  createSzpiegPrivateAssignments,
   createCichoTamRound,
   getCichoTamRemainingMs,
   recordCichoTamCorrect,
@@ -518,5 +520,58 @@ describe("Cicho tam", () => {
   it("rejects empty targets and invalid timestamps", () => {
     expect(() => createCichoTamRound({ teamId: "team-a", actorPlayerId: "player-a", targetText: " ", now: 0 })).toThrow("CICHO_TAM_TARGET_REQUIRED");
     expect(() => getCichoTamRemainingMs(round(), 0)).toThrow("INVALID_CICHO_TAM_TIMESTAMP");
+  });
+});
+
+
+describe("Szpieg — secret role dealing", () => {
+  const players = [
+    { playerId: "p1", nickname: "Ada" },
+    { playerId: "p2", nickname: "Bartek" },
+    { playerId: "p3", nickname: "Celina" },
+    { playerId: "p4", nickname: "Dawid" }
+  ];
+
+  it("deals exactly one spy and gives every other player the same location", () => {
+    const round = createSzpiegRound({
+      players, location: "  Stacja   kolejowa ", roundNumber: 1, random: () => 0.5
+    });
+    const assignments = createSzpiegPrivateAssignments(round);
+    expect(round.spyPlayerId).toBe("p3");
+    expect(assignments).toHaveLength(4);
+    expect(assignments.filter((item) => item.payload.role === "spy")).toHaveLength(1);
+    expect(assignments.filter((item) => item.payload.role === "location-holder")).toHaveLength(3);
+    expect(assignments.filter((item) => item.payload.role === "location-holder")
+      .every((item) => item.payload.location === "Stacja kolejowa")).toBe(true);
+  });
+
+  it("never sends the location to the spy or exposes the spy id in player payloads", () => {
+    const round = createSzpiegRound({ players, location: "Lotnisko", roundNumber: 1, random: () => 0 });
+    const assignments = createSzpiegPrivateAssignments(round);
+    const spy = assignments.find((item) => item.payload.role === "spy");
+    expect(spy?.payload).not.toHaveProperty("location");
+    expect(JSON.stringify(assignments)).not.toContain(round.spyPlayerId);
+    expect(assignments.filter((item) => item.payload.role === "location-holder"))
+      .toHaveLength(3);
+  });
+
+  it("does not prevent the same player from being selected in consecutive rounds", () => {
+    const first = createSzpiegRound({ players, location: "Muzeum", roundNumber: 1, random: () => 0.25 });
+    const second = createSzpiegRound({ players, location: "Teatr", roundNumber: 2, random: () => 0.25 });
+    expect(first.spyPlayerId).toBe("p2");
+    expect(second.spyPlayerId).toBe("p2");
+  });
+
+  it("rejects duplicate players, missing location and invalid random values", () => {
+    expect(() => createSzpiegRound({
+      players: [{ playerId: "p1" }, { playerId: "p1" }],
+      location: "Park", roundNumber: 1, random: () => 0
+    })).toThrow("SZPIEG_REQUIRES_TWO_DISTINCT_PLAYERS");
+    expect(() => createSzpiegRound({
+      players, location: " ", roundNumber: 1, random: () => 0
+    })).toThrow("SZPIEG_LOCATION_REQUIRED");
+    expect(() => createSzpiegRound({
+      players, location: "Park", roundNumber: 1, random: () => 1
+    })).toThrow("SZPIEG_INVALID_RANDOM_VALUE");
   });
 });
