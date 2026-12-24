@@ -169,6 +169,17 @@ export default function StudioPage() {
     ? bombaLivePayload.winner_team_id : null;
   const bombaAttempts = typeof bombaLivePayload.attempt_count === "number"
     ? bombaLivePayload.attempt_count : 0;
+  const cichoTamEvents = roomEvents.filter((event) => event.event_type.startsWith("cicho_tam_")).sort((a,b)=>a.id-b.id);
+  const latestCichoTamPrepared = [...cichoTamEvents].reverse().find((event)=>event.event_type==="cicho_tam_round_prepared");
+  const latestCichoTamRoundEvents = latestCichoTamPrepared ? cichoTamEvents.filter((event)=>event.id>=latestCichoTamPrepared.id) : [];
+  const latestCichoTamEvent = latestCichoTamRoundEvents[latestCichoTamRoundEvents.length-1];
+  const cichoTamBasePayload = latestCichoTamPrepared?.public_payload ?? {};
+  const cichoTamLivePayload = latestCichoTamEvent?.public_payload ?? cichoTamBasePayload;
+  const cichoTamStartedAt = typeof cichoTamLivePayload.started_at==="string" ? Date.parse(cichoTamLivePayload.started_at) : Date.now();
+  const cichoTamDurationMs = typeof cichoTamLivePayload.duration_ms==="number" ? cichoTamLivePayload.duration_ms : 60_000;
+  const cichoTamCompleted = latestCichoTamEvent?.event_type==="cicho_tam_round_completed";
+  const cichoTamRemainingMs = cichoTamCompleted ? 0 : Math.max(0,cichoTamDurationMs-Math.max(0,clockNow+clockOffsetMs-cichoTamStartedAt));
+  const cichoTamCorrectCount = typeof cichoTamLivePayload.correct_count==="number" ? cichoTamLivePayload.correct_count : 0;
   const graNaPEvents = roomEvents.filter((event) => event.event_type.startsWith("gra_na_p_"))
     .sort((a, b) => a.id - b.id);
   const latestGraNaPPrepared = [...graNaPEvents].reverse()
@@ -289,6 +300,18 @@ export default function StudioPage() {
               : `TERAZ ODPOWIADA: ${teams.find((team) => team.id === (nerdActiveIndex === 0 ? nerdBasePayload.team_one_id : nerdBasePayload.team_two_id))?.name ?? "DRUŻYNA"}`}</span>
             <strong>{nerdAttemptCount} PRÓB</strong>
           </div>
+        </section>
+      )}
+
+      {latestCichoTamPrepared && (
+        <section className="tv-studio-roster tv-merlin-turn-live">
+          <div className="tv-roster-topline"><span>CICHO TAM / POKAZYWANIE</span><strong>{cichoTamCompleted ? "MINUTA ZAKOŃCZONA" : "60 SEKUND"}</strong></div>
+          <div className="tv-studio-turn">{cichoTamCompleted ? "KONIEC CZASU" : formatRemainingTime(cichoTamRemainingMs)}</div>
+          <div className="tv-team-grid"><div className="tv-team-card">
+            <div className="tv-team-name"><strong>{teams.find((team)=>team.id===cichoTamBasePayload.team_id)?.name ?? "DRUŻYNA"}</strong></div>
+            <div className="tv-team-players"><span>Pokazuje: {players.find((player)=>player.id===cichoTamLivePayload.actor_player_id)?.nickname ?? "—"}</span></div>
+          </div></div>
+          <div className="tv-roster-topline"><span>ODGADNIĘTE HASŁA</span><strong>{cichoTamCorrectCount} PKT</strong></div>
         </section>
       )}
 
