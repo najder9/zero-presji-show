@@ -490,6 +490,19 @@ select not (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') 
   \echo 'FAIL: Szpieg role was not assigned'
   \quit 1
 \endif
+select (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') as szpieg_spy_id \\gset
+select public.record_szpieg_activity(:'szpieg_round_id'::uuid, 'question', null, 'Co można tu robić?');
+select public.record_szpieg_activity(:'szpieg_round_id'::uuid, 'spy_guess', :'szpieg_spy_id'::uuid, 'Stacja kolejowa');
+select exists (
+  select 1 from public.game_events
+  where room_id=:'room_id'::uuid and event_type='szpieg_activity'
+    and public_payload->>'content'='Stacja kolejowa'
+) as szpieg_activity_is_publicly_logged \\gset
+\\if :szpieg_activity_is_publicly_logged
+\\else
+  \\echo 'FAIL: Szpieg activity was not recorded'
+  \\quit 1
+\\endif
 select (public.complete_szpieg_round(:'szpieg_round_id'::uuid)->>'status') = 'completed'
   as szpieg_round_completed \gset
 \if :szpieg_round_completed
