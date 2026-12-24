@@ -707,3 +707,82 @@ export function recordCichoTamCorrect(round: CichoTamRound, nextTarget: string):
   if (!targetText) throw new Error("CICHO_TAM_TARGET_REQUIRED");
   return { ...round, targetText, correctCount: round.correctCount + 1, attemptCount: round.attemptCount + 1 };
 }
+
+
+export type SzpiegPlayer = { playerId: string; nickname?: string };
+export type SzpiegPrivateAssignment = {
+  playerId: string;
+  privateKind: "szpieg";
+  payload: {
+    role: "spy" | "location-holder";
+    location?: string;
+    instruction: string;
+  };
+};
+export type SzpiegRound = {
+  players: SzpiegPlayer[];
+  spyPlayerId: string;
+  location: string;
+  roundNumber: number;
+  status: "dealt" | "running" | "completed";
+};
+
+/**
+ * Deals exactly one spy card. Randomness is injectable for deterministic tests;
+ * no previous spy id is considered, so consecutive repeats remain possible.
+ */
+export function createSzpiegRound(input: {
+  players: SzpiegPlayer[];
+  location: string;
+  roundNumber: number;
+  random?: () => number;
+}): SzpiegRound {
+  const players = input.players.map((player) => ({
+    playerId: player.playerId.trim(),
+    ...(player.nickname ? { nickname: player.nickname.trim() } : {})
+  }));
+  const location = input.location.normalize("NFC").trim().replace(/\\s+/gu, " ");
+  if (players.length < 2 || players.some((player) => !player.playerId) ||
+      new Set(players.map((player) => player.playerId)).size !== players.length) {
+    throw new Error("SZPIEG_REQUIRES_TWO_DISTINCT_PLAYERS");
+  }
+  if (!location) throw new Error("SZPIEG_LOCATION_REQUIRED");
+  if (!Number.isSafeInteger(input.roundNumber) || input.roundNumber < 1) {
+    throw new Error("SZPIEG_INVALID_ROUND_NUMBER");
+  }
+  const random = input.random ?? Math.random;
+  const sample = random();
+  if (!Number.isFinite(sample) || sample < 0 || sample >= 1) {
+    throw new Error("SZPIEG_INVALID_RANDOM_VALUE");
+  }
+  const spyIndex = Math.floor(sample * players.length);
+  return {
+    players,
+    spyPlayerId: players[spyIndex].playerId,
+    location,
+    roundNumber: input.roundNumber,
+    status: "dealt"
+  };
+}
+
+/** The spy never receives the secret location; all other players receive the same location. */
+export function createSzpiegPrivateAssignments(round: SzpiegRound): SzpiegPrivateAssignment[] {
+  return round.players.map((player) => player.playerId === round.spyPlayerId
+    ? {
+        playerId: player.playerId,
+        privateKind: "szpieg" as const,
+        payload: {
+          role: "spy" as const,
+          instruction: "Jesteś szpiegiem. Spróbuj odkryć tajną lokalizację, nie zdradzając swojej roli."
+        }
+      }
+    : {
+        playerId: player.playerId,
+        privateKind: "szpieg" as const,
+        payload: {
+          role: "location-holder" as const,
+          location: round.location,
+          instruction: "Zapamiętaj lokalizację. Odpowiadaj naturalnie, nie ułatwiając szpiegowi jej odgadnięcia."
+        }
+      });
+}
