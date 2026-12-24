@@ -9,7 +9,7 @@ To jest jedyny aktywny katalog konkurencji w aplikacji. Nazwy spoza listy nie mo
 | # | Konkurencja | Stan specyfikacji |
 |---:|---|---|
 | 1 | Merlin, Monro | Część zasad i przebiegu potwierdzona; pozostały szczegóły ról i rozstrzygania |
-| 2 | Szpieg | Rdzeń i losowanie jednej roli szpiega potwierdzone; pozostałe szczegóły punktacji/przebiegu do domknięcia |
+| 2 | Szpieg | Pierwszy grywalny etap: losowanie dokładnie jednego szpiega, prywatne karty na telefony, bezpieczne utrwalenie rundy i publiczny status na Studio; punktacja i rozstrzyganie strzałów pozostają do domknięcia |
 | 3 | Bomba | Serwerowy prototyp: pary opisujący/zgadujący, dwuwyrazowe hasła, prywatne hasło dla aktywnego opisującego, ciągły zegar 60 s + przewaga, Control Room i Studio TV; rotacja par do potwierdzenia |
 | 4 | Gra na P | Rdzeń potwierdzony: podpowiedzi wyłącznie słowami na P, minuta na osobę, błędne słowo przepala hasło |
 | 5 | Rewolwer | Naprzemienne próby, wspólne hasło, podpowiadający z każdej drużyny, bez limitu czasu; prototyp rundy i prywatnych haseł działa; punktacja rundy nadal nieustalona |
