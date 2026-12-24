@@ -96,5 +96,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223000800_gra_na_p_round_persistence.sql
       - name: Apply Cicho tam round persistence migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224000100_cicho_tam_round_persistence.sql
-      - name: Apply Szpieg round persistence migration\n        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224000200_szpieg_round_persistence.sql\n      - name: Verify lobby lifecycle and data isolation
+      - name: Apply Szpieg round persistence migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224000200_szpieg_round_persistence.sql
+      - name: Verify lobby lifecycle and data isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/room_lobby_smoke.sql
