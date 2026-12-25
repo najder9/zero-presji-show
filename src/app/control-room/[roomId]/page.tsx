@@ -227,7 +227,7 @@ export default function ControlRoomPage() {
   const [cichoTamNextTarget, setCichoTamNextTarget] = useState("");
   const [cichoTamRound, setCichoTamRound] = useState<CichoTamLiveState | null>(null);
   const [szpiegLocation, setSzpiegLocation] = useState("");
-  const [szpiegIdentificationMinQuestions, setSzpiegIdentificationMinQuestions] = useState(4);
+  const [szpiegIdentificationMinQuestions, setSzpiegIdentificationMinQuestions] = useState(5);
   const [szpiegActionType, setSzpiegActionType] = useState<"question" | "answer" | "spy_guess" | "spy_identification">("question");
   const [szpiegActorId, setSzpiegActorId] = useState("");
   const [szpiegTargetPlayerId, setSzpiegTargetPlayerId] = useState("");
@@ -655,7 +655,7 @@ export default function ControlRoomPage() {
       setNotice("Wpisz lokalizację i przypisz co najmniej dwóch graczy do drużyn.");
       return;
     }
-    if (!Number.isInteger(szpiegIdentificationMinQuestions) || szpiegIdentificationMinQuestions < 4) {
+    if (!Number.isInteger(szpiegIdentificationMinQuestions) || szpiegIdentificationMinQuestions < 5) {
       setNotice("Próg wskazania szpiega musi wynosić od 4 do 30 pytań.");
       return;
     }
@@ -2001,7 +2001,7 @@ export default function ControlRoomPage() {
 
           <div className="panel merlin-deck-panel">
             <div className="room-panel-heading"><div><p className="eyebrow">SZPIEG / PYTANIA I PRÓBY</p><h2>Odkryj szpiega albo lokalizację</h2></div><span className="panel-counter">1 SZPIEG · BEZ ZEGARA</span></div>
-            <p className="room-hint">Prowadzący zadaje pytania, a uczestnicy odpowiadają na głos. Szpieg może w dowolnym momencie zgadnąć lokalizację. Wskazanie podejrzanego odblokowuje się po ustalonej liczbie pytań (minimum 4). Każda próba kończy rozdanie: zwycięska drużyna dostaje 5 punktów.</p>
+            <p className="room-hint">Prowadzący zadaje pytania, a uczestnicy odpowiadają na głos. Szpieg może w dowolnym momencie zgadnąć lokalizację. Wskazanie podejrzanego odblokowuje się po ustalonej liczbie pytań (minimum 5). Każda próba kończy rozdanie: zwycięska drużyna dostaje 5 punktów.</p>
             {szpiegRound?.status === "running" ? <>
               <div className="room-setting"><span>Rozdanie</span><strong>#{szpiegRound.round_number} · {szpiegRound.player_ids.length} graczy</strong></div>
               <div className="room-setting"><span>Próg wskazania szpiega</span><strong>{szpiegRound.identification_min_questions} pytań</strong></div>
@@ -2043,8 +2043,8 @@ export default function ControlRoomPage() {
               {szpiegRound.winner_team_id && <div className="room-setting"><span>Zwycięzca · +5 pkt</span><strong>{teams.find((team) => team.id === szpiegRound.winner_team_id)?.name ?? "Drużyna"}</strong></div>}
               <p className="room-hint">{szpiegRound.winner_team_id ? "Rozdanie rozstrzygnięte. Punkty zostały naliczone automatycznie." : "Rozdanie zakończone bez rozstrzygnięcia. Nie przyznano punktów."} W kolejnym losowaniu szpiegiem może zostać ta sama osoba.</p>
             </> : <>
-              <div className="room-config-select"><label htmlFor="szpieg-identification-threshold">Po ilu pytaniach można wskazywać szpiega? (minimum 4)</label>
-                <input id="szpieg-identification-threshold" type="number" min={4} className="merlin-turn-select" value={szpiegIdentificationMinQuestions} disabled={pending || room?.status !== "in_progress"} onChange={(event) => setSzpiegIdentificationMinQuestions(Number(event.target.value))} /></div>
+              <div className="room-config-select"><label htmlFor="szpieg-identification-threshold">Po ilu pytaniach można wskazywać szpiega? (minimum 5)</label>
+                <input id="szpieg-identification-threshold" type="number" min={5} className="merlin-turn-select" value={szpiegIdentificationMinQuestions} disabled={pending || room?.status !== "in_progress"} onChange={(event) => setSzpiegIdentificationMinQuestions(Number(event.target.value))} /></div>
               <label className="score-reason-label" htmlFor="szpieg-location">Tajna lokalizacja / hasło</label>
               <input id="szpieg-location" className="merlin-turn-select" value={szpiegLocation} disabled={pending || room?.status !== "in_progress"} onChange={(event) => setSzpiegLocation(event.target.value)} placeholder="Np. lotnisko" maxLength={200} />
               <button className="button button-launch" type="button" disabled={pending || room?.status !== "in_progress" || !szpiegLocation.trim() || players.filter((player) => player.team_id).length < 2} onClick={() => void prepareSzpiegRound()}>Rozdaj tajne karty <span>→</span></button>
