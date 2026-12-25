@@ -1100,7 +1100,7 @@ export default function ControlRoomPage() {
         await syncBombaPrivateRoles(updatedRound, result.active_team_index, result.current_prompt);
       }
       await refresh();
-      if (result.expired) setNotice("Bomba wybuchła przed rozliczeniem odpowiedzi.");
+      if (result.expired) setNotice(`Bomba wybuchła! Całe show wygrywa ${teams.find((team) => team.id === result.winner_team_id)?.name ?? "przeciwna drużyna"}.`);
       else if (result.accepted) setNotice("Hasło odgadnięte! Bomba przechodzi do przeciwników, pojawia się nowe losowe hasło i kolejna osoba opisuje.");
       else setNotice("Odpowiedź niezaliczona. Bomba zostaje u tej samej drużyny, a jej zegar nadal biegnie.");
     } catch (error) {
