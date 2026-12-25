@@ -175,18 +175,13 @@ describe("Usta Usta rules", () => {
   });
 });
 
-describe("Bomba finale timer", () => {
-  it("uses 60 seconds for a tie", () => {
-    expect(getBombaDurationMs(10, 10)).toBe(60_000);
-  });
-
-  it("adds one second per point of lead", () => {
-    expect(getBombaDurationMs(15, 10)).toBe(65_000);
-    expect(getBombaDurationMs(10, 20)).toBe(70_000);
-  });
-
-  it("rejects non-integer scores", () => {
-    expect(() => getBombaDurationMs(1.5, 0)).toThrow("INVALID_BOMBA_SCORE");
+describe("Bomba team clock allocation", () => {
+  it("allocates 60 seconds plus each team's own score, with a 60-second floor", () => {
+    expect(getBombaTeamTimeMs(0)).toBe(60_000);
+    expect(getBombaTeamTimeMs(15)).toBe(75_000);
+    expect(getBombaTeamTimeMs(10)).toBe(70_000);
+    expect(getBombaTeamTimeMs(-5)).toBe(60_000);
+    expect(() => getBombaTeamTimeMs(1.5)).toThrow("INVALID_BOMBA_SCORE");
   });
 });
 
