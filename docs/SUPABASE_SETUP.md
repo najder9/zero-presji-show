@@ -16,7 +16,7 @@ An anonymous identity is tied to its browser/device session. Clearing site data 
 
 ## 3. Apply the migration
 
-Run all 23 SQL files in chronological order in the Supabase SQL Editor:
+Run all 24 SQL files in chronological order in the Supabase SQL Editor:
 
 1. `supabase/migrations/20261221000100_room_lobby_foundation.sql`
 2. `supabase/migrations/20261221000200_scoreboard.sql`
@@ -41,6 +41,7 @@ Run all 23 SQL files in chronological order in the Supabase SQL Editor:
 21. `supabase/migrations/20261224000200_szpieg_round_persistence.sql`
 22. `supabase/migrations/20261224000300_szpieg_activity_flow.sql`
 23. `supabase/migrations/20261225000100_szpieg_team_resolution.sql`
+24. `supabase/migrations/20261225000200_bomba_team_clocks_and_rotation.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
@@ -58,9 +59,10 @@ The migration creates:
 - a private fallback Merlin, Monro card bank and legacy draw history;
 - private AI-generated cards, a room-scoped primary-name/alias registry and host-only RPCs for generation context and atomic card delivery. Repeated names and aliases are blocked for the rest of the room session;
 - server-authoritative Merlin turns with describer/guesser from the same team, a persistent 60-second default timer, revision-checked start/pause/resume/end, atomic card adjudication and event-backed provisional scoring. Active turns are aborted safely if either participant leaves;
-- private Szpieg role/location dealing, host-led question/answer journal, configurable suspect-identification threshold (minimum four questions), server-side resolution of both guess types, atomic +5 team scoring, and post-resolution reveal on Studio TV.
+- Bomba finale rounds with independent team clocks (60 seconds plus each team's frozen score), automatic prompt selection without repeats during the round, server-side describer rotation and a winner determined by the team whose clock remains when the other reaches zero;
+- private Szpieg role/location dealing, host-led question/answer journal, configurable suspect-identification threshold (minimum five questions), server-side resolution of both guess types, atomic +5 team scoring, and post-resolution reveal on Studio TV.
 
-The CI workflow applies all 23 migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock, privacy separation between host/player/Studio TV, and both Szpieg loss paths including the four-question gate and five-point team award.
+The CI workflow applies all 24 migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock, privacy separation between host/player/Studio TV, both Szpieg loss paths including the five-question gate and five-point team award, and Bomba's independent per-team clocks, frozen score snapshots, bomb handoff and private describer prompt.
 
 ## 4. Configure the local app
 
@@ -135,7 +137,7 @@ Still outstanding:
 - no production credentials are stored in GitHub; `OPENAI_API_KEY` must be configured in the app host's server environment;
 - device/session recovery UX and host room recovery after browser storage is cleared;
 - edge/IP rate limiting, deployment and real-device/Wi-Fi testing;
-- dedicated authoritative game flows for the remaining competitions, broader competition-specific scoring, correction/undo UI and verified competition content;
+- dedicated authoritative game flows for the remaining competitions, broader competition-specific scoring, correction/undo UI and verified competition content; Bomba's new clock and rotation migration is present but still requires CI and full UI verification;
 - Pan Presja commentary/TTS and full TV animations;
 - Merlin, Monro now has an AI-generated private card pipeline and a server-authoritative prototype turn flow. Exact scoring, foul/skip penalties, team rotation and final round structure remain provisional until source video verification; the game remains blocked in the verified competition catalogue.
 - Szpieg's dedicated round flow and team scoring are implemented, but online use still requires applying the migrations and configuring Supabase.
