@@ -582,35 +582,75 @@ export type BombaPrivateAssignment = {
   playerId: string;
   privateKind: "bomba";
   payload: {
-    role: "describer";
-    prompt: string;
+    role: "describer" | "guesser" | "waiting";
+    prompt?: string;
     team_order: 1 | 2;
     instruction: string;
   };
 };
 
-/** Only the active team's describer receives the secret prompt; everyone else guesses together. */
+/** Assigns a private Bomba role to every player; only the active describer gets the prompt. */
 export function createBombaPrivateAssignments(input: {
   describerOneId: string;
   describerTwoId: string;
+  teamOnePlayerIds: string[];
+  teamTwoPlayerIds: string[];
   activeTeamIndex: 0 | 1;
   prompt: string;
 }): BombaPrivateAssignment[] {
-  const ids = [input.describerOneId.trim(), input.describerTwoId.trim()];
-  if (ids.some((id) => !id) || ids[0] === ids[1]) throw new Error("BOMBA_DESCRIBERS_MUST_BE_DISTINCT");
+  const one = [...new Set(input.teamOnePlayerIds.map((id) => id.trim()).filter(Boolean))];
+  const two = [...new Set(input.teamTwoPlayerIds.map((id) => id.trim()).filter(Boolean))];
+  const allIds = [...one, ...two];
+  if (one.length < 2 || two.length < 2 || new Set(allIds).size !== allIds.length) {
+    throw new Error("BOMBA_TEAMS_REQUIRE_TWO_DISTINCT_PLAYERS");
+  }
+  if (!one.includes(input.describerOneId) || !two.includes(input.describerTwoId)) {
+    throw new Error("BOMBA_DESCRIBER_NOT_IN_TEAM");
+  }
+  if (input.describerOneId === input.describerTwoId) throw new Error("BOMBA_DESCRIBERS_MUST_BE_DISTINCT");
   const prompt = normalizeBombaPrompt(input.prompt);
   if (!prompt || prompt.split(/\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
-  const activeId = ids[input.activeTeamIndex];
-  return [{
-    playerId: activeId,
-    privateKind: "bomba",
-    payload: {
-      role: "describer",
-      prompt,
-      team_order: input.activeTeamIndex === 0 ? 1 : 2,
-      instruction: "Opisz hasło wyłącznie słowami. Nie używaj słów z hasła ani ich odmian; nie gestykuluj i niczego nie pokazuj. Reszta drużyny zgaduje."
+
+  const assignments: BombaPrivateAssignment[] = [];
+  for (const [teamIndex, ids] of [[0, one], [1, two]] as const) {
+    const active = teamIndex === input.activeTeamIndex;
+    const describerId = teamIndex === 0 ? input.describerOneId : input.describerTwoId;
+    for (const playerId of ids) {
+      if (active && playerId === describerId) {
+        assignments.push({
+          playerId,
+          privateKind: "bomba",
+          payload: {
+            role: "describer",
+            prompt,
+            team_order: teamIndex === 0 ? 1 : 2,
+            instruction: "Opisuj hasło wyłącznie słowami. Nie używaj słów z hasła ani ich odmian; nie gestykuluj i niczego nie pokazuj. Reszta Twojej drużyny zgaduje."
+          }
+        });
+      } else if (active) {
+        assignments.push({
+          playerId,
+          privateKind: "bomba",
+          payload: {
+            role: "guesser",
+            team_order: teamIndex === 0 ? 1 : 2,
+            instruction: "Twoja drużyna trzyma bombę. Zgaduj wspólnie z pozostałymi. Hasło zna tylko opisujący — nie zaglądaj na jego ekran."
+          }
+        });
+      } else {
+        assignments.push({
+          playerId,
+          privateKind: "bomba",
+          payload: {
+            role: "waiting",
+            team_order: teamIndex === 0 ? 1 : 2,
+            instruction: "Bomba jest u przeciwników. Przygotuj się — gdy przejmie ją Twoja drużyna, wszyscy poza opisującym będą zgadywać."
+          }
+        });
+      }
     }
-  }];
+  }
+  return assignments;
 }
 
 export type GraNaPTimedRound = {
