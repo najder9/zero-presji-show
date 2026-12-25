@@ -15,41 +15,25 @@ Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej 
 
 ## Reguły zatwierdzone przez użytkownika
 
-- Bomba jest finałową konkurencją programu.
-- Dwie drużyny przekazują sobie bombę po prawidłowym odgadnięciu hasła.
-- Hasła podawane są jedno po drugim.
-- Nie można pasować.
-- Nie ma zakazanych słów.
-- Czas bomby zależy od przewagi punktowej zdobytej w poprzednich konkurencjach.
-- Zatwierdzony wzór: **czas = 60 sekund + przewaga punktowa**.
-  - remis: 60 sekund;
-  - przewaga 5 punktów: 65 sekund;
-  - przewaga 10 punktów: 70 sekund.
-- Minimalny czas wynosi 60 sekund.
-- Drużyna, u której bomba wybuchnie, przegrywa.
+- Bomba jest finałem całego show, nie konkurencją przyznającą dodatkowe punkty.
+- Każda drużyna ma niezależny zegar: 60 sekund + własny wynik punktowy z wcześniejszych konkurencji. Minimum 60 sekund. Wynik jest zamrażany na starcie.
+- Zaczyna drużyna z większą pulą czasu; przy remisie aplikacja losuje rozpoczynającą drużynę.
+- Bombę trzyma jedna drużyna. Jeden zawodnik opisuje, a pozostali członkowie tej samej drużyny zgadują.
+- Po prawidłowej odpowiedzi bomba przechodzi do drugiej drużyny. Zegar pierwszej zatrzymuje się, a drugiej zaczyna odliczać zachowaną pulę.
+- Opisujący zmienia się według kolejki przy każdym przejęciu bomby.
+- Hasła są dwuwyrazowe i losowane automatycznie po każdym trafieniu; w jednej rozgrywce nie mogą się powtarzać.
+- Opisujący może mówić, ale nie może użyć słów z hasła ani ich form odmienionych/pochodnych. Nie wolno gestykulować ani pokazywać.
+- Nie można pasować. Gdy hasło nie zostanie odgadnięte, czas aktywnej drużyny nadal biegnie.
+- Oba zegary są widoczne na Studio TV.
+- Drużyna, której zegar wyczerpie się jako pierwszy, przegrywa finał i całe show.
 
-## Zaimplementowany rdzeń silnika
+**Jawne cyfrowe decyzje:** losowanie drużyny startującej przy remisie; wbudowana pula losowych haseł; kolejność opisujących oparta na kolejności dołączenia graczy do pokoju. Dalsze źródłowe potwierdzenie zachowania po nieodgadnięciu hasła pozostaje otwarte.
 
-- Wynik drużyn jest zamrażany przy uruchomieniu finału; czas całkowity wynosi 60 sekund + bezwzględna różnica punktów.
-- Zegar uruchamia się raz i nie resetuje przy przekazywaniu bomby.
-- Silnik przechowuje drużynę aktualnie trzymającą bombę, parę opisujący/zgadujący dla każdej drużyny oraz bieżące hasło.
-- Hasło musi składać się z dokładnie dwóch słów. Osoba opisująca może mówić, pokazywać i używać dźwięków, ale nie może wypowiedzieć żadnego z dwóch słów hasła.
-- Control Room pozwala wybrać po jednej parze dla każdej drużyny. **Założenie cyfrowe do potwierdzenia:** para pozostaje stała w trakcie finału; rotacja ról przy kolejnych przekazaniach nie jest jeszcze automatyczna.
-- Potwierdzenie poprawnej odpowiedzi przekazuje bombę drugiej drużynie i wymaga podania kolejnego hasła.
-- Błędna odpowiedź nie zmienia drużyny ani hasła.
-- Po upływie czasu przegrywa drużyna trzymająca bombę; wygrywa druga.
-- Wybór drużyny rozpoczynającej pozostaje jawnie przekazany prowadzącemu w prototypie; nie zakładamy jeszcze oryginalnego sposobu losowania.
-- Aktywne hasło jest wysyłane prywatnie wyłącznie do opisującego aktualnej drużyny; zgadujący i Studio TV nie otrzymują hasła.
-- Stan rundy, czas startowy, zmiany drużyny i zwycięzca są utrwalane po stronie serwera. Control Room pozwala uruchomić finał, oceniać odpowiedzi i podawać kolejne hasła; Studio TV pokazuje zegar i drużynę trzymającą bombę.
-- Hasło pozostaje w prywatnym stanie prowadzącego i nie trafia do publicznego dziennika zdarzeń.
-- Obecny interfejs to nadal prototyp prowadzącego: nie przydziela automatycznie opisującego/zgadującego na telefony. Nie oznacza to jeszcze gotowości do uruchomienia finału w produkcyjnej sesji.
+## Stan implementacji
 
-## Otwarte szczegóły — nie zgadywać
+Wdrożenie jest w toku. W repozytorium istnieje serwerowa tabela rund Bomba i prywatne dostarczanie hasła do opisującego. Nowa migracja 20261225000200_bomba_team_clocks_and_rotation.sql dodaje niezależne zegary, zatrzymywanie i wznawianie zegara właściwej drużyny, losowanie bez powtórek w ramach finału oraz rotację opisującego po przekazaniu bomby. Control Room przygotowuje hasła z wbudowanej puli, a Studio pokazuje oba zegary.
 
-1. Czy pary opisujący/zgadujący zmieniają się przy każdym przejęciu bomby, czy pozostają stałe na cały finał? Prototyp przyjmuje stałe pary.
-2. Czy po błędnej odpowiedzi drużyna kontynuuje zgadywanie na tej samej karcie? Źródła sugerują kontynuację, ale nie opisują każdej sytuacji.
-3. Czy zegar jest całkowicie ukryty dla wszystkich, czy Studio pokazuje ostrzeżenia/odliczanie?
-4. Czy wynik finału rozstrzyga wyłącznie zwycięstwo/przegraną, czy przyznawane są też punkty do tabeli?
+Nie uznawać finału za gotowy do produkcyjnego uruchomienia, dopóki CI nie potwierdzi migracji, testów silnika, izolacji hasła i pełnego przebiegu na ekranach.
 
 ## Wskazówki implementacyjne
 
