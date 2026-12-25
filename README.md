@@ -111,6 +111,7 @@ GitHub Actions sprawdza:
 - Do startu online wymagane jest ręczne skonfigurowanie Supabase i zastosowanie migracji.
 - Brakuje pełnego odzyskiwania sesji po wyczyszczeniu danych przeglądarki oraz limitowania prób PIN po IP.
 - Merlin, Monro ma prototypowy przebieg tury i punktację +1 za poprawną odpowiedź / −1 za tabu lub pas; szczegóły pozostają robocze i nie odblokowują konkurencji, dopóki nie zostaną potwierdzone na nagraniach.
+- Szpieg ma wdrożone rozstrzygnięcia serwerowe i punktację drużynową; do uruchomienia online nadal wymagane jest skonfigurowanie Supabase i zastosowanie wszystkich migracji.
 - Pan Presja nie ma jeszcze TTS ani komentarzy kontekstowych.
 
 ## Katalog i specyfikacja konkurencji
