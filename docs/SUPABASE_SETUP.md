@@ -16,7 +16,7 @@ An anonymous identity is tied to its browser/device session. Clearing site data 
 
 ## 3. Apply the migration
 
-Run all 24 SQL files in chronological order in the Supabase SQL Editor:
+Run all 25 SQL files in chronological order in the Supabase SQL Editor:
 
 1. `supabase/migrations/20261221000100_room_lobby_foundation.sql`
 2. `supabase/migrations/20261221000200_scoreboard.sql`
@@ -42,6 +42,7 @@ Run all 24 SQL files in chronological order in the Supabase SQL Editor:
 22. `supabase/migrations/20261224000300_szpieg_activity_flow.sql`
 23. `supabase/migrations/20261225000100_szpieg_team_resolution.sql`
 24. `supabase/migrations/20261225000200_bomba_team_clocks_and_rotation.sql`
+25. `supabase/migrations/20261225000300_szpieg_minimum_five_questions.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
@@ -62,7 +63,7 @@ The migration creates:
 - Bomba finale rounds with independent team clocks (60 seconds plus each team's frozen score), automatic prompt selection without repeats during the round, server-side describer rotation and a winner determined by the team whose clock remains when the other reaches zero;
 - private Szpieg role/location dealing, host-led question/answer journal, configurable suspect-identification threshold (minimum five questions), server-side resolution of both guess types, atomic +5 team scoring, and post-resolution reveal on Studio TV.
 
-The CI workflow applies all 24 migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock, privacy separation between host/player/Studio TV, both Szpieg loss paths including the five-question gate and five-point team award, and Bomba's independent per-team clocks, frozen score snapshots, bomb handoff and private describer prompt.
+The CI workflow applies all 25 migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock, privacy separation between host/player/Studio TV, both Szpieg loss paths including the five-question gate and five-point team award, and Bomba's independent per-team clocks, frozen score snapshots, bomb handoff and private describer prompt.
 
 ## 4. Configure the local app
 
