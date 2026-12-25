@@ -728,7 +728,7 @@ export default function ControlRoomPage() {
             ? { guess: szpiegActionContent.trim() }
             : { targetPlayerId: szpiegTargetPlayerId })
         });
-        await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
+        await Promise.allSettled(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
         const winnerName = teams.find((team) => team.id === result.winner_team_id)?.name ?? "Zwycięska drużyna";
         setSzpiegActionContent("");
         setSzpiegTargetPlayerId("");
