@@ -1365,15 +1365,35 @@ where room_id=:'room_id'::uuid
   \quit 1
 \endif
 
--- Only the current describer receives the prompt; the other team members guess together.
-select case when :'bomba_start_index'::integer=0 then :'player_one_id' else :'player_two_id' end as bomba_active_describer_id \gset
+-- The receiving team uses its configured first describer; when a team gets the bomb again, the queue advances.
+select public.submit_bomba_answer(:'bomba_round_id'::uuid,2,true,'Trzecie haslo') as bomba_returned \gset
+select (:'bomba_returned'::jsonb ->> 'accepted')::boolean
+  and (:'bomba_returned'::jsonb ->> 'active_team_index')::integer = :'bomba_start_index'::integer
+  and case when :'bomba_start_index'::integer=0 then
+    (:'bomba_returned'::jsonb ->> 'describer_one_id')::uuid = :'bomba_player_three_id'::uuid
+    and (:'bomba_returned'::jsonb ->> 'describer_two_id')::uuid = :'player_two_id'::uuid
+  else
+    (:'bomba_returned'::jsonb ->> 'describer_two_id')::uuid = :'bomba_player_four_id'::uuid
+    and (:'bomba_returned'::jsonb ->> 'describer_one_id')::uuid = :'player_one_id'::uuid
+  end
+  as bomba_describer_rotates_after_first_turn \gset
+\if :bomba_describer_rotates_after_first_turn
+\else
+  \echo 'FAIL: Bomba did not preserve the first describer and rotate on the next visit'
+  \quit 1
+\endif
+
+-- Only the current describer receives the prompt; all other teammates are guessers.
+select case when :'bomba_start_index'::integer=0 then :'bomba_player_three_id' else :'bomba_player_four_id' end as bomba_active_describer_id \gset
 select case when :'bomba_start_index'::integer=0 then :'player_two_id' else :'player_one_id' end as bomba_inactive_describer_id \gset
+select case when :'bomba_start_index'::integer=0 then :'player_one_id' else :'player_two_id' end as bomba_active_guesser_id \gset
+select case when :'bomba_start_index'::integer=0 then :'bomba_player_four_id' else :'bomba_player_three_id' end as bomba_inactive_guesser_id \gset
 select public.set_player_private_state(
   :'room_id'::uuid, :'bomba_active_describer_id'::uuid, 'bomba',
-  '{"role":"describer","prompt":"Pierwsze haslo"}'::jsonb
+  '{"role":"describer","prompt":"Trzecie haslo"}'::jsonb
 );
 select public.set_player_private_state(
-  :'room_id'::uuid, :'bomba_player_three_id'::uuid, 'bomba',
+  :'room_id'::uuid, :'bomba_active_guesser_id'::uuid, 'bomba',
   '{"role":"guesser"}'::jsonb
 );
 select public.set_player_private_state(
@@ -1381,11 +1401,11 @@ select public.set_player_private_state(
   '{}'::jsonb
 );
 select public.set_player_private_state(
-  :'room_id'::uuid, :'bomba_player_four_id'::uuid, 'bomba',
+  :'room_id'::uuid, :'bomba_inactive_guesser_id'::uuid, 'bomba',
   '{"role":"guesser"}'::jsonb
 );
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
-select count(*) = 1 and max(private_payload ->> 'prompt') = 'Pierwsze haslo'
+select count(*) = 1 and max(private_payload ->> 'prompt') = 'Trzecie haslo'
   as bomba_prompt_is_private_to_active_describer
 from public.private_player_state where player_id=:'bomba_active_describer_id'::uuid \gset
 \if :bomba_prompt_is_private_to_active_describer
@@ -1396,7 +1416,7 @@ from public.private_player_state where player_id=:'bomba_active_describer_id'::u
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', true);
 select count(*) = 1 and bool_and(not (private_payload ? 'prompt'))
   as bomba_guesser_does_not_receive_prompt
-from public.private_player_state where player_id=:'bomba_player_three_id'::uuid \gset
+from public.private_player_state where player_id=:'bomba_active_guesser_id'::uuid \gset
 \if :bomba_guesser_does_not_receive_prompt
 \else
   \echo 'FAIL: Bomba guesser received the secret prompt'
