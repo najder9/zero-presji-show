@@ -928,6 +928,10 @@ export type PersistedBombaRound = {
   score_one_at_start: number;
   score_two_at_start: number;
   duration_ms: number;
+  remaining_ms_one: number;
+  remaining_ms_two: number;
+  active_turn_started_at: string;
+  used_prompts: string[];
   started_at: string;
   active_team_index: 0 | 1;
   current_prompt: string;
@@ -991,6 +995,12 @@ export async function submitBombaAnswer(
   revision: number;
   current_prompt?: string;
   winner_team_id?: string | null;
+  remaining_ms_one?: number;
+  remaining_ms_two?: number;
+  active_turn_started_at?: string;
+  used_prompts?: string[];
+  describer_one_id?: string;
+  describer_two_id?: string;
 }> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("submit_bomba_answer", {
@@ -1010,6 +1020,12 @@ export async function submitBombaAnswer(
     revision: number;
     current_prompt?: string;
     winner_team_id?: string | null;
+    remaining_ms_one?: number;
+    remaining_ms_two?: number;
+    active_turn_started_at?: string;
+    used_prompts?: string[];
+    describer_one_id?: string;
+    describer_two_id?: string;
   };
 }
 
