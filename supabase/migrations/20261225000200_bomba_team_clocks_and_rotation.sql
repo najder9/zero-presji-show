@@ -3,7 +3,9 @@ alter table public.bomba_rounds
   add column remaining_ms_one integer,
   add column remaining_ms_two integer,
   add column active_turn_started_at timestamptz,
-  add column used_prompts text[] not null default '{}';
+  add column used_prompts text[] not null default '{}',
+  add column team_one_turns integer not null default 0,
+  add column team_two_turns integer not null default 0;
 
 -- Preserve already-created rounds while converting the legacy shared timer.
 update public.bomba_rounds
@@ -73,12 +75,14 @@ begin
   insert into public.bomba_rounds(
     room_id,team_one_id,team_two_id,score_one_at_start,score_two_at_start,
     duration_ms,started_at,active_turn_started_at,remaining_ms_one,remaining_ms_two,
-    active_team_index,current_prompt,used_prompts,
+    active_team_index,current_prompt,used_prompts,team_one_turns,team_two_turns,
     describer_one_id,guesser_one_id,describer_two_id,guesser_two_id,created_by
   ) values (
     p_room_id,p_team_one_id,p_team_two_id,v_score_one,v_score_two,
     greatest(v_time_one,v_time_two),clock_timestamp(),clock_timestamp(),v_time_one,v_time_two,
     v_starting_index,v_prompt,array[v_prompt],
+    case when v_starting_index=0 then 1 else 0 end,
+    case when v_starting_index=1 then 1 else 0 end,
     p_describer_one_id,p_describer_one_id,p_describer_two_id,p_describer_two_id,auth.uid()
   ) returning * into v_round;
 
@@ -151,6 +155,7 @@ declare
   v_current_describer uuid;
   v_next_describer uuid;
   v_team_id uuid;
+  v_next_turn_count integer;
 begin
   select * into v_round from public.bomba_rounds where id=p_round_id for update;
   if not found then raise exception 'BOMBA_ROUND_NOT_FOUND'; end if;
@@ -188,18 +193,25 @@ begin
     v_next_index:=case when v_round.active_team_index=0 then 1 else 0 end;
     v_team_id:=case when v_next_index=0 then v_round.team_one_id else v_round.team_two_id end;
     v_current_describer:=case when v_next_index=0 then v_round.describer_one_id else v_round.describer_two_id end;
-    with ordered as (
-      select id,row_number() over(order by joined_at,id) as rn
-      from public.room_players
-      where room_id=v_round.room_id and team_id=v_team_id
-    ), current_member as (
-      select rn from ordered where id=v_current_describer
-    )
-    select member.id into v_next_describer
-    from ordered member cross join current_member current
-    order by (member.rn<=current.rn),member.rn
-    limit 1;
-    v_next_describer:=coalesce(v_next_describer,v_current_describer);
+    v_next_turn_count:=case when v_next_index=0 then v_round.team_one_turns else v_round.team_two_turns end;
+    -- The configured first describer gets the team's first turn. Rotate only
+    -- when this team has already held the bomb before.
+    if v_next_turn_count>0 then
+      with ordered as (
+        select id,row_number() over(order by joined_at,id) as rn
+        from public.room_players
+        where room_id=v_round.room_id and team_id=v_team_id
+      ), current_member as (
+        select rn from ordered where id=v_current_describer
+      )
+      select member.id into v_next_describer
+      from ordered member cross join current_member current
+      order by (member.rn<=current.rn),member.rn
+      limit 1;
+      v_next_describer:=coalesce(v_next_describer,v_current_describer);
+    else
+      v_next_describer:=v_current_describer;
+    end if;
   else
     v_next_prompt:=v_round.current_prompt;
     v_next_index:=v_round.active_team_index;
@@ -217,6 +229,8 @@ begin
     guesser_one_id=case when p_is_correct and v_next_index=0 then v_next_describer else guesser_one_id end,
     describer_two_id=case when p_is_correct and v_next_index=1 then v_next_describer else describer_two_id end,
     guesser_two_id=case when p_is_correct and v_next_index=1 then v_next_describer else guesser_two_id end,
+    team_one_turns=team_one_turns+case when p_is_correct and v_next_index=0 then 1 else 0 end,
+    team_two_turns=team_two_turns+case when p_is_correct and v_next_index=1 then 1 else 0 end,
     prompts_used=prompts_used+case when p_is_correct then 1 else 0 end,
     attempt_count=attempt_count+1,
     revision=revision+1
