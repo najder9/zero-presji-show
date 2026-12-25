@@ -165,12 +165,10 @@ export function completeUstaUstaRound(
   return { ...state, status: "completed", completedAt: now };
 }
 
-/** Bomba gets one extra second for each point of the pre-finale lead. */
-export function getBombaDurationMs(teamOneScore: number, teamTwoScore: number): number {
-  if (!Number.isSafeInteger(teamOneScore) || !Number.isSafeInteger(teamTwoScore)) {
-    throw new Error("INVALID_BOMBA_SCORE");
-  }
-  return 60_000 + Math.abs(teamOneScore - teamTwoScore) * 1_000;
+/** Each team receives its own 60-second base plus one second per point it earned. */
+export function getBombaTeamTimeMs(teamScore: number): number {
+  if (!Number.isSafeInteger(teamScore)) throw new Error("INVALID_BOMBA_SCORE");
+  return 60_000 + Math.max(0, teamScore) * 1_000;
 }
 
 /** A Merlin card can incur at most one forbidden-word penalty, then it is replaced. */
@@ -426,8 +424,9 @@ export function createUstaUstaPrivateAssignments(round: UstaUstaRound): UstaUsta
 export type BombaRound = {
   teamIds: [string, string];
   scoreAtStart: [number, number];
-  durationMs: number;
+  remainingMs: [number, number];
   startedAt: number;
+  teamTurnStartedAt: number;
   activeTeamIndex: 0 | 1;
   currentPrompt: string;
   promptsUsed: number;
@@ -437,13 +436,38 @@ export type BombaRound = {
 };
 
 function normalizeBombaPrompt(prompt: string): string {
-  return prompt.normalize("NFC").trim().replace(/\s+/gu, " ");
+  return prompt.normalize("NFC").trim().replace(/\\s+/gu, " ");
+}
+
+const BOMBA_PROMPTS = [
+  "Czarna kawa", "Zimny prysznic", "Wielki wybuch", "Tajny agent", "Kosmiczna podróż",
+  "Złota rybka", "Szybki pociąg", "Cicha noc", "Dziki zachód", "Gorący ziemniak",
+  "Biały niedźwiedź", "Szklany sufit", "Mokra włoszka", "Stary zegar", "Pusta lodówka",
+  "Krzywy uśmiech", "Morska fala", "Czerwony dywan", "Słodki sen", "Czarna dziura",
+  "Latający dywan", "Twardy orzech", "Wolny elektron", "Zielone światło", "Srebrny ekran",
+  "Pechowy numer", "Wielka stopa", "Złoty medal", "Gorąca czekolada", "Tajemniczy ogród",
+  "Pirat drogowy", "Kosmiczny pył", "Późny autobus", "Krótka piłka", "Błędne koło",
+  "Płonący las", "Szalony naukowiec", "Mały książę", "Czarny charakter", "Szybka randka",
+  "Zimna wojna", "Prawa ręka", "Lewa noga", "Wysokie napięcie", "Słaba bateria",
+  "Wielki ekran", "Tłuste włosy", "Ptasie mleczko", "Ukryta kamera", "Głucha cisza",
+  "Błyskawiczna dostawa", "Złamane serce", "Piąta klepka", "Ostatni dzwonek", "Gruba ryba",
+  "Nocny marek", "Sztuczna inteligencja", "Czerwony alarm", "Złoty środek", "Cienki lód"
+] as const;
+
+/** Draws a fresh random two-word prompt from the built-in Bomba deck. */
+export function getRandomBombaPrompt(excludedPrompts: string[] = [], random: () => number = Math.random): string {
+  const excluded = new Set(excludedPrompts.map(normalizeBombaPrompt).map((value) => value.toLocaleLowerCase("pl-PL")));
+  const available = BOMBA_PROMPTS.filter((prompt) => !excluded.has(normalizeBombaPrompt(prompt).toLocaleLowerCase("pl-PL")));
+  if (available.length === 0) throw new Error("BOMBA_PROMPT_DECK_EXHAUSTED");
+  const sample = random();
+  if (!Number.isFinite(sample) || sample < 0 || sample >= 1) throw new Error("INVALID_RANDOM_SAMPLE");
+  return available[Math.floor(sample * available.length)];
 }
 
 /**
- * Starts the finale with one continuous bomb clock.
- * The point lead adds one second per point to the single shared round clock.
- * The host chooses who starts and supplies prompts.
+ * Each team has an independent chess-style clock: 60 seconds plus its own
+ * pre-finale score. The team with more time starts; ties use the host's
+ * deterministic/randomized tie-break selection.
  */
 export function createBombaRound(input: {
   teamOneId: string;
@@ -454,31 +478,32 @@ export function createBombaRound(input: {
   firstPrompt: string;
   now: number;
 }): BombaRound {
-  if (!input.teamOneId.trim() || !input.teamTwoId.trim() ||
-      input.teamOneId === input.teamTwoId) {
+  if (!input.teamOneId.trim() || !input.teamTwoId.trim() || input.teamOneId === input.teamTwoId) {
     throw new Error("INVALID_BOMBA_TEAMS");
   }
   if (!Number.isSafeInteger(input.teamOneScore) || !Number.isSafeInteger(input.teamTwoScore)) {
     throw new Error("INVALID_BOMBA_SCORE");
   }
-  if (input.startingTeamIndex !== 0 && input.startingTeamIndex !== 1) {
-    throw new Error("INVALID_BOMBA_STARTING_TEAM");
-  }
-  if (!Number.isFinite(input.now) || input.now < 0) {
-    throw new Error("INVALID_BOMBA_TIMESTAMP");
-  }
+  if (input.startingTeamIndex !== 0 && input.startingTeamIndex !== 1) throw new Error("INVALID_BOMBA_STARTING_TEAM");
+  if (!Number.isFinite(input.now) || input.now < 0) throw new Error("INVALID_BOMBA_TIMESTAMP");
   const firstPrompt = normalizeBombaPrompt(input.firstPrompt);
   if (!firstPrompt) throw new Error("BOMBA_PROMPT_EMPTY");
-  if (firstPrompt.split(/\s+/u).length !== 2) {
-    throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
-  }
+  if (firstPrompt.split(/\\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+
+  const remainingMs: [number, number] = [
+    getBombaTeamTimeMs(input.teamOneScore),
+    getBombaTeamTimeMs(input.teamTwoScore)
+  ];
+  const activeTeamIndex: 0 | 1 = remainingMs[0] > remainingMs[1] ? 0
+    : remainingMs[1] > remainingMs[0] ? 1 : input.startingTeamIndex;
 
   return {
     teamIds: [input.teamOneId, input.teamTwoId],
     scoreAtStart: [input.teamOneScore, input.teamTwoScore],
-    durationMs: getBombaDurationMs(input.teamOneScore, input.teamTwoScore),
+    remainingMs,
     startedAt: input.now,
-    activeTeamIndex: input.startingTeamIndex,
+    teamTurnStartedAt: input.now,
+    activeTeamIndex,
     currentPrompt: firstPrompt,
     promptsUsed: 1,
     status: "running",
@@ -487,60 +512,69 @@ export function createBombaRound(input: {
   };
 }
 
-export function getBombaRemainingMs(state: BombaRound, now: number): number {
-  if (state.status === "completed") return 0;
-  if (!Number.isFinite(now) || now < state.startedAt) {
-    throw new Error("INVALID_BOMBA_TIMESTAMP");
-  }
-  return Math.max(0, state.durationMs - (now - state.startedAt));
+export function getBombaTeamRemainingMs(state: BombaRound, teamIndex: 0 | 1, now: number): number {
+  if (state.status === "completed") return state.remainingMs[teamIndex];
+  if (!Number.isFinite(now) || now < state.teamTurnStartedAt) throw new Error("INVALID_BOMBA_TIMESTAMP");
+  const elapsed = teamIndex === state.activeTeamIndex ? now - state.teamTurnStartedAt : 0;
+  return Math.max(0, state.remainingMs[teamIndex] - elapsed);
 }
 
-/** A wrong answer changes nothing: the same team keeps the bomb and prompt. */
+export function getBombaRemainingMs(state: BombaRound, now: number): number {
+  return getBombaTeamRemainingMs(state, state.activeTeamIndex, now);
+}
+
+/** A wrong answer keeps the same team, prompt and running clock. */
 export function submitBombaWrongAnswer(state: BombaRound): BombaRound {
   if (state.status !== "running") throw new Error("BOMBA_ROUND_NOT_RUNNING");
   return state;
 }
 
-/**
- * A correct answer passes the bomb to the other team and loads the next prompt.
- * The single round clock is never reset during a pass.
- */
-export function passBombaAfterCorrectGuess(
-  state: BombaRound,
-  nextPrompt: string
-): BombaRound {
+/** A correct answer stops the current team's clock and starts the opponent's clock. */
+export function passBombaAfterCorrectGuess(state: BombaRound, nextPrompt: string, now: number): BombaRound {
   if (state.status !== "running") throw new Error("BOMBA_ROUND_NOT_RUNNING");
   const prompt = normalizeBombaPrompt(nextPrompt);
   if (!prompt) throw new Error("BOMBA_PROMPT_EMPTY");
-  if (prompt.split(/\s+/u).length !== 2) {
-    throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  if (prompt.split(/\\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  if (!Number.isFinite(now) || now < state.teamTurnStartedAt) throw new Error("INVALID_BOMBA_TIMESTAMP");
+
+  const activeIndex = state.activeTeamIndex;
+  const remaining = Math.max(0, state.remainingMs[activeIndex] - (now - state.teamTurnStartedAt));
+  if (remaining === 0) {
+    return {
+      ...state,
+      remainingMs: activeIndex === 0 ? [0, state.remainingMs[1]] : [state.remainingMs[0], 0],
+      status: "completed",
+      winnerTeamId: state.teamIds[activeIndex === 0 ? 1 : 0],
+      completedAt: now
+    };
   }
+  const nextIndex: 0 | 1 = activeIndex === 0 ? 1 : 0;
+  const nextRemaining: [number, number] = [...state.remainingMs];
+  nextRemaining[activeIndex] = remaining;
   return {
     ...state,
-    activeTeamIndex: state.activeTeamIndex === 0 ? 1 : 0,
+    remainingMs: nextRemaining,
+    activeTeamIndex: nextIndex,
+    teamTurnStartedAt: now,
     currentPrompt: prompt,
     promptsUsed: state.promptsUsed + 1
   };
 }
 
-/** The team holding the bomb at zero loses; the other team wins. */
-export function expireBombaRound(
-  state: BombaRound,
-  now: number
-): BombaRound {
-  if (state.status !== "running") return state;
-  if (!Number.isFinite(now) || now < state.startedAt) {
-    throw new Error("INVALID_BOMBA_TIMESTAMP");
-  }
-  if (getBombaRemainingMs(state, now) > 0) {
-    throw new Error("BOMBA_CLOCK_NOT_EXPIRED");
-  }
-  const losingTeamIndex = state.activeTeamIndex;
+/** The team whose active clock reaches zero loses the whole show. */
+export function expireBombaRound(state: BombaRound, now: number): BombaRound {
+  if (state.status === "completed") return state;
+  if (!Number.isFinite(now) || now < state.teamTurnStartedAt) throw new Error("INVALID_BOMBA_TIMESTAMP");
+  if (getBombaRemainingMs(state, now) > 0) throw new Error("BOMBA_CLOCK_NOT_EXPIRED");
+  const losingIndex = state.activeTeamIndex;
+  const remaining: [number, number] = [...state.remainingMs];
+  remaining[losingIndex] = 0;
   return {
     ...state,
+    remainingMs: remaining,
     status: "completed",
-    winnerTeamId: state.teamIds[losingTeamIndex === 0 ? 1 : 0],
-    completedAt: state.startedAt + state.durationMs
+    winnerTeamId: state.teamIds[losingIndex === 0 ? 1 : 0],
+    completedAt: now
   };
 }
 
@@ -548,73 +582,35 @@ export type BombaPrivateAssignment = {
   playerId: string;
   privateKind: "bomba";
   payload: {
-    role: "describer" | "guesser";
-    prompt?: string;
+    role: "describer";
+    prompt: string;
     team_order: 1 | 2;
     instruction: string;
   };
 };
 
-/** Only the active team's describer receives the current two-word prompt. */
+/** Only the active team's describer receives the secret prompt; everyone else guesses together. */
 export function createBombaPrivateAssignments(input: {
   describerOneId: string;
-  guesserOneId: string;
   describerTwoId: string;
-  guesserTwoId: string;
   activeTeamIndex: 0 | 1;
   prompt: string;
 }): BombaPrivateAssignment[] {
-  const ids = [
-    input.describerOneId.trim(), input.guesserOneId.trim(),
-    input.describerTwoId.trim(), input.guesserTwoId.trim()
-  ];
-  if (ids.some((id) => !id) || new Set(ids).size !== ids.length) {
-    throw new Error("BOMBA_PLAYERS_MUST_BE_FOUR_DISTINCT");
-  }
+  const ids = [input.describerOneId.trim(), input.describerTwoId.trim()];
+  if (ids.some((id) => !id) || ids[0] === ids[1]) throw new Error("BOMBA_DESCRIBERS_MUST_BE_DISTINCT");
   const prompt = normalizeBombaPrompt(input.prompt);
-  if (!prompt || prompt.split(/\s+/u).length !== 2) {
-    throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
-  }
-  return [
-    {
-      playerId: ids[0],
-      privateKind: "bomba",
-      payload: {
-        role: "describer",
-        ...(input.activeTeamIndex === 0 ? { prompt } : {}),
-        team_order: 1,
-        instruction: "Opisuj hasło, ale nie wypowiadaj żadnego z dwóch słów."
-      }
-    },
-    {
-      playerId: ids[1],
-      privateKind: "bomba",
-      payload: {
-        role: "guesser",
-        team_order: 1,
-        instruction: "Zgaduj dwuczłonowe hasło podpowiadane przez partnera."
-      }
-    },
-    {
-      playerId: ids[2],
-      privateKind: "bomba",
-      payload: {
-        role: "describer",
-        ...(input.activeTeamIndex === 1 ? { prompt } : {}),
-        team_order: 2,
-        instruction: "Opisuj hasło, ale nie wypowiadaj żadnego z dwóch słów."
-      }
-    },
-    {
-      playerId: ids[3],
-      privateKind: "bomba",
-      payload: {
-        role: "guesser",
-        team_order: 2,
-        instruction: "Zgaduj dwuczłonowe hasło podpowiadane przez partnera."
-      }
+  if (!prompt || prompt.split(/\\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  const activeId = ids[input.activeTeamIndex];
+  return [{
+    playerId: activeId,
+    privateKind: "bomba",
+    payload: {
+      role: "describer",
+      prompt,
+      team_order: input.activeTeamIndex === 0 ? 1 : 2,
+      instruction: "Opisz hasło wyłącznie słowami. Nie używaj słów z hasła ani ich odmian; nie gestykuluj i niczego nie pokazuj. Reszta drużyny zgaduje."
     }
-  ];
+  }];
 }
 
 export type GraNaPTimedRound = {
