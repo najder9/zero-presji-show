@@ -78,7 +78,7 @@ import {
 } from "@/lib/supabase/room-api";
 import { ensureAnonymousSession } from "@/lib/supabase/auth";
 import { formatRemainingTime, getPersistedRemainingMs } from "@/lib/game-engine/persisted-clock";
-import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, createBombaPrivateAssignments, getNerdClockRemainingMs, getBombaRemainingMs, resolveGraNaPClue, getGraNaPRemainingMs, createSzpiegPrivateAssignments, type SzpiegRound, type GraNaPTimedRound, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
+import { createUstaUstaRound, createUstaUstaPrivateAssignments, getUstaUstaRemainingMs, createRevolverRound, createBombaPrivateAssignments, getNerdClockRemainingMs, getBombaTeamRemainingMs, getRandomBombaPrompt, resolveGraNaPClue, getGraNaPRemainingMs, createSzpiegPrivateAssignments, type SzpiegRound, type GraNaPTimedRound, type UstaUstaTimedRound, type NerdClockState } from "@/lib/game-engine/competition-rules";
 
 const EVENT_LABELS: Record<string, string> = {
   player_joined: "Gracz dołączył",
@@ -211,13 +211,8 @@ export default function ControlRoomPage() {
   const [nerdRound, setNerdRound] = useState<NerdLiveState | null>(null);
   const [bombaTeamOneId, setBombaTeamOneId] = useState("");
   const [bombaTeamTwoId, setBombaTeamTwoId] = useState("");
-  const [bombaStartingTeamIndex, setBombaStartingTeamIndex] = useState<0 | 1>(0);
   const [bombaDescriberOneId, setBombaDescriberOneId] = useState("");
-  const [bombaGuesserOneId, setBombaGuesserOneId] = useState("");
   const [bombaDescriberTwoId, setBombaDescriberTwoId] = useState("");
-  const [bombaGuesserTwoId, setBombaGuesserTwoId] = useState("");
-  const [bombaFirstPrompt, setBombaFirstPrompt] = useState("");
-  const [bombaNextPrompt, setBombaNextPrompt] = useState("");
   const [bombaRound, setBombaRound] = useState<BombaLiveState | null>(null);
   const [graNaPTeamId, setGraNaPTeamId] = useState("");
   const [graNaPClueGiverId, setGraNaPClueGiverId] = useState("");
@@ -315,12 +310,8 @@ export default function ControlRoomPage() {
     const bombaMembersTwo = roster.players.filter((player) => player.team_id === bombaTeamTwo);
     const bombaDescriberOne = bombaMembersOne.some((player) => player.id === bombaDescriberOneId)
       ? bombaDescriberOneId : bombaMembersOne[0]?.id ?? "";
-    const bombaGuesserOne = bombaMembersOne.some((player) => player.id === bombaGuesserOneId && player.id !== bombaDescriberOne)
-      ? bombaGuesserOneId : bombaMembersOne.find((player) => player.id !== bombaDescriberOne)?.id ?? "";
     const bombaDescriberTwo = bombaMembersTwo.some((player) => player.id === bombaDescriberTwoId)
       ? bombaDescriberTwoId : bombaMembersTwo[0]?.id ?? "";
-    const bombaGuesserTwo = bombaMembersTwo.some((player) => player.id === bombaGuesserTwoId && player.id !== bombaDescriberTwo)
-      ? bombaGuesserTwoId : bombaMembersTwo.find((player) => player.id !== bombaDescriberTwo)?.id ?? "";
     setBombaDescriberOneId(bombaDescriberOne);
     setBombaGuesserOneId(bombaGuesserOne);
     setBombaDescriberTwoId(bombaDescriberTwo);
@@ -452,19 +443,19 @@ export default function ControlRoomPage() {
       expiringBombaRoundId.current = null;
       return;
     }
-    const startedAt = Date.parse(bombaRound.started_at);
-    const remaining = getBombaRemainingMs({
+    const remaining = getBombaTeamRemainingMs({
       teamIds: [bombaRound.team_one_id, bombaRound.team_two_id],
       scoreAtStart: [bombaRound.score_one_at_start, bombaRound.score_two_at_start],
-      durationMs: bombaRound.duration_ms,
-      startedAt,
+      remainingMs: [bombaRound.remaining_ms_one, bombaRound.remaining_ms_two],
+      startedAt: Date.parse(bombaRound.started_at),
+      teamTurnStartedAt: Date.parse(bombaRound.active_turn_started_at),
       activeTeamIndex: bombaRound.active_team_index,
       currentPrompt: bombaRound.current_prompt,
       promptsUsed: bombaRound.prompts_used,
-      status: bombaRound.status,
-      winnerTeamId: bombaRound.winner_team_id,
-      completedAt: bombaRound.completed_at ? Date.parse(bombaRound.completed_at) : null
-    }, clockNow + clockOffsetMs);
+      status: "running",
+      winnerTeamId: null,
+      completedAt: null
+    }, bombaRound.active_team_index, clockNow + clockOffsetMs);
     if (remaining > 0 || expiringBombaRoundId.current === bombaRound.id) return;
     expiringBombaRoundId.current = bombaRound.id;
     void expireBombaRound(bombaRound.id, bombaRound.revision)
@@ -1042,16 +1033,10 @@ export default function ControlRoomPage() {
     }
   }
 
-  async function syncBombaPrivateRoles(
-    round: PersistedBombaRound,
-    activeTeamIndex: 0 | 1,
-    prompt: string
-  ) {
+  async function syncBombaPrivateRoles(round: PersistedBombaRound, activeTeamIndex: 0 | 1, prompt: string) {
     const assignments = createBombaPrivateAssignments({
       describerOneId: round.describer_one_id,
-      guesserOneId: round.guesser_one_id,
       describerTwoId: round.describer_two_id,
-      guesserTwoId: round.guesser_two_id,
       activeTeamIndex,
       prompt
     });
@@ -1060,36 +1045,37 @@ export default function ControlRoomPage() {
     ));
   }
 
-  async function clearBombaPrivateRoles(round: PersistedBombaRound) {
-    await Promise.all([
-      round.describer_one_id, round.guesser_one_id,
-      round.describer_two_id, round.guesser_two_id
-    ].map((playerId) => setPlayerPrivateState(roomId, playerId, "none", {})));
+  async function clearBombaPrivateRoles() {
+    await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
   }
 
   async function prepareBombaRound() {
+    const membersOne = players.filter((player) => player.team_id === bombaTeamOneId);
+    const membersTwo = players.filter((player) => player.team_id === bombaTeamTwoId);
     if (!bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId ||
-        !bombaDescriberOneId || !bombaGuesserOneId || !bombaDescriberTwoId || !bombaGuesserTwoId ||
-        bombaDescriberOneId === bombaGuesserOneId || bombaDescriberTwoId === bombaGuesserTwoId ||
-        !bombaFirstPrompt.trim() || bombaFirstPrompt.trim().split(/\s+/u).length !== 2) {
-      setNotice("Wybierz dwie drużyny, po parze opisujący/zgadujący i wpisz dwuwyrazowe hasło.");
+        membersOne.length < 2 || membersTwo.length < 2 ||
+        !bombaDescriberOneId || !bombaDescriberTwoId ||
+        !membersOne.some((player) => player.id === bombaDescriberOneId) ||
+        !membersTwo.some((player) => player.id === bombaDescriberTwoId) ||
+        bombaDescriberOneId === bombaDescriberTwoId) {
+      setNotice("Wybierz dwie drużyny, minimum po dwóch graczy i po jednym opisującym z każdej drużyny.");
       return;
     }
     setPending(true);
     try {
+      const firstPrompt = getRandomBombaPrompt();
+      const tieBreakIndex: 0 | 1 = Math.random() < 0.5 ? 0 : 1;
       const created = await createBombaRound(
-        roomId, bombaTeamOneId, bombaTeamTwoId, bombaStartingTeamIndex,
-        bombaDescriberOneId, bombaGuesserOneId, bombaDescriberTwoId, bombaGuesserTwoId,
-        bombaFirstPrompt.trim()
+        roomId, bombaTeamOneId, bombaTeamTwoId, tieBreakIndex,
+        bombaDescriberOneId, bombaDescriberOneId, bombaDescriberTwoId, bombaDescriberTwoId,
+        firstPrompt
       );
-      await Promise.all(players.map((player) => setPlayerPrivateState(roomId, player.id, "none", {})));
+      await clearBombaPrivateRoles();
       await syncBombaPrivateRoles(created, created.active_team_index, created.current_prompt);
       setBombaRound(created);
-      setBombaFirstPrompt("");
-      setBombaNextPrompt("");
       expiringBombaRoundId.current = null;
       await refresh();
-      setNotice(`Bomba wystartowała. Czas: ${Math.ceil(created.duration_ms / 1000)} s. Zegar nie resetuje się przy przekazaniu.`);
+      setNotice(`Bomba wystartowała. ${teams.find((team) => team.id === (created.active_team_index === 0 ? created.team_one_id : created.team_two_id))?.name ?? "Drużyna"} zaczyna. Każda drużyna ma własny zegar 60 s + swoje punkty.`);
     } catch (error) {
       await refresh().catch(() => undefined);
       setNotice(error instanceof Error ? error.message : "Nie udało się uruchomić finału Bomba.");
@@ -1100,29 +1086,25 @@ export default function ControlRoomPage() {
 
   async function resolveBombaAnswer(isCorrect: boolean) {
     if (!bombaRound || bombaRound.status !== "running") return;
-    if (isCorrect && !bombaNextPrompt.trim()) {
-      setNotice("Po poprawnej odpowiedzi wpisz kolejne hasło — nie można pasować.");
-      return;
-    }
     setPending(true);
     try {
-      const result = await submitBombaAnswer(
-        bombaRound.id, bombaRound.revision, isCorrect, isCorrect ? bombaNextPrompt.trim() : undefined
-      );
-      setBombaNextPrompt("");
+      const nextPrompt = isCorrect ? getRandomBombaPrompt(bombaRound.used_prompts) : undefined;
+      const result = await submitBombaAnswer(bombaRound.id, bombaRound.revision, isCorrect, nextPrompt);
       if (result.expired) {
-        await clearBombaPrivateRoles(bombaRound);
+        await clearBombaPrivateRoles();
       } else if (result.accepted && result.active_team_index !== undefined && result.current_prompt) {
-        await syncBombaPrivateRoles(bombaRound, result.active_team_index, result.current_prompt);
+        const updatedRound = {
+          ...bombaRound,
+          describer_one_id: result.describer_one_id ?? bombaRound.describer_one_id,
+          describer_two_id: result.describer_two_id ?? bombaRound.describer_two_id
+        };
+        await clearBombaPrivateRoles();
+        await syncBombaPrivateRoles(updatedRound, result.active_team_index, result.current_prompt);
       }
       await refresh();
-      if (result.expired) {
-        setNotice("Bomba wybuchła przed rozliczeniem odpowiedzi.");
-      } else if (result.accepted) {
-        setNotice("Hasło odgadnięte. Bomba przekazana drugiej drużynie, nowy podpowiadający otrzymał hasło.");
-      } else {
-        setNotice("Odpowiedź niezaliczona. Bomba zostaje u tej samej drużyny.");
-      }
+      if (result.expired) setNotice("Bomba wybuchła przed rozliczeniem odpowiedzi.");
+      else if (result.accepted) setNotice("Hasło odgadnięte! Bomba przechodzi do przeciwników, pojawia się nowe losowe hasło i kolejna osoba opisuje.");
+      else setNotice("Odpowiedź niezaliczona. Bomba zostaje u tej samej drużyny, a jej zegar nadal biegnie.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Nie udało się rozliczyć odpowiedzi Bomba.";
       if (message.includes("REVISION_CONFLICT")) {
@@ -2113,11 +2095,11 @@ export default function ControlRoomPage() {
             <div className="room-panel-heading">
               <div>
                 <p className="eyebrow">BOMBA / FINAŁ PROGRAMU</p>
-                <h2>Przekazuj bombę — nie zatrzymuj zegara</h2>
+                <h2>Dwa zegary. Jedna bomba. Zwycięzca całego show.</h2>
               </div>
-              <span className="panel-counter">60 SEK. + PRZEWAGA</span>
+              <span className="panel-counter">60 SEK. + WŁASNE PUNKTY</span>
             </div>
-            <p className="room-hint">Czas finału: 60 sekund plus różnica punktów z wcześniejszych konkurencji. Każda drużyna ma parę: opisujący i zgadujący. Hasło ma dwa słowa; opisujący może mówić, pokazywać i używać dźwięków, ale nie może wypowiedzieć żadnego słowa z hasła. Po poprawnej odpowiedzi bomba przechodzi do drugiej drużyny i pojawia się kolejne hasło. Nie ma pasowania ani dodatkowej listy słów zakazanych.</p>
+            <p className="room-hint">Każda drużyna dostaje własny zegar: 60 sekund + wszystkie zdobyte wcześniej punkty. Zaczyna drużyna z większą pulą czasu; przy remisie losujemy start. Drużyna trzymająca bombę wybiera jednego opisującego, a cała reszta zgaduje. Po trafieniu bomba przechodzi do przeciwników, ich zegar rusza, a opisujący zmienia się zgodnie z kolejką. Hasła są losowane automatycznie. Opisujący używa wyłącznie słów — bez słów z hasła i ich odmian, bez gestów i pokazywania. Nie można pasować.</p>
             <div className="engine-run-controls">
               <div className="room-config-select">
                 <label htmlFor="bomba-team-one">Drużyna 1</label>
@@ -2126,19 +2108,17 @@ export default function ControlRoomPage() {
                   onChange={(event) => {
                     const id = event.target.value;
                     setBombaTeamOneId(id);
-                    const members = players.filter((player) => player.team_id === id);
-                    setBombaDescriberOneId(members[0]?.id ?? "");
-                    setBombaGuesserOneId(members[1]?.id ?? "");
+                    setBombaDescriberOneId(players.find((player) => player.team_id === id)?.id ?? "");
                     if (id === bombaTeamTwoId) {
-                      const other = teams.find((team) => team.id !== id)?.id ?? "";
+                      const other = teams.find((team) => team.id !== id && players.some((player) => player.team_id === team.id))?.id ?? "";
                       setBombaTeamTwoId(other);
-                      const otherMembers = players.filter((player) => player.team_id === other);
-                      setBombaDescriberTwoId(otherMembers[0]?.id ?? "");
-                      setBombaGuesserTwoId(otherMembers[1]?.id ?? "");
+                      setBombaDescriberTwoId(players.find((player) => player.team_id === other)?.id ?? "");
                     }
                   }}>
                   <option value="">Wybierz drużynę</option>
-                  {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                  {teams.filter((team) => players.some((player) => player.team_id === team.id)).map((team) =>
+                    <option key={team.id} value={team.id}>{team.name}</option>
+                  )}
                 </select>
               </div>
               <div className="room-config-select">
@@ -2148,12 +2128,10 @@ export default function ControlRoomPage() {
                   onChange={(event) => {
                     const id = event.target.value;
                     setBombaTeamTwoId(id);
-                    const members = players.filter((player) => player.team_id === id);
-                    setBombaDescriberTwoId(members[0]?.id ?? "");
-                    setBombaGuesserTwoId(members[1]?.id ?? "");
+                    setBombaDescriberTwoId(players.find((player) => player.team_id === id)?.id ?? "");
                   }}>
                   <option value="">Wybierz drugą drużynę</option>
-                  {teams.filter((team) => team.id !== bombaTeamOneId).map((team) =>
+                  {teams.filter((team) => team.id !== bombaTeamOneId && players.some((player) => player.team_id === team.id)).map((team) =>
                     <option key={team.id} value={team.id}>{team.name}</option>
                   )}
                 </select>
@@ -2161,15 +2139,10 @@ export default function ControlRoomPage() {
             </div>
             <div className="engine-run-controls">
               <div className="room-config-select">
-                <label htmlFor="bomba-describer-one">Opisujący — {teams.find((team) => team.id === bombaTeamOneId)?.name ?? "Drużyna 1"}</label>
+                <label htmlFor="bomba-describer-one">Pierwszy opisujący — {teams.find((team) => team.id === bombaTeamOneId)?.name ?? "Drużyna 1"}</label>
                 <select id="bomba-describer-one" className="merlin-turn-select" value={bombaDescriberOneId}
                   disabled={pending || bombaRound?.status === "running" || !bombaTeamOneId}
-                  onChange={(event) => {
-                    const id = event.target.value;
-                    setBombaDescriberOneId(id);
-                    const members = players.filter((player) => player.team_id === bombaTeamOneId && player.id !== id);
-                    setBombaGuesserOneId(members[0]?.id ?? "");
-                  }}>
+                  onChange={(event) => setBombaDescriberOneId(event.target.value)}>
                   <option value="">Wybierz opisującego</option>
                   {players.filter((player) => player.team_id === bombaTeamOneId).map((player) =>
                     <option key={player.id} value={player.id}>{player.nickname}</option>
@@ -2177,117 +2150,82 @@ export default function ControlRoomPage() {
                 </select>
               </div>
               <div className="room-config-select">
-                <label htmlFor="bomba-guesser-one">Zgadujący — {teams.find((team) => team.id === bombaTeamOneId)?.name ?? "Drużyna 1"}</label>
-                <select id="bomba-guesser-one" className="merlin-turn-select" value={bombaGuesserOneId}
-                  disabled={pending || bombaRound?.status === "running" || !bombaTeamOneId}
-                  onChange={(event) => setBombaGuesserOneId(event.target.value)}>
-                  <option value="">Wybierz zgadującego</option>
-                  {players.filter((player) => player.team_id === bombaTeamOneId && player.id !== bombaDescriberOneId).map((player) =>
-                    <option key={player.id} value={player.id}>{player.nickname}</option>
-                  )}
-                </select>
-              </div>
-            </div>
-            <div className="engine-run-controls">
-              <div className="room-config-select">
-                <label htmlFor="bomba-describer-two">Opisujący — {teams.find((team) => team.id === bombaTeamTwoId)?.name ?? "Drużyna 2"}</label>
+                <label htmlFor="bomba-describer-two">Pierwszy opisujący — {teams.find((team) => team.id === bombaTeamTwoId)?.name ?? "Drużyna 2"}</label>
                 <select id="bomba-describer-two" className="merlin-turn-select" value={bombaDescriberTwoId}
                   disabled={pending || bombaRound?.status === "running" || !bombaTeamTwoId}
-                  onChange={(event) => {
-                    const id = event.target.value;
-                    setBombaDescriberTwoId(id);
-                    const members = players.filter((player) => player.team_id === bombaTeamTwoId && player.id !== id);
-                    setBombaGuesserTwoId(members[0]?.id ?? "");
-                  }}>
+                  onChange={(event) => setBombaDescriberTwoId(event.target.value)}>
                   <option value="">Wybierz opisującego</option>
                   {players.filter((player) => player.team_id === bombaTeamTwoId).map((player) =>
                     <option key={player.id} value={player.id}>{player.nickname}</option>
                   )}
                 </select>
               </div>
-              <div className="room-config-select">
-                <label htmlFor="bomba-guesser-two">Zgadujący — {teams.find((team) => team.id === bombaTeamTwoId)?.name ?? "Drużyna 2"}</label>
-                <select id="bomba-guesser-two" className="merlin-turn-select" value={bombaGuesserTwoId}
-                  disabled={pending || bombaRound?.status === "running" || !bombaTeamTwoId}
-                  onChange={(event) => setBombaGuesserTwoId(event.target.value)}>
-                  <option value="">Wybierz zgadującego</option>
-                  {players.filter((player) => player.team_id === bombaTeamTwoId && player.id !== bombaDescriberTwoId).map((player) =>
-                    <option key={player.id} value={player.id}>{player.nickname}</option>
-                  )}
-                </select>
-              </div>
-            </div>
-            <div className="engine-run-controls">
-              <div className="room-config-select">
-                <label htmlFor="bomba-starting-team">Drużyna rozpoczynająca</label>
-                <select id="bomba-starting-team" className="merlin-turn-select" value={bombaStartingTeamIndex}
-                  disabled={pending || bombaRound?.status === "running"}
-                  onChange={(event) => setBombaStartingTeamIndex(Number(event.target.value) as 0 | 1)}>
-                  <option value={0}>{teams.find((team) => team.id === bombaTeamOneId)?.name ?? "Drużyna 1"}</option>
-                  <option value={1}>{teams.find((team) => team.id === bombaTeamTwoId)?.name ?? "Drużyna 2"}</option>
-                </select>
-              </div>
-              <div className="room-config-select">
-                <label htmlFor="bomba-first-prompt">Pierwsze hasło</label>
-                <input id="bomba-first-prompt" className="merlin-turn-select" value={bombaFirstPrompt}
-                  onChange={(event) => setBombaFirstPrompt(event.target.value)} maxLength={500}
-                  disabled={pending || bombaRound?.status === "running"} placeholder="Dwa słowa, np. Łódź podwodna" />
-              </div>
             </div>
             {bombaRound?.status === "running" ? (
               <>
                 <div className="room-setting">
-                  <span>Pozostały czas</span>
-                  <strong className="room-timer-value">
-                    {formatRemainingTime(getBombaRemainingMs({
-                      teamIds: [bombaRound.team_one_id, bombaRound.team_two_id],
-                      scoreAtStart: [bombaRound.score_one_at_start, bombaRound.score_two_at_start],
-                      durationMs: bombaRound.duration_ms,
-                      startedAt: Date.parse(bombaRound.started_at),
-                      activeTeamIndex: bombaRound.active_team_index,
-                      currentPrompt: bombaRound.current_prompt,
-                      promptsUsed: bombaRound.prompts_used,
-                      status: "running",
-                      winnerTeamId: null,
-                      completedAt: null
-                    }, clockNow + clockOffsetMs))}
-                  </strong>
+                  <span>{teams.find((team) => team.id === bombaRound.team_one_id)?.name ?? "Drużyna 1"} · zegar</span>
+                  <strong className="room-timer-value">{formatRemainingTime(getBombaTeamRemainingMs({
+                    teamIds: [bombaRound.team_one_id, bombaRound.team_two_id],
+                    scoreAtStart: [bombaRound.score_one_at_start, bombaRound.score_two_at_start],
+                    remainingMs: [bombaRound.remaining_ms_one, bombaRound.remaining_ms_two],
+                    startedAt: Date.parse(bombaRound.started_at),
+                    teamTurnStartedAt: Date.parse(bombaRound.active_turn_started_at),
+                    activeTeamIndex: bombaRound.active_team_index,
+                    currentPrompt: bombaRound.current_prompt,
+                    promptsUsed: bombaRound.prompts_used,
+                    status: "running", winnerTeamId: null, completedAt: null
+                  }, 0, clockNow + clockOffsetMs))}</strong>
+                </div>
+                <div className="room-setting">
+                  <span>{teams.find((team) => team.id === bombaRound.team_two_id)?.name ?? "Drużyna 2"} · zegar</span>
+                  <strong className="room-timer-value">{formatRemainingTime(getBombaTeamRemainingMs({
+                    teamIds: [bombaRound.team_one_id, bombaRound.team_two_id],
+                    scoreAtStart: [bombaRound.score_one_at_start, bombaRound.score_two_at_start],
+                    remainingMs: [bombaRound.remaining_ms_one, bombaRound.remaining_ms_two],
+                    startedAt: Date.parse(bombaRound.started_at),
+                    teamTurnStartedAt: Date.parse(bombaRound.active_turn_started_at),
+                    activeTeamIndex: bombaRound.active_team_index,
+                    currentPrompt: bombaRound.current_prompt,
+                    promptsUsed: bombaRound.prompts_used,
+                    status: "running", winnerTeamId: null, completedAt: null
+                  }, 1, clockNow + clockOffsetMs))}</strong>
                 </div>
                 <div className="room-setting">
                   <span>Bomba u</span>
                   <strong>{teams.find((team) => team.id === (bombaRound.active_team_index === 0 ? bombaRound.team_one_id : bombaRound.team_two_id))?.name ?? "Drużyny"}</strong>
                 </div>
                 <div className="room-setting">
+                  <span>Opisuje</span>
+                  <strong>{players.find((player) => player.id === (bombaRound.active_team_index === 0 ? bombaRound.describer_one_id : bombaRound.describer_two_id))?.nickname ?? "—"} · reszta drużyny zgaduje</strong>
+                </div>
+                <div className="room-setting">
                   <span>Hasło dla prowadzącego</span>
                   <strong>{bombaRound.current_prompt}</strong>
                 </div>
-                <div className="room-setting">
-                  <span>Czas startowy</span>
-                  <strong>{Math.ceil(bombaRound.duration_ms / 1000)} s · przewaga {Math.abs(bombaRound.score_one_at_start - bombaRound.score_two_at_start)} pkt</strong>
-                </div>
                 <div className="engine-run-controls">
-                  <div className="room-config-select">
-                    <label htmlFor="bomba-next-prompt">Kolejne hasło (wymagane po poprawnej odpowiedzi)</label>
-                    <input id="bomba-next-prompt" className="merlin-turn-select" value={bombaNextPrompt}
-                      onChange={(event) => setBombaNextPrompt(event.target.value)} maxLength={500}
-                      disabled={pending} placeholder="Dwa słowa, np. Czarna kawa" />
-                  </div>
-                  <button className="button button-launch" type="button" disabled={pending || bombaNextPrompt.trim().split(/\s+/u).length !== 2}
-                    onClick={() => void resolveBombaAnswer(true)}>Poprawna — przekaż bombę →</button>
+                  <button className="button button-launch" type="button" disabled={pending}
+                    onClick={() => void resolveBombaAnswer(true)}>Odgadnięto — przekaż bombę →</button>
                   <button className="button button-secondary" type="button" disabled={pending}
-                    onClick={() => void resolveBombaAnswer(false)}>Błędna — bomba zostaje</button>
+                    onClick={() => void resolveBombaAnswer(false)}>Nieodgadnięte — czas leci dalej</button>
                 </div>
               </>
             ) : bombaRound?.status === "completed" ? (
               <div className="room-setting">
-                <span>Finał zakończony — wygrywa</span>
+                <span>Finał zakończony — wygrywa całe show</span>
                 <strong>{teams.find((team) => team.id === bombaRound.winner_team_id)?.name ?? "—"}</strong>
               </div>
             ) : null}
             <button className="button button-launch" type="button"
-              disabled={pending || room?.status !== "in_progress" || !bombaTeamOneId || !bombaTeamTwoId || bombaTeamOneId === bombaTeamTwoId || !bombaDescriberOneId || !bombaGuesserOneId || !bombaDescriberTwoId || !bombaGuesserTwoId || bombaDescriberOneId === bombaGuesserOneId || bombaDescriberTwoId === bombaGuesserTwoId || bombaFirstPrompt.trim().split(/\s+/u).length !== 2 || bombaRound?.status === "running" || graNaPRound?.status === "running"}
+              disabled={pending || room?.status !== "in_progress" || !bombaTeamOneId || !bombaTeamTwoId ||
+                bombaTeamOneId === bombaTeamTwoId ||
+                players.filter((player) => player.team_id === bombaTeamOneId).length < 2 ||
+                players.filter((player) => player.team_id === bombaTeamTwoId).length < 2 ||
+                !bombaDescriberOneId || !bombaDescriberTwoId ||
+                bombaDescriberOneId === bombaDescriberTwoId ||
+                bombaRound?.status === "running" || graNaPRound?.status === "running"}
               onClick={() => void prepareBombaRound()}>
-              Uruchom finał Bomba <span>→</span>
+              Uruchom finał Bomba · losuj hasło <span>→</span>
             </button>
           </div>
 
