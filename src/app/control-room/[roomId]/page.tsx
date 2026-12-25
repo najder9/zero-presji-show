@@ -313,9 +313,7 @@ export default function ControlRoomPage() {
     const bombaDescriberTwo = bombaMembersTwo.some((player) => player.id === bombaDescriberTwoId)
       ? bombaDescriberTwoId : bombaMembersTwo[0]?.id ?? "";
     setBombaDescriberOneId(bombaDescriberOne);
-    setBombaGuesserOneId(bombaGuesserOne);
     setBombaDescriberTwoId(bombaDescriberTwo);
-    setBombaGuesserTwoId(bombaGuesserTwo);
     const graNaPTeam = nextGraNaPRound?.status === "running"
       ? nextGraNaPRound.team_id
       : roster.teams.some((team) => team.id === graNaPTeamId) ? graNaPTeamId : roster.teams[0]?.id ?? "";
