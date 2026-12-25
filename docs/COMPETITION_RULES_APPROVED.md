@@ -36,7 +36,9 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Celem szpiega jest odgadnięcie lokalizacji, zanim któryś z graczy wskaże go jako szpiega.
 - Możliwość wskazania podejrzanego odblokowuje się po osiągnięciu skonfigurowanego progu tur pytań. Próg jest konfigurowalny, ale nie może być niższy niż 4. Po odblokowaniu wskazanie może nastąpić w dowolnym momencie.
 - Szpieg może próbować odgadnąć lokalizację w dowolnym momencie rozgrywki, zanim zostanie zdemaskowany.
-- Błędne odpowiedzi na pytania nie istnieją jako mechanika oceny. Konsekwencje nieudanej próby wskazania szpiega lub nieudanego strzału szpiega oraz punktacja pozostają nieustalone i nie mogą być automatycznie naliczane.
+- Błędne odpowiedzi na pytania nie istnieją jako mechanika oceny.
+- Jeśli gracz wskaże niewłaściwą osobę jako szpiega, przegrywa. Rozdanie natychmiast się kończy, a następnie od początku losowane są nowe karty (nowa lokalizacja i ponowny los roli szpiega).
+- Konsekwencje nieudanego strzału szpiega (próby odgadnięcia lokalizacji) oraz punktacja pozostają nieustalone i nie mogą być automatycznie naliczane.
 - **Pierwszy etap cyfrowy:** prowadzący rejestruje pytania, wypowiedziane odpowiedzi, próbę szpiega odgadnięcia lokalizacji oraz próbę gracza wskazania szpiega. Studio pokazuje publiczny przebieg, ale nie ujawnia tajnej lokalizacji ani roli przed zakończeniem rozdania.
 
 ## Bomba
