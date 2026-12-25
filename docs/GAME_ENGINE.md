@@ -70,8 +70,12 @@ The persisted run API is now exposed in the Control Room and reflected on both P
 - the countdown is a display clock; clients estimate clock offset against an authenticated PostgreSQL timestamp RPC and PostgreSQL remains authoritative for accepted transitions;
 - removing or losing a participant automatically removes that player from active run turn orders, adjusts the active index and increments the run revision without resetting the timer.
 
+Current competition-specific implementation:
+- Szpieg now has a dedicated server-side round resolver. It validates the spy's location guess or a team's identification, enforces the configurable minimum of four host questions before identification, ends the round atomically, awards exactly 5 points to the winning team, and publishes the reveal only after resolution.
+- The Control Room exposes question/answer logging, spy-guess and suspect-identification actions, and a per-round identification threshold. The Studio reveals the spy, location and winning team after resolution; player private cards are cleared.
+
 Still outstanding:
-- no real competition definition is enabled in the database, so no real run can currently be created;
+- no real competition definition is enabled in the generic competition allow-list, so the generic run launcher still cannot create a real run;
 - Control Room now displays the host-only database allow-list, but does not yet offer a launch/setup flow for individual games;
 - Merlin, Monro now has an operational prototype turn, timer and answer-adjudication flow with provisional +1/−1 scoring; exact rules and scoring still need source-video verification;
 - score changes still use the generic host correction ledger, not competition-specific scoring.
