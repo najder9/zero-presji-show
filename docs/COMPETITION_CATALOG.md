@@ -9,7 +9,7 @@ To jest jedyny aktywny katalog konkurencji w aplikacji. Nazwy spoza listy nie mo
 | # | Konkurencja | Stan specyfikacji |
 |---:|---|---|
 | 1 | Merlin, Monro | Część zasad i przebiegu potwierdzona; pozostały szczegóły ról i rozstrzygania |
-| 2 | Szpieg | Grywalny przebieg serwerowy: prywatne karty, pytania/odpowiedzi, próg wskazywania (konfigurowalny, min. 4 pytania), rozliczanie obu typów prób, automatyczne zakończenie, ujawnienie po rundzie i +5 pkt dla zwycięskiej drużyny |
+| 2 | Szpieg | Grywalny przebieg serwerowy: prywatne karty, pytania/odpowiedzi, próg wskazywania (konfigurowalny, min. 5 pytań), rozliczanie obu typów prób, automatyczne zakończenie, ujawnienie po rundzie i +5 pkt dla zwycięskiej drużyny |
 | 3 | Bomba | Specyfikacja zatwierdzona: dwa niezależne zegary 60 s + własne punkty, jedna osoba opisuje, reszta drużyny zgaduje, rotacja opisujących, losowe hasła i finał rozstrzygający całe show; wdrożenie i testy w toku |
 | 4 | Gra na P | Rdzeń potwierdzony: podpowiedzi wyłącznie słowami na P, minuta na osobę, błędne słowo przepala hasło |
 | 5 | Rewolwer | Naprzemienne próby, wspólne hasło, podpowiadający z każdej drużyny, bez limitu czasu; prototyp rundy i prywatnych haseł działa; punktacja rundy nadal nieustalona |
