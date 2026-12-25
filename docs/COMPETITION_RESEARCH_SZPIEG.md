@@ -1,7 +1,7 @@
 # Research note: Szpieg
 
 **Research date:** 21 December 2026  
-**Status:** first host-led playable flow implemented; team scoring of 5 points per won deal confirmed by the user  
+**Status:** full server-side team resolution implemented; configurable identification threshold (minimum 4 questions) and 5-point team scoring confirmed by the user  
 **Catalog key:** `szpieg`
 
 ## Sources examined
