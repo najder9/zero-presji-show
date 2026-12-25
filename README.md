@@ -6,7 +6,7 @@ Cyfrowa wersja domówkowego show: telewizor jest ekranem programu, telefony ucze
 
 **Fundament lobby online jest zaimplementowany w repozytorium i przechodzi testy CI.** Aplikacja zawiera konfigurację pokoju, PIN/QR, ekran prowadzącego, Studio TV, ekran gracza, synchronizację publicznego rosteru przez Supabase Realtime oraz odseparowany prywatny stan graczy.
 
-Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie jedenaście migracji opisanych w [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
+Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie migracje z katalogu `supabase/migrations`, zgodnie z [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 Zasady konkurencji muszą zostać odtworzone z materiałów źródłowych przed ich implementacją. Nie wolno wyprowadzać reguł z samych nazw gier.
 
