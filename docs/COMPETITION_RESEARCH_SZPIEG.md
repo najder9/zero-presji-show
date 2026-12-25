@@ -1,7 +1,7 @@
 # Research note: Szpieg
 
 **Research date:** 21 December 2026  
-**Status:** first host-led playable flow implemented; exact scoring value remains unconfirmed  
+**Status:** first host-led playable flow implemented; team scoring of 5 points per won deal confirmed by the user  
 **Catalog key:** `szpieg`
 
 ## Sources examined
