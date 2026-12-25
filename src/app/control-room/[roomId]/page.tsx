@@ -458,7 +458,7 @@ export default function ControlRoomPage() {
     expiringBombaRoundId.current = bombaRound.id;
     void expireBombaRound(bombaRound.id, bombaRound.revision)
       .then(async (result) => {
-        await clearBombaPrivateRoles(bombaRound);
+        await clearBombaPrivateRoles();
         await refresh();
         setNotice(`Bomba wybuchła! Wygrywa ${teams.find((team) => team.id === result.winner_team_id)?.name ?? "druga drużyna"}.`);
       })
