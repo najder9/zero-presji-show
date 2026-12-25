@@ -1139,6 +1139,7 @@ export type PersistedSzpiegRound = {
   created_at: string;
   completed_at: string | null;
   identification_min_questions: number;
+  question_count: number;
   winner_team_id: string | null;
   outcome: "spy_identified" | "spy_guess_correct" | "spy_identification_wrong" | "spy_guess_wrong" | null;
 };
