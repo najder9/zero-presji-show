@@ -461,16 +461,21 @@ describe("Bomba — finał", () => {
     expect(second).not.toBe(first);
   });
 
-  it("sends the prompt only to the active team's describer", () => {
+  it("assigns every teammate a role but sends the prompt only to the active describer", () => {
     const assignments = createBombaPrivateAssignments({
       describerOneId: "d1",
       describerTwoId: "d2",
+      teamOnePlayerIds: ["d1", "g1"],
+      teamTwoPlayerIds: ["d2", "g2"],
       activeTeamIndex: 1,
       prompt: "Łódź podwodna"
     });
-    expect(assignments).toHaveLength(1);
-    expect(assignments[0].playerId).toBe("d2");
-    expect(assignments[0].payload.prompt).toBe("Łódź podwodna");
+    expect(assignments).toHaveLength(4);
+    expect(assignments.find((item) => item.playerId === "d2")?.payload.prompt).toBe("Łódź podwodna");
+    expect(assignments.find((item) => item.playerId === "g2")?.payload.role).toBe("guesser");
+    expect(assignments.find((item) => item.playerId === "g2")?.payload).not.toHaveProperty("prompt");
+    expect(assignments.find((item) => item.playerId === "d1")?.payload.role).toBe("waiting");
+    expect(assignments.find((item) => item.playerId === "d1")?.payload).not.toHaveProperty("prompt");
   });
 
   it("requires the opening and subsequent prompts to contain exactly two words", () => {
