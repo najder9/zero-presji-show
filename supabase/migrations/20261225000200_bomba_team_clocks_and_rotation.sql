@@ -180,6 +180,11 @@ begin
       'remaining_ms_one',v_round.remaining_ms_one,'remaining_ms_two',v_round.remaining_ms_two,
       'active_turn_started_at',v_round.active_turn_started_at,
       'prompts_used',v_round.prompts_used,'attempt_count',v_round.attempt_count));
+    -- Bomba is the show finale: once a clock expires, finish the whole room.
+    update public.rooms set status='finished',updated_at=v_now
+      where id=v_round.room_id and status in ('in_progress','paused');
+    update public.room_public_state set status='finished'
+      where room_id=v_round.room_id and status<>'finished';
     return jsonb_build_object('expired',true,'status',v_round.status,
       'winner_team_id',v_round.winner_team_id,'revision',v_round.revision);
   end if;
@@ -291,6 +296,11 @@ begin
     'remaining_ms_one',v_round.remaining_ms_one,'remaining_ms_two',v_round.remaining_ms_two,
     'active_turn_started_at',v_round.active_turn_started_at,
     'prompts_used',v_round.prompts_used,'attempt_count',v_round.attempt_count));
+  -- The winning team has won the entire show, not just the Bomba round.
+  update public.rooms set status='finished',updated_at=v_now
+    where id=v_round.room_id and status in ('in_progress','paused');
+  update public.room_public_state set status='finished'
+    where room_id=v_round.room_id and status<>'finished';
   return jsonb_build_object('status',v_round.status,'winner_team_id',v_round.winner_team_id,
     'revision',v_round.revision,'attempt_count',v_round.attempt_count);
 end;
