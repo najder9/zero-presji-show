@@ -583,7 +583,7 @@ declare
   v_rejected boolean := false;
 begin
   select * into v_round from public.szpieg_rounds
-    where id=:'szpieg_round_two_id'::uuid;
+    where room_id=current_setting('test.room_id')::uuid order by round_number desc limit 1;
   select id into v_actor from public.room_players
     where id=any(v_round.player_ids) and id<>v_round.spy_player_id order by id limit 1;
   begin
