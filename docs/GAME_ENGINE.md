@@ -1,6 +1,6 @@
 # Generic competition engine
 
-The first engine layer is intentionally competition-neutral. It models lifecycle mechanics but does not define the rules of Szpieg, Gra na P, Rewolwer or any other individual competition.
+The generic competition-run layer remains competition-neutral and models lifecycle mechanics only. Approved competitions can add dedicated, server-authoritative rule modules alongside it; Szpieg is the first competition with a dedicated round resolver and team-scoring flow.
 
 ## State model
 
