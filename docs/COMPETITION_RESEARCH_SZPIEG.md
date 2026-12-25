@@ -120,3 +120,11 @@ The user clarified the core round flow and the two competing objectives:
 - Do not award points or automatically resolve failed spy-identification/location guesses yet. Their consequences and the scoring system remain unconfirmed.
 
 These rules supersede the earlier assumption that participants' answers are judged as correct/incorrect. The question-answer phase is a bluff/deduction mechanism, not a factual quiz.
+
+
+## Additional user-confirmed rule — 25 December 2026
+
+- If a player identifies the wrong person as the spy, that player loses.
+- The current deal ends immediately and all cards are dealt again from scratch for a new deal (new secret location and a fresh random spy assignment).
+- This is distinct from an objectively incorrect answer to a game-master question: ordinary answers are not judged right or wrong.
+- The consequence of an incorrect location guess by the spy is still not confirmed. Do not infer that it ends the deal or apply a penalty automatically.
