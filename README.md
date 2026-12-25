@@ -8,7 +8,7 @@ Cyfrowa wersja domówkowego show: telewizor jest ekranem programu, telefony ucze
 
 Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie migracje z katalogu `supabase/migrations`, zgodnie z [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
-Zasady konkurencji muszą zostać odtworzone z materiałów źródłowych przed ich implementacją. Nie wolno wyprowadzać reguł z samych nazw gier.
+Każda konkurencja jest implementowana dopiero po potwierdzeniu jej zasad. Nie wolno wyprowadzać reguł z samych nazw gier.
 
 ## Stack
 
