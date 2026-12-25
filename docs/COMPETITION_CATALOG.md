@@ -9,7 +9,7 @@ To jest jedyny aktywny katalog konkurencji w aplikacji. Nazwy spoza listy nie mo
 | # | Konkurencja | Stan specyfikacji |
 |---:|---|---|
 | 1 | Merlin, Monro | Część zasad i przebiegu potwierdzona; pozostały szczegóły ról i rozstrzygania |
-| 2 | Szpieg | Mistrz Gry zadaje pytania o lokalizację; gracze dedukują szpiega, szpieg zgaduje miejsce; próg wskazywania konfigurowalny (min. 4 tury). Błędne wskazanie kończy rozdanie: cała drużyna wskazująca przegrywa, przeciwna wygrywa; dokładna wartość punktowa i błędny strzał szpiega nadal do ustalenia |
+| 2 | Szpieg | Mistrz Gry zadaje pytania o lokalizację; gracze dedukują szpiega, szpieg zgaduje miejsce; próg wskazywania konfigurowalny (min. 4 tury). Błędne wskazanie szpiega lub błędne odgadnięcie lokalizacji przez szpiega oznacza przegraną całej jego drużyny i wygraną drużyny przeciwnej; rozdanie zaczyna się od nowa. Dokładna wartość punktowa nadal do ustalenia |
 | 3 | Bomba | Serwerowy prototyp: pary opisujący/zgadujący, dwuwyrazowe hasła, prywatne hasło dla aktywnego opisującego, ciągły zegar 60 s + przewaga, Control Room i Studio TV; rotacja par do potwierdzenia |
 | 4 | Gra na P | Rdzeń potwierdzony: podpowiedzi wyłącznie słowami na P, minuta na osobę, błędne słowo przepala hasło |
 | 5 | Rewolwer | Naprzemienne próby, wspólne hasło, podpowiadający z każdej drużyny, bez limitu czasu; prototyp rundy i prywatnych haseł działa; punktacja rundy nadal nieustalona |
