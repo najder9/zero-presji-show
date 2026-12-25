@@ -1,7 +1,7 @@
 # Research note: Szpieg
 
 **Research date:** 21 December 2026  
-**Status:** first host-led playable flow implemented; exact scoring and failed-guess consequences remain unconfirmed  
+**Status:** first host-led playable flow implemented; exact scoring value remains unconfirmed  
 **Catalog key:** `szpieg`
 
 ## Sources examined
@@ -93,7 +93,7 @@ The user reviewed the preliminary description and confirmed that the Szpieg rule
 - There is **always exactly one spy**, regardless of player count.
 - At the start of every new turn/round, the spy role is randomly assigned to a player. The same player may randomly receive the spy card again in a later turn; the system must not enforce rotation or prevent consecutive repeats.
 
-These are user-confirmed product rules. They supersede any assumption that the spy must rotate to a different person. The exact scoring values, failed-guess consequences and full question/round sequence still need separate confirmation unless already verified from the original recording.
+These are user-confirmed product rules. They supersede any assumption that the spy must rotate to a different person. The exact scoring values and full question/round sequence still need separate confirmation unless already verified from the original recording.
 
 
 ## Implementation progress — 24 December 2026 (continued)
@@ -122,11 +122,11 @@ The user clarified the core round flow and the two competing objectives:
 These rules supersede the earlier assumption that participants' answers are judged as correct/incorrect. The question-answer phase is a bluff/deduction mechanism, not a factual quiz.
 
 
-## Additional user-confirmed rule — 25 December 2026
+## Additional user-confirmed rules — 25 December 2026
 
 - If a team identifies the wrong person as the spy, the entire team loses and the opposing team wins.
-- Szpieg is scored at team level: teams are evaluated as a whole; this mechanic does not create individual wins or losses.
-- The current deal ends immediately and all cards are dealt again from scratch for a new deal (new secret location and a fresh random spy assignment).
+- If the spy guesses the wrong secret location, the spy's entire team loses and the opposing team wins.
+- Both outcomes are team-level: teams are evaluated as a whole; this mechanic does not create individual wins or losses.
+- Either failed guess ends the current deal immediately. All cards are then dealt again from scratch for a new deal (new secret location and a fresh random spy assignment).
 - This is distinct from an objectively incorrect answer to a game-master question: ordinary answers are not judged right or wrong.
-- The consequence of an incorrect location guess by the spy is still not confirmed. Do not infer that it ends the deal or apply a penalty automatically.
-- The team-level consequence of a wrong spy identification is confirmed; the exact point value for the winning team is still not confirmed.
+- The exact point value awarded to the winning team is still unconfirmed; do not automatically add a numeric score until the user approves the scoring value.
