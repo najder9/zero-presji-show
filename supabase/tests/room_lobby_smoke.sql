@@ -1785,7 +1785,25 @@ where room_id = :'room_id'::uuid \gset
   \quit 1
 \endif
 
+-- Bomba is the final competition: the losing team's expired clock finishes the whole room.
 reset role;
+update public.bomba_rounds
+set active_turn_started_at=clock_timestamp()-interval '10 minutes'
+where id=:'bomba_round_id'::uuid;
+select public.expire_bomba_round(
+  :'bomba_round_id'::uuid,
+  (public.get_active_bomba_round(:'room_id'::uuid)->>'revision')::integer
+) as bomba_expired \gset
+select (:'bomba_expired'::jsonb ->> 'status')='completed'
+  and (select status from public.rooms where id=:'room_id'::uuid)='finished'
+  and (select status from public.room_public_state where room_id=:'room_id'::uuid)='finished'
+  as bomba_finishes_entire_show \gset
+\if :bomba_finishes_entire_show
+\else
+  \echo 'FAIL: Bomba expiry did not finish the whole show and public room state'
+  \quit 1
+\endif
+
 rollback;
 
-\echo 'PASS: room lifecycle, reconnect, role separation and private player RLS'
+\echo 'PASS: room lifecycle, reconnect, role separation, Bomba finale and private player RLS'
