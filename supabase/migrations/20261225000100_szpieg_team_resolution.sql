@@ -3,6 +3,8 @@
 alter table public.szpieg_rounds
   add column if not exists identification_min_questions integer not null default 4
     check (identification_min_questions >= 4),
+  add column if not exists question_count integer not null default 0
+    check (question_count >= 0),
   add column if not exists winner_team_id uuid references public.teams(id) on delete set null,
   add column if not exists outcome text check (outcome in ('spy_identified','spy_guess_correct','spy_identification_wrong','spy_guess_wrong'));
 
@@ -52,7 +54,7 @@ begin
     'player_ids',to_jsonb(v_round.player_ids),'spy_player_id',v_round.spy_player_id,
     'location',v_round.location,'status',v_round.status,'created_at',v_round.created_at,
     'completed_at',v_round.completed_at,'identification_min_questions',v_round.identification_min_questions,
-    'winner_team_id',v_round.winner_team_id,'outcome',v_round.outcome);
+    'question_count',v_round.question_count,'winner_team_id',v_round.winner_team_id,'outcome',v_round.outcome);
 end;
 $$;
 
@@ -102,6 +104,10 @@ begin
   if p_actor_player_id is not null then
     if not (p_actor_player_id = any(v_round.player_ids)) then raise exception 'SZPIEG_PLAYER_NOT_IN_ROUND'; end if;
     select nickname into v_actor_name from public.room_players where id=p_actor_player_id;
+  end if;
+  if p_action_type='question' then
+    update public.szpieg_rounds set question_count=question_count+1
+      where id=p_round_id returning * into v_round;
   end if;
   v_event:=jsonb_build_object(
     'round_number',v_round.round_number,'action_type',p_action_type,
@@ -161,10 +167,7 @@ begin
         and team_id<>v_spy.team_id order by joined_at,id limit 1) end;
   else
     if v_actor.id = v_round.spy_player_id then raise exception 'SZPIEG_SPY_CANNOT_IDENTIFY_SELF'; end if;
-    select count(*) into v_question_count from public.game_events
-      where room_id=v_round.room_id and event_type='szpieg_activity'
-        and public_payload->>'round_number'=v_round.round_number::text
-        and public_payload->>'action_type'='question';
+    v_question_count:=v_round.question_count;
     if v_question_count < v_round.identification_min_questions then
       raise exception 'SZPIEG_IDENTIFICATION_LOCKED:%',v_round.identification_min_questions;
     end if;
