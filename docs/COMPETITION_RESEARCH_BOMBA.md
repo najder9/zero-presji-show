@@ -1,17 +1,17 @@
 # Research note: Bomba
 
-**Stan:** rdzeń reguł i silnik rundy zaimplementowane; role oraz kilka szczegółów przebiegu nadal wymagają potwierdzenia  
+**Stan:** zasady cyfrowej wersji zatwierdzone; implementacja serwerowa w toku, wymaga końcowego CI i testu wielourządzeniowego  
 **Catalog key:** `zero-presji-final-bomb`
 
 ## Kontekst źródłowy
 
-Transkrypcje odcinków #4, #7, #13 i #15 potwierdzają wspólny rdzeń: każda drużyna gra parą, jedna osoba opisuje, druga zgaduje, a po odgadnięciu dwuczłonowego hasła bomba przechodzi do przeciwników. Opisujący może mówić, pokazywać i używać dźwięków, ale nie może wypowiedzieć żadnego z dwóch słów hasła. Drużyna trzymająca bombę w chwili wybuchu przegrywa.
+Transkrypcje odcinków #4, #7, #13 i #15 pokazują źródłowy wariant, w którym drużyna gra parą: jedna osoba opisuje, druga zgaduje; w nagraniach opisujący może także pokazywać i używać dźwięków. W cyfrowej wersji Zero Presji Show użytkownik zatwierdził adaptację: jeden zawodnik opisuje wyłącznie słowami, a reszta jego drużyny zgaduje; nie wolno gestykulować ani pokazywać. Wspólny rdzeń to przekazywanie bomby po odgadnięciu hasła i przegrana drużyny trzymającej bombę w chwili wybuchu.
 
 Źródła: [odcinek #7](https://sozai.app/transcript/zero-presji-show-rucinski-sikora-piasecka-domagala-termos/), [odcinek #4](https://sozai.app/transcript/zero-presji-show-rucinski-sikora-giza-sliwa-termos-rewanz/), [odcinek #13](https://sozai.app/transcript/zero-presji-show-rucinski-sikora-modzelewski-wrona-termos/), [odcinek #15](https://sozai.app/transcript/zero-presji-show-rucinski-sikora-leja-chmiel-termos/).
 
-W odcinkach występuje także handicap dla przegrywającej drużyny: musi odczekać określony czas przed sięgnięciem po kolejną kartę. W źródłach jest on liczony jako przewaga punktowa dzielona przez 2, z zaokrągleniem zależnym od odcinka. **Nie przenosimy tego wariantu do aplikacji**: użytkownik zatwierdził dla cyfrowej wersji osobny wzór całkowitego czasu bomby: 60 sekund + przewaga punktowa.
+W odcinkach występuje także handicap dla przegrywającej drużyny: musi odczekać określony czas przed sięgnięciem po kolejną kartę. W źródłach handicap może być liczony jako część przewagi punktowej. **Nie przenosimy tego wariantu do aplikacji**: użytkownik zatwierdził dwa niezależne zegary, z których każdy wynosi 60 sekund + własny wynik punktowy danej drużyny.
 
-Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej zapisano wariant zatwierdzony dla tej aplikacji; nie należy mieszać go z innymi wersjami odcinkowymi.
+Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej zapisano wariant cyfrowy zatwierdzony przez użytkownika; nie należy mieszać go z wersjami odcinkowymi.
 
 ## Reguły zatwierdzone przez użytkownika
 
@@ -37,9 +37,9 @@ Nie uznawać finału za gotowy do produkcyjnego uruchomienia, dopóki CI nie pot
 
 ## Wskazówki implementacyjne
 
-- Czas wylicza silnik na podstawie zamrożonego wyniku po poprzednich konkurencjach; docelowo źródłem czasu i stanu będzie serwer.
-- Nie wolno resetować zegara podczas zmiany hasła ani przekazywania bomby.
+- Czas obu drużyn wylicza serwer na podstawie zamrożonych wyników po poprzednich konkurencjach. Zegar nieaktywnej drużyny stoi; po przekazaniu bomby uruchamia się jej zachowany czas.
+- Nie resetować żadnego zegara podczas zmiany hasła ani przekazywania bomby.
 - Nie wolno dopuścić do pominięcia hasła.
 - Nie stosować walidacji zakazanych słów.
 - Każde poprawne odgadnięcie i przekazanie bomby zapisuje się jako osobne zdarzenie.
-- Do czasu zamknięcia otwartych pytań dotyczących ról i potwierdzenia pełnego przebiegu konkurencja pozostaje zablokowana przed uruchomieniem w produkcyjnej sesji.
+- Do czasu potwierdzenia najnowszego CI i pełnego testu wielourządzeniowego konkurencja pozostaje zablokowana przed uruchomieniem w produkcyjnej sesji.
