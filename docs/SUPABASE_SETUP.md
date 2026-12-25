@@ -16,7 +16,7 @@ An anonymous identity is tied to its browser/device session. Clearing site data 
 
 ## 3. Apply the migration
 
-Run all eleven SQL files in chronological order in the Supabase SQL Editor:
+Run all 23 SQL files in chronological order in the Supabase SQL Editor:
 
 1. `supabase/migrations/20261221000100_room_lobby_foundation.sql`
 2. `supabase/migrations/20261221000200_scoreboard.sql`
@@ -29,6 +29,18 @@ Run all eleven SQL files in chronological order in the Supabase SQL Editor:
 9. `supabase/migrations/20261221000900_merlin_monro_card_deck.sql`
 10. `supabase/migrations/20261221001000_merlin_ai_generated_cards.sql`
 11. `supabase/migrations/20261221001100_merlin_monro_turn_flow.sql`
+12. `supabase/migrations/20261223000100_room_competition_selection.sql`
+13. `supabase/migrations/20261223000200_fix_bomba_competition_key.sql`
+14. `supabase/migrations/20261223000300_usta_usta_round_persistence.sql`
+15. `supabase/migrations/20261223000400_revolver_round_persistence.sql`
+16. `supabase/migrations/20261223000500_nerd_clock_persistence.sql`
+17. `supabase/migrations/20261223000600_bomba_round_persistence.sql`
+18. `supabase/migrations/20261223000700_bomba_pair_assignments.sql`
+19. `supabase/migrations/20261223000800_gra_na_p_round_persistence.sql`
+20. `supabase/migrations/20261224000100_cicho_tam_round_persistence.sql`
+21. `supabase/migrations/20261224000200_szpieg_round_persistence.sql`
+22. `supabase/migrations/20261224000300_szpieg_activity_flow.sql`
+23. `supabase/migrations/20261225000100_szpieg_team_resolution.sql`
 
 Alternatively, use Supabase CLI after linking the project and pushing migrations.
 
@@ -45,9 +57,10 @@ The migration creates:
 - a host-only discovery RPC used by Control Room to show enabled definitions without exposing the private table;
 - a private fallback Merlin, Monro card bank and legacy draw history;
 - private AI-generated cards, a room-scoped primary-name/alias registry and host-only RPCs for generation context and atomic card delivery. Repeated names and aliases are blocked for the rest of the room session;
-- server-authoritative Merlin turns with describer/guesser from the same team, a persistent 60-second default timer, revision-checked start/pause/resume/end, atomic card adjudication and event-backed provisional scoring. Active turns are aborted safely if either participant leaves.
+- server-authoritative Merlin turns with describer/guesser from the same team, a persistent 60-second default timer, revision-checked start/pause/resume/end, atomic card adjudication and event-backed provisional scoring. Active turns are aborted safely if either participant leaves;
+- private Szpieg role/location dealing, host-led question/answer journal, configurable suspect-identification threshold (minimum four questions), server-side resolution of both guess types, atomic +5 team scoring, and post-resolution reveal on Studio TV.
 
-The CI workflow applies all eleven migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock and privacy separation between host, player and Studio TV.
+The CI workflow applies all 23 migrations to a clean PostgreSQL 17 database and runs a smoke test for room creation/joining, host controls, player reconnects, active turn-order repair after player removal, the authenticated server clock, privacy separation between host/player/Studio TV, and both Szpieg loss paths including the four-question gate and five-point team award.
 
 ## 4. Configure the local app
 
@@ -122,8 +135,9 @@ Still outstanding:
 - no production credentials are stored in GitHub; `OPENAI_API_KEY` must be configured in the app host's server environment;
 - device/session recovery UX and host room recovery after browser storage is cleared;
 - edge/IP rate limiting, deployment and real-device/Wi-Fi testing;
-- game-engine competition phases, authoritative scoring, correction/undo UI and verified competition content;
+- dedicated authoritative game flows for the remaining competitions, broader competition-specific scoring, correction/undo UI and verified competition content;
 - Pan Presja commentary/TTS and full TV animations;
 - Merlin, Monro now has an AI-generated private card pipeline and a server-authoritative prototype turn flow. Exact scoring, foul/skip penalties, team rotation and final round structure remain provisional until source video verification; the game remains blocked in the verified competition catalogue.
+- Szpieg's dedicated round flow and team scoring are implemented, but online use still requires applying the migrations and configuring Supabase.
 
-Do not treat the first online lobby as proof that any competition has been implemented. Competition rules remain subject to source verification.
+Do not treat the first online lobby as proof that every competition has been implemented. Szpieg is the first competition with a dedicated authoritative round-resolution flow; the other competitions remain subject to their own rule verification and implementation.
