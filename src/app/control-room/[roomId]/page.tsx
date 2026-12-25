@@ -1035,6 +1035,8 @@ export default function ControlRoomPage() {
     const assignments = createBombaPrivateAssignments({
       describerOneId: round.describer_one_id,
       describerTwoId: round.describer_two_id,
+      teamOnePlayerIds: players.filter((player) => player.team_id === round.team_one_id).map((player) => player.id),
+      teamTwoPlayerIds: players.filter((player) => player.team_id === round.team_two_id).map((player) => player.id),
       activeTeamIndex,
       prompt
     });
