@@ -1138,11 +1138,16 @@ export type PersistedSzpiegRound = {
   status: "running" | "completed" | "aborted";
   created_at: string;
   completed_at: string | null;
+  identification_min_questions: number;
+  winner_team_id: string | null;
+  outcome: "spy_identified" | "spy_guess_correct" | "spy_identification_wrong" | "spy_guess_wrong" | null;
 };
 
-export async function createSzpiegRound(roomId: string, location: string): Promise<PersistedSzpiegRound> {
+export async function createSzpiegRound(roomId: string, location: string, identificationMinQuestions = 4): Promise<PersistedSzpiegRound> {
   const supabase = createClient();
-  const { data, error } = await supabase.rpc("create_szpieg_round", { p_room_id: roomId, p_location: location });
+  const { data, error } = await supabase.rpc("create_szpieg_round", {
+    p_room_id: roomId, p_location: location, p_identification_min_questions: identificationMinQuestions
+  });
   if (error) throw error;
   return data as PersistedSzpiegRound;
 }
@@ -1162,7 +1167,40 @@ export async function completeSzpiegRound(roundId: string): Promise<{ id: string
 }
 
 
-export type SzpiegActivityType = "question" | "answer" | "spy_guess" | "spy_identification";
+export type SzpiegResolutionResult = {
+  id: string;
+  round_number: number;
+  status: "completed";
+  winner_team_id: string;
+  loser_team_id: string;
+  outcome: "spy_identified" | "spy_guess_correct" | "spy_identification_wrong" | "spy_guess_wrong";
+  correct: boolean;
+  points_awarded: 5;
+  score_event_id: number;
+  spy_player_id: string;
+  location: string;
+};
+
+export async function resolveSzpiegAttempt(input: {
+  roundId: string;
+  attemptType: "spy_guess" | "spy_identification";
+  actorPlayerId: string;
+  guess?: string;
+  targetPlayerId?: string;
+}): Promise<SzpiegResolutionResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("resolve_szpieg_attempt", {
+    p_round_id: input.roundId,
+    p_attempt_type: input.attemptType,
+    p_actor_player_id: input.actorPlayerId,
+    p_guess: input.guess ?? null,
+    p_target_player_id: input.targetPlayerId ?? null
+  });
+  if (error) throw error;
+  return data as SzpiegResolutionResult;
+}
+
+export type SzpiegActivityType = "question" | "answer";
 
 export async function recordSzpiegActivity(input: {
   roundId: string;
