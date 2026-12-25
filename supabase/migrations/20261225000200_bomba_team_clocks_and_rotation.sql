@@ -12,7 +12,9 @@ update public.bomba_rounds
 set remaining_ms_one = greatest(60000, 60000 + greatest(score_one_at_start, 0) * 1000),
     remaining_ms_two = greatest(60000, 60000 + greatest(score_two_at_start, 0) * 1000),
     active_turn_started_at = started_at,
-    used_prompts = array[current_prompt]
+    used_prompts = array[current_prompt],
+    team_one_turns = case when active_team_index=0 then 1 else 0 end,
+    team_two_turns = case when active_team_index=1 then 1 else 0 end
 where remaining_ms_one is null;
 
 alter table public.bomba_rounds
@@ -209,6 +211,11 @@ begin
       order by (member.rn<=current.rn),member.rn
       limit 1;
       v_next_describer:=coalesce(v_next_describer,v_current_describer);
+      if v_next_describer is null then
+        select id into v_next_describer from public.room_players
+        where room_id=v_round.room_id and team_id=v_team_id
+        order by joined_at,id limit 1;
+      end if;
     else
       v_next_describer:=v_current_describer;
     end if;
