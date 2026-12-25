@@ -115,7 +115,7 @@ The user clarified the core round flow and the two competing objectives:
 - The spy does not know the location and must improvise answers that blend in with the other players.
 - There are no objectively correct or incorrect answers to the game master's location questions. The game is deduction based on the content and plausibility of the players' answers.
 - The location-holders' objective is to identify the spy from the answers. The spy's objective is to guess the location before a player identifies the spy.
-- Players may attempt to identify the spy only after a configurable question-turn threshold has been reached. The threshold is configurable but must never be set below **4 question turns**. Once unlocked, a player may make an identification attempt at any time.
+- Players may attempt to identify the spy only after a configurable question-turn threshold has been reached. The threshold is configurable but must never be set below **5 question turns**. Once unlocked, a player may make an identification attempt at any time.
 - The spy may attempt to guess the location at any time before being identified.
 - At the time this note was written, failed-guess consequences and scoring had not yet been confirmed; the later user-confirmed rules below supersede that temporary boundary.
 
