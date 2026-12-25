@@ -34,7 +34,7 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Wszyscy gracze odpowiadają na pytania. Gracze znający lokalizację odpowiadają wiarygodnie, ale tak, aby nie zdradzić miejsca szpiegowi. Szpieg improwizuje, próbując dopasować odpowiedź do pozostałych.
 - Odpowiedzi na pytania nie są oceniane jako obiektywnie poprawne lub błędne. Celem graczy znających lokalizację jest rozpoznanie szpiega na podstawie jego odpowiedzi.
 - Celem szpiega jest odgadnięcie lokalizacji, zanim któryś z graczy wskaże go jako szpiega.
-- Możliwość wskazania podejrzanego odblokowuje się po osiągnięciu skonfigurowanego progu tur pytań. Próg jest konfigurowalny, ale nie może być niższy niż 4. Po odblokowaniu wskazanie może nastąpić w dowolnym momencie.
+- Możliwość wskazania podejrzanego odblokowuje się po osiągnięciu skonfigurowanego progu tur pytań. Próg jest konfigurowalny, ale nie może być niższy niż 5. Po odblokowaniu wskazanie może nastąpić w dowolnym momencie.
 - Szpieg może próbować odgadnąć lokalizację w dowolnym momencie rozgrywki, zanim zostanie zdemaskowany.
 - Błędne odpowiedzi na pytania nie istnieją jako mechanika oceny.
 - Jeśli drużyna wskaże niewłaściwą osobę jako szpiega, przegrywa cała drużyna, a wygrywa drużyna przeciwna. Rozdanie natychmiast się kończy, a następnie od początku losowane są nowe karty (nowa lokalizacja i ponowny los roli szpiega).
