@@ -42,7 +42,7 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Wynik Szpiega jest drużynowy: drużyny są punktowane jako całość, nie ma indywidualnych zwycięstw ani porażek w tej mechanice.
 - Za każde wygrane rozdanie zwycięska drużyna otrzymuje **5 punktów**. Przegrana drużyna nie otrzymuje punktów za to rozdanie.
 - **Przebieg cyfrowy:** prowadzący rejestruje pytania i odpowiedzi. Każda próba rozstrzygająca jest wykonywana przez osobną akcję serwerową, która atomowo kończy rozdanie i nalicza punkty.
-- Próg wskazania szpiega ustawia prowadzący przed rozdaniem; minimum to 4 pytania. Szpieg może zgadywać lokalizację w dowolnym momencie.
+- Próg wskazania szpiega ustawia prowadzący przed rozdaniem; minimum to 5 pytań. Szpieg może zgadywać lokalizację w dowolnym momencie.
 - Błędne wskazanie szpiega kończy rozdanie porażką drużyny wskazującej; błędne odgadnięcie lokalizacji kończy rozdanie porażką drużyny szpiega. W obu przypadkach przeciwna drużyna otrzymuje 5 punktów.
 - Prawidłowe wskazanie szpiega lub prawidłowe odgadnięcie lokalizacji kończy rozdanie zwycięstwem drużyny wykonującej próbę; zwycięska drużyna otrzymuje 5 punktów.
 - Studio pokazuje publiczny przebieg, ale nie ujawnia tajnej lokalizacji ani roli przed rozstrzygnięciem. Po zakończeniu pokazuje szpiega, lokalizację i zwycięską drużynę.
