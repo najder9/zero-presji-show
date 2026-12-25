@@ -253,6 +253,7 @@ export default function PlayerRoomPage() {
   const bombaPayload = privateState?.private_kind === "bomba" ? privateState.private_payload : null;
   const bombaRole = typeof bombaPayload?.role === "string" ? bombaPayload.role : "";
   const bombaPrompt = typeof bombaPayload?.prompt === "string" ? bombaPayload.prompt : "";
+  const bombaInstruction = typeof bombaPayload?.instruction === "string" ? bombaPayload.instruction : "";
 
 
   return (
@@ -415,14 +416,19 @@ export default function PlayerRoomPage() {
                   <small>KONKURENCJA / BOMBA — FINAŁ</small>
                   {bombaRole === "describer" ? (
                     <>
-                      <strong className="merlin-character-name">{bombaPrompt ? bombaPrompt : "Czekasz na bombę"}</strong>
-                      <p>Opisuj hasło swojej parze. Możesz mówić, pokazywać i używać dźwięków, ale nie wypowiadaj żadnego z dwóch słów hasła.</p>
-                      {!bombaPrompt && <small className="merlin-private-warning">Hasło pojawi się, gdy bomba trafi do Twojej drużyny.</small>}
+                      <strong className="merlin-character-name">{bombaPrompt}</strong>
+                      <p>Opisujesz hasło wyłącznie słowami. Nie używaj słów z hasła ani ich odmian. Nie gestykuluj i niczego nie pokazuj — reszta Twojej drużyny zgaduje.</p>
+                      <small className="merlin-private-warning">To hasło jest tajne. Nie pokazuj ekranu pozostałym graczom.</small>
+                    </>
+                  ) : bombaRole === "guesser" ? (
+                    <>
+                      <strong className="merlin-character-name">Twoja drużyna trzyma bombę</strong>
+                      <p>{bombaInstruction || "Zgaduj wspólnie z pozostałymi członkami drużyny. Hasło zna tylko opisujący."}</p>
                     </>
                   ) : (
                     <>
-                      <strong className="merlin-character-name">Zgadujesz</strong>
-                      <p>Odgadnij dwuczłonowe hasło opisywane przez partnera. Nie zaglądaj na jego ekran.</p>
+                      <strong className="merlin-character-name">Czekacie na bombę</strong>
+                      <p>{bombaInstruction || "Bomba jest u przeciwników. Przygotujcie się do wspólnego zgadywania, gdy przejmie ją Wasza drużyna."}</p>
                     </>
                   )}
                 </div>
