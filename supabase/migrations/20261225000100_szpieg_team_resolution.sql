@@ -201,7 +201,7 @@ begin
       'content',v_content,'correct',v_correct,'created_at',clock_timestamp()));
   insert into public.game_events(room_id,event_type,public_payload)
     values(v_round.room_id,'score_adjusted',jsonb_build_object(
-      'team_id',v_winner_team_id,'delta',5,'reason','Szpieg: '+v_reason,
+      'team_id',v_winner_team_id,'delta',5,'reason','Szpieg: ' || v_reason,
       'competition_key','szpieg','round_number',v_round.round_number))
     returning id into v_event_id;
   insert into public.game_events(room_id,event_type,public_payload)
