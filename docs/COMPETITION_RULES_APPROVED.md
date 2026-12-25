@@ -38,8 +38,9 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Szpieg może próbować odgadnąć lokalizację w dowolnym momencie rozgrywki, zanim zostanie zdemaskowany.
 - Błędne odpowiedzi na pytania nie istnieją jako mechanika oceny.
 - Jeśli drużyna wskaże niewłaściwą osobę jako szpiega, przegrywa cała drużyna, a wygrywa drużyna przeciwna. Rozdanie natychmiast się kończy, a następnie od początku losowane są nowe karty (nowa lokalizacja i ponowny los roli szpiega).
+- Jeśli szpieg błędnie odgadnie lokalizację, przegrywa cała jego drużyna, a wygrywa drużyna przeciwna. Rozdanie kończy się, a następnie od początku losowane są nowe karty (nowa lokalizacja i ponowny los roli szpiega).
 - Wynik Szpiega jest drużynowy: drużyny są punktowane jako całość, nie ma indywidualnych zwycięstw ani porażek w tej mechanice.
-- Konsekwencje nieudanego strzału szpiega (próby odgadnięcia lokalizacji) oraz punktacja pozostają nieustalone i nie mogą być automatycznie naliczane.
+- Nie ustalono jeszcze dokładnej wartości punktowej za wygraną; aplikacja nie może automatycznie naliczać konkretnej liczby punktów bez zatwierdzenia punktacji.
 - **Pierwszy etap cyfrowy:** prowadzący rejestruje pytania, wypowiedziane odpowiedzi, próbę szpiega odgadnięcia lokalizacji oraz próbę gracza wskazania szpiega. Studio pokazuje publiczny przebieg, ale nie ujawnia tajnej lokalizacji ani roli przed zakończeniem rozdania.
 
 ## Bomba
