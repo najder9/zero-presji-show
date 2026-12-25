@@ -4,7 +4,7 @@ Cyfrowa wersja domówkowego show: telewizor jest ekranem programu, telefony ucze
 
 ## Status projektu
 
-**Fundament lobby online jest zaimplementowany, a Szpieg ma już pełny serwerowy przebieg rozstrzygania rund.** Aplikacja zawiera konfigurację pokoju, PIN/QR, ekran prowadzącego, Studio TV, ekran gracza, synchronizację publicznego rosteru przez Supabase Realtime, odseparowany prywatny stan graczy oraz drużynowe rozliczanie Szpiega (+5 pkt za wygrane rozdanie).
+**Fundament lobby online jest zaimplementowany, a Szpieg ma już serwerowy przebieg rozstrzygania rund, a Bomba otrzymała nowy model dwóch niezależnych zegarów i rotacji opisujących (wdrożenie wymaga potwierdzenia CI).** Aplikacja zawiera konfigurację pokoju, PIN/QR, ekran prowadzącego, Studio TV, ekran gracza, synchronizację publicznego rosteru przez Supabase Realtime, odseparowany prywatny stan graczy oraz drużynowe rozliczanie Szpiega (+5 pkt za wygrane rozdanie).
 
 Projekt nie jest jeszcze podłączony do produkcyjnego projektu Supabase. Aby uruchomić wielourządzeniową rozgrywkę, trzeba skonfigurować Supabase i zastosować wszystkie migracje z katalogu `supabase/migrations`, zgodnie z [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
