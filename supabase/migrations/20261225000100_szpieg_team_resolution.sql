@@ -98,7 +98,7 @@ begin
   if not found then raise exception 'SZPIEG_ROUND_NOT_FOUND'; end if;
   if not public.is_room_host(v_round.room_id) then raise exception 'HOST_ONLY'; end if;
   if v_round.status <> 'running' then raise exception 'SZPIEG_ROUND_NOT_RUNNING'; end if;
-  if p_action_type not in ('question','answer') then raise exception 'SZPIEG_USE_RESOLUTION_FOR_ATTEMPTS'; end if;
+  if p_action_type is null or p_action_type not in ('question','answer') then raise exception 'SZPIEG_USE_RESOLUTION_FOR_ATTEMPTS'; end if;
   v_content:=btrim(regexp_replace(coalesce(p_content,''),'[[:space:]]+',' ','g'));
   if char_length(v_content) not between 1 and 300 then raise exception 'SZPIEG_ACTIVITY_CONTENT_REQUIRED'; end if;
   if p_actor_player_id is not null then
@@ -153,7 +153,7 @@ begin
   select * into v_actor from public.room_players
     where id=p_actor_player_id and id=any(v_round.player_ids) and room_id=v_round.room_id;
   if not found or v_actor.team_id is null then raise exception 'SZPIEG_ACTOR_REQUIRED'; end if;
-  if p_attempt_type not in ('spy_guess','spy_identification') then raise exception 'SZPIEG_INVALID_ATTEMPT_TYPE'; end if;
+  if p_attempt_type is null or p_attempt_type not in ('spy_guess','spy_identification') then raise exception 'SZPIEG_INVALID_ATTEMPT_TYPE'; end if;
 
   if p_attempt_type='spy_guess' then
     if v_actor.id <> v_round.spy_player_id then raise exception 'SZPIEG_ONLY_SPY_CAN_GUESS_LOCATION'; end if;
