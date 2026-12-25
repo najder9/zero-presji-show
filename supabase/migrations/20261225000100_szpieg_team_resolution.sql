@@ -33,7 +33,7 @@ begin
   select array_agg(id order by joined_at,id) into v_players
     from public.room_players where room_id=p_room_id and team_id is not null;
   if coalesce(cardinality(v_players),0)<2 then raise exception 'SZPIEG_REQUIRES_TWO_PLAYERS'; end if;
-  if (select count(distinct team_id) from public.room_players where id=any(v_players)) < 2 then
+  if (select count(distinct team_id) from public.room_players where id=any(v_players)) <> 2 then
     raise exception 'SZPIEG_REQUIRES_TWO_TEAMS';
   end if;
   select id into v_spy from public.room_players
