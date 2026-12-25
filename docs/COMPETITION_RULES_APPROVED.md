@@ -40,7 +40,7 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Jeśli drużyna wskaże niewłaściwą osobę jako szpiega, przegrywa cała drużyna, a wygrywa drużyna przeciwna. Rozdanie natychmiast się kończy, a następnie od początku losowane są nowe karty (nowa lokalizacja i ponowny los roli szpiega).
 - Jeśli szpieg błędnie odgadnie lokalizację, przegrywa cała jego drużyna, a wygrywa drużyna przeciwna. Rozdanie kończy się, a następnie od początku losowane są nowe karty (nowa lokalizacja i ponowny los roli szpiega).
 - Wynik Szpiega jest drużynowy: drużyny są punktowane jako całość, nie ma indywidualnych zwycięstw ani porażek w tej mechanice.
-- Nie ustalono jeszcze dokładnej wartości punktowej za wygraną; aplikacja nie może automatycznie naliczać konkretnej liczby punktów bez zatwierdzenia punktacji.
+- Za każde wygrane rozdanie zwycięska drużyna otrzymuje **5 punktów**. Przegrana drużyna nie otrzymuje punktów za to rozdanie.
 - **Pierwszy etap cyfrowy:** prowadzący rejestruje pytania, wypowiedziane odpowiedzi, próbę szpiega odgadnięcia lokalizacji oraz próbę gracza wskazania szpiega. Studio pokazuje publiczny przebieg, ale nie ujawnia tajnej lokalizacji ani roli przed zakończeniem rozdania.
 
 ## Bomba
