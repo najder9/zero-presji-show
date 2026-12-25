@@ -26,7 +26,7 @@ begin
   if not public.is_room_host(p_room_id) then raise exception 'HOST_ONLY'; end if;
   v_location:=btrim(regexp_replace(coalesce(p_location,''),'[[:space:]]+',' ','g'));
   if char_length(v_location) not between 1 and 200 then raise exception 'SZPIEG_LOCATION_REQUIRED'; end if;
-  if p_identification_min_questions is null or p_identification_min_questions < 4 or p_identification_min_questions > 30 then
+  if p_identification_min_questions is null or p_identification_min_questions < 4 then
     raise exception 'SZPIEG_IDENTIFICATION_THRESHOLD_INVALID';
   end if;
   if exists(select 1 from public.szpieg_rounds where room_id=p_room_id and status='running') then
