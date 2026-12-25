@@ -73,7 +73,7 @@ begin
     'player_ids',to_jsonb(v_round.player_ids),'spy_player_id',v_round.spy_player_id,
     'location',v_round.location,'status',v_round.status,'created_at',v_round.created_at,
     'completed_at',v_round.completed_at,'identification_min_questions',v_round.identification_min_questions,
-    'winner_team_id',v_round.winner_team_id,'outcome',v_round.outcome);
+    'question_count',v_round.question_count,'winner_team_id',v_round.winner_team_id,'outcome',v_round.outcome);
 end;
 $$;
 
