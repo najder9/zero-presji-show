@@ -1364,7 +1364,17 @@ select (:'bomba_wrong'::jsonb ->> 'accepted')::boolean = false
 select public.submit_bomba_answer(:'bomba_round_id'::uuid,1,true,'Drugie haslo') as bomba_passed \gset
 select (:'bomba_passed'::jsonb ->> 'accepted')::boolean
   and (:'bomba_passed'::jsonb ->> 'active_team_index')::integer = 1 - :'bomba_start_index'::integer
-  and (:'bomba_passed'::jsonb ->> case when :'bomba_start_index'::integer=0 then 'remaining_ms_two' else 'remaining_ms_one' end)::integer > 0
+  and case when :'bomba_start_index'::integer=0 then
+    (:'bomba_passed'::jsonb ->> 'remaining_ms_two')::integer =
+      (select 60000 + greatest(score_two_at_start,0)*1000 from public.bomba_rounds where id=:'bomba_round_id'::uuid)
+    and (:'bomba_passed'::jsonb ->> 'remaining_ms_one')::integer <=
+      (select 60000 + greatest(score_one_at_start,0)*1000 from public.bomba_rounds where id=:'bomba_round_id'::uuid)
+  else
+    (:'bomba_passed'::jsonb ->> 'remaining_ms_one')::integer =
+      (select 60000 + greatest(score_one_at_start,0)*1000 from public.bomba_rounds where id=:'bomba_round_id'::uuid)
+    and (:'bomba_passed'::jsonb ->> 'remaining_ms_two')::integer <=
+      (select 60000 + greatest(score_two_at_start,0)*1000 from public.bomba_rounds where id=:'bomba_round_id'::uuid)
+  end
   and (:'bomba_passed'::jsonb ->> 'prompts_used')::integer = 2
   and (:'bomba_passed'::jsonb ->> 'current_prompt') = 'Drugie haslo'
   as bomba_correct_answer_passes_bomb \gset
@@ -1401,6 +1411,21 @@ select (:'bomba_returned'::jsonb ->> 'accepted')::boolean
   \echo 'FAIL: Bomba did not preserve the first describer and rotate on the next visit'
   \quit 1
 \endif
+do $bomba_prompt_no_repeat$
+declare
+  v_round public.bomba_rounds%rowtype;
+  v_rejected boolean := false;
+begin
+  select * into v_round from public.bomba_rounds
+    where room_id=current_setting('test.room_id')::uuid order by created_at desc limit 1;
+  begin
+    perform public.submit_bomba_answer(v_round.id,v_round.revision,true,'Pierwsze haslo');
+  exception when others then
+    v_rejected := sqlerrm = 'BOMBA_PROMPT_ALREADY_USED';
+  end;
+  if not v_rejected then raise exception 'FAIL: Bomba accepted a repeated prompt in the same finale'; end if;
+end;
+$bomba_prompt_no_repeat$;
 
 -- Only the current describer receives the prompt; all other teammates are guessers.
 select case when :'bomba_start_index'::integer=0 then :'bomba_player_three_id' else :'bomba_player_four_id' end as bomba_active_describer_id \gset
