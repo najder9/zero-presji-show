@@ -158,13 +158,19 @@ export default function StudioPage() {
   const bombaBasePayload = latestBombaPrepared?.public_payload ?? {};
   const bombaLivePayload = latestBombaEvent?.public_payload ?? bombaBasePayload;
   const bombaActiveIndex = bombaLivePayload.active_team_index === 1 ? 1 : 0;
-  const bombaStartedAt = typeof bombaLivePayload.started_at === "string"
-    ? Date.parse(bombaLivePayload.started_at) : Date.now();
-  const bombaDurationMs = typeof bombaLivePayload.duration_ms === "number"
-    ? bombaLivePayload.duration_ms : 60_000;
+  const bombaActiveTurnStartedAt = typeof bombaLivePayload.active_turn_started_at === "string"
+    ? Date.parse(bombaLivePayload.active_turn_started_at) : Date.now();
+  const bombaElapsed = Math.max(0, clockNow + clockOffsetMs - bombaActiveTurnStartedAt);
+  const bombaRemainingOneBase = typeof bombaLivePayload.remaining_ms_one === "number"
+    ? bombaLivePayload.remaining_ms_one : 60_000;
+  const bombaRemainingTwoBase = typeof bombaLivePayload.remaining_ms_two === "number"
+    ? bombaLivePayload.remaining_ms_two : 60_000;
   const bombaCompleted = latestBombaEvent?.event_type === "bomba_round_completed";
-  const bombaRemainingMs = bombaCompleted ? 0
-    : Math.max(0, bombaDurationMs - Math.max(0, clockNow + clockOffsetMs - bombaStartedAt));
+  const bombaRemainingOne = bombaCompleted ? bombaRemainingOneBase
+    : Math.max(0, bombaRemainingOneBase - (bombaActiveIndex === 0 ? bombaElapsed : 0));
+  const bombaRemainingTwo = bombaCompleted ? bombaRemainingTwoBase
+    : Math.max(0, bombaRemainingTwoBase - (bombaActiveIndex === 1 ? bombaElapsed : 0));
+  const bombaRemainingMs = bombaActiveIndex === 0 ? bombaRemainingOne : bombaRemainingTwo;
   const bombaWinnerId = bombaCompleted && typeof bombaLivePayload.winner_team_id === "string"
     ? bombaLivePayload.winner_team_id : null;
   const bombaAttempts = typeof bombaLivePayload.attempt_count === "number"
@@ -382,33 +388,35 @@ export default function StudioPage() {
         <section className="tv-studio-roster tv-merlin-turn-live">
           <div className="tv-roster-topline">
             <span>BOMBA / WIELKI FINAŁ</span>
-            <strong>{bombaWinnerId ? "FINAŁ ZAKOŃCZONY" : "BOMBA W RUCHU"}</strong>
+            <strong>{bombaWinnerId ? "CAŁE SHOW ROZSTRZYGNIĘTE" : "BOMBA W RUCHU"}</strong>
           </div>
           <div className="tv-studio-turn">
             {bombaWinnerId
               ? `WYGRYWA ${teams.find((team) => team.id === bombaWinnerId)?.name ?? "DRUŻYNA"}`
-              : formatRemainingTime(bombaRemainingMs)}
+              : `BOMBA U ${teams.find((team) => team.id === (bombaActiveIndex === 0 ? bombaBasePayload.team_one_id : bombaBasePayload.team_two_id))?.name ?? "DRUŻYNY"} · ${formatRemainingTime(bombaRemainingMs)}`}
           </div>
           <div className="tv-team-grid">
             <div className="tv-team-card">
               <div className="tv-team-name"><strong>{teams.find((team) => team.id === bombaBasePayload.team_one_id)?.name ?? "DRUŻYNA 1"}</strong></div>
+              <div className="tv-studio-timer"><span>ZEGAR DRUŻYNY 1 {bombaActiveIndex === 0 && !bombaWinnerId ? "· AKTYWNY" : ""}</span><strong>{formatRemainingTime(bombaRemainingOne)}</strong></div>
               <div className="tv-team-players">
                 <span>{bombaActiveIndex === 0 && !bombaWinnerId ? "TRZYMA BOMBĘ" : "CZEKA"}</span>
                 <span>Opisuje: {players.find((player) => player.id === (bombaLivePayload.describer_one_id ?? bombaBasePayload.describer_one_id))?.nickname ?? "—"}</span>
-                <span>Zgaduję: {players.find((player) => player.id === (bombaLivePayload.guesser_one_id ?? bombaBasePayload.guesser_one_id))?.nickname ?? "—"}</span>
+                <span>Reszta drużyny zgaduje</span>
               </div>
             </div>
             <div className="tv-team-card">
               <div className="tv-team-name"><strong>{teams.find((team) => team.id === bombaBasePayload.team_two_id)?.name ?? "DRUŻYNA 2"}</strong></div>
+              <div className="tv-studio-timer"><span>ZEGAR DRUŻYNY 2 {bombaActiveIndex === 1 && !bombaWinnerId ? "· AKTYWNY" : ""}</span><strong>{formatRemainingTime(bombaRemainingTwo)}</strong></div>
               <div className="tv-team-players">
                 <span>{bombaActiveIndex === 1 && !bombaWinnerId ? "TRZYMA BOMBĘ" : "CZEKA"}</span>
                 <span>Opisuje: {players.find((player) => player.id === (bombaLivePayload.describer_two_id ?? bombaBasePayload.describer_two_id))?.nickname ?? "—"}</span>
-                <span>Zgaduję: {players.find((player) => player.id === (bombaLivePayload.guesser_two_id ?? bombaBasePayload.guesser_two_id))?.nickname ?? "—"}</span>
+                <span>Reszta drużyny zgaduje</span>
               </div>
             </div>
           </div>
           <div className="tv-roster-topline">
-            <span>HASŁA W FINALE</span>
+            <span>ODGADNIĘTE HASŁA</span>
             <strong>{typeof bombaLivePayload.prompts_used === "number" ? bombaLivePayload.prompts_used : 1}</strong>
           </div>
         </section>
