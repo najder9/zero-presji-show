@@ -104,3 +104,19 @@ These are user-confirmed product rules. They supersede any assumption that the s
 - The activity stream is persisted in the room event log and validates that a location guess is made by the assigned spy, while a spy-identification attempt is made by a non-spy.
 - No automatic scoring, failed-guess penalty, or forced question order has been added. Those mechanics remain deliberately host-adjudicated until the exact version is confirmed.
 - The current digital flow is therefore a flexible host-led adaptation, not a claim that every episode used an identical question order or scoring rule.
+
+
+## User-confirmed gameplay rules — 25 December 2026
+
+The user clarified the core round flow and the two competing objectives:
+
+- The game master (Mistrz Gry) asks questions about the secret location. Example: if the location is „więzienie”, the question might be „Czy w tym miejscu je się lody częściej czy rzadziej?”.
+- Players who know the location answer plausibly while avoiding answers that reveal the location to the spy.
+- The spy does not know the location and must improvise answers that blend in with the other players.
+- There are no objectively correct or incorrect answers to the game master's location questions. The game is deduction based on the content and plausibility of the players' answers.
+- The location-holders' objective is to identify the spy from the answers. The spy's objective is to guess the location before a player identifies the spy.
+- Players may attempt to identify the spy only after a configurable question-turn threshold has been reached. The threshold is configurable but must never be set below **4 question turns**. Once unlocked, a player may make an identification attempt at any time.
+- The spy may attempt to guess the location at any time before being identified.
+- Do not award points or automatically resolve failed spy-identification/location guesses yet. Their consequences and the scoring system remain unconfirmed.
+
+These rules supersede the earlier assumption that participants' answers are judged as correct/incorrect. The question-answer phase is a bluff/deduction mechanism, not a factual quiz.
