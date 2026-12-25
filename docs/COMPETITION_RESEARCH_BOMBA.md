@@ -20,7 +20,7 @@ Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej 
 - Zaczyna drużyna z większą pulą czasu; przy remisie aplikacja losuje rozpoczynającą drużynę.
 - Bombę trzyma jedna drużyna. Jeden zawodnik opisuje, a pozostali członkowie tej samej drużyny zgadują.
 - Po prawidłowej odpowiedzi bomba przechodzi do drugiej drużyny. Zegar pierwszej zatrzymuje się, a drugiej zaczyna odliczać zachowaną pulę.
-- Opisujący zmienia się według kolejki przy każdym przejęciu bomby.
+- Pierwszy opisujący wybrany dla drużyny rozpoczyna jej pierwszą turę; przy kolejnych turach tej drużyny opisujący zmienia się cyklicznie według kolejki.
 - Hasła są dwuwyrazowe i losowane automatycznie po każdym trafieniu; w jednej rozgrywce nie mogą się powtarzać.
 - Opisujący może mówić, ale nie może użyć słów z hasła ani ich form odmienionych/pochodnych. Nie wolno gestykulować ani pokazywać.
 - Nie można pasować. Gdy hasło nie zostanie odgadnięte, czas aktywnej drużyny nadal biegnie.
