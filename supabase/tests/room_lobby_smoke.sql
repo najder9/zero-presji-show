@@ -490,7 +490,7 @@ select not (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') 
   \echo 'FAIL: Szpieg role was not assigned'
   \quit 1
 \endif
-select (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') as szpieg_spy_id \\gset
+select (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') as szpieg_spy_id \gset
 select public.record_szpieg_activity(:'szpieg_round_id'::uuid, 'question', null, 'Co można tu robić?');
 select team_id as szpieg_spy_team_id from public.room_players where id=:'szpieg_spy_id'::uuid \gset
 select id as szpieg_opponent_team_id from public.teams
