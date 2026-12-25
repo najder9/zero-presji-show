@@ -11,7 +11,9 @@ import {
   getUstaUstaRemainingMs,
   submitTimedUstaUstaGuess,
   completeUstaUstaRound,
-  getBombaDurationMs,
+  getBombaTeamTimeMs,
+  getRandomBombaPrompt,
+  getBombaTeamRemainingMs,
   createBombaRound,
   createBombaPrivateAssignments,
   getBombaRemainingMs,
@@ -398,88 +400,85 @@ describe("Bomba — finał", () => {
     });
   }
 
-  it("calculates the point gap correctly when a team has a negative score", () => {
-    const state = createBombaRound({
-      teamOneId: "team-a",
-      teamTwoId: "team-b",
-      teamOneScore: -2,
-      teamTwoScore: 3,
-      startingTeamIndex: 0,
-      firstPrompt: "Czarna kawa",
-      now: 1_000
-    });
-    expect(state.durationMs).toBe(65_000);
+  it("gives each team 60 seconds plus its own non-negative score", () => {
+    expect(getBombaTeamTimeMs(15)).toBe(75_000);
+    expect(getBombaTeamTimeMs(10)).toBe(70_000);
+    expect(getBombaTeamTimeMs(-5)).toBe(60_000);
+    expect(() => getBombaTeamTimeMs(1.5)).toThrow("INVALID_BOMBA_SCORE");
   });
 
-  it("starts one continuous 65-second finale using the frozen pre-finale score", () => {
-    const state = round();
-    expect(state.durationMs).toBe(65_000);
+  it("starts the team with more time and preserves both independent clocks", () => {
+    const state = round(1);
+    expect(state.remainingMs).toEqual([75_000, 70_000]);
     expect(state.activeTeamIndex).toBe(0);
     expect(state.currentPrompt).toBe("Czarna kawa");
-    expect(getBombaRemainingMs(state, 11_000)).toBe(55_000);
+    expect(getBombaTeamRemainingMs(state, 0, 11_000)).toBe(65_000);
+    expect(getBombaTeamRemainingMs(state, 1, 11_000)).toBe(70_000);
   });
 
-  it("passes the bomb and loads the next prompt without resetting the clock", () => {
-    const initial = round();
-    const passed = passBombaAfterCorrectGuess(initial, "Zimny prysznic");
+  it("uses the supplied tie-break when both teams have equal time", () => {
+    const state = createBombaRound({
+      teamOneId: "team-a", teamTwoId: "team-b",
+      teamOneScore: 0, teamTwoScore: 0,
+      startingTeamIndex: 1, firstPrompt: "Czarna kawa", now: 1_000
+    });
+    expect(state.activeTeamIndex).toBe(1);
+  });
 
+  it("stops one team's clock and starts the other when the bomb is passed", () => {
+    const initial = round();
+    const passed = passBombaAfterCorrectGuess(initial, "Zimny prysznic", 11_000);
     expect(passed.activeTeamIndex).toBe(1);
     expect(passed.currentPrompt).toBe("Zimny prysznic");
     expect(passed.promptsUsed).toBe(2);
-    expect(getBombaRemainingMs(passed, 21_000)).toBe(45_000);
-    expect(passed.startedAt).toBe(initial.startedAt);
-    expect(passed.durationMs).toBe(initial.durationMs);
+    expect(passed.remainingMs).toEqual([65_000, 70_000]);
+    expect(getBombaTeamRemainingMs(passed, 0, 31_000)).toBe(65_000);
+    expect(getBombaTeamRemainingMs(passed, 1, 31_000)).toBe(50_000);
   });
 
-  it("keeps the bomb and current prompt with the same team after a wrong answer", () => {
+  it("keeps the bomb, prompt and active clock running after a wrong answer", () => {
     const initial = round();
-    const afterWrong = submitBombaWrongAnswer(initial);
-    expect(afterWrong).toEqual(initial);
+    expect(submitBombaWrongAnswer(initial)).toEqual(initial);
+    expect(getBombaRemainingMs(initial, 11_000)).toBe(65_000);
   });
 
-  it("declares the team not holding the bomb as winner when it explodes", () => {
-    const passed = passBombaAfterCorrectGuess(round(), "Zimny prysznic");
-    const finished = expireBombaRound(passed, 66_000);
+  it("declares the team not holding the bomb as winner when the active team's clock expires", () => {
+    const passed = passBombaAfterCorrectGuess(round(), "Zimny prysznic", 11_000);
+    const finished = expireBombaRound(passed, 81_000);
     expect(finished.status).toBe("completed");
     expect(finished.winnerTeamId).toBe("team-a");
-    expect(finished.completedAt).toBe(66_000);
-    expect(getBombaRemainingMs(finished, 67_000)).toBe(0);
+    expect(finished.remainingMs).toEqual([65_000, 0]);
+    expect(finished.completedAt).toBe(81_000);
   });
 
-  it("does not allow early expiry or an empty next prompt", () => {
+  it("does not allow early expiry, invalid prompts or a pass after time expires", () => {
     expect(() => expireBombaRound(round(), 20_000)).toThrow("BOMBA_CLOCK_NOT_EXPIRED");
-    expect(() => passBombaAfterCorrectGuess(round(), "   ")).toThrow("BOMBA_PROMPT_EMPTY");
-    expect(() => passBombaAfterCorrectGuess(round(), "Jedno")).toThrow("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+    expect(() => passBombaAfterCorrectGuess(round(), "   ", 2_000)).toThrow("BOMBA_PROMPT_EMPTY");
+    expect(() => passBombaAfterCorrectGuess(round(), "Jedno", 2_000)).toThrow("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+    expect(passBombaAfterCorrectGuess(round(), "Zimny prysznic", 76_001).status).toBe("completed");
   });
 
-  it("sends the prompt only to the active team's describer, never to guessers or TV roles", () => {
+  it("draws random two-word prompts and excludes previously used prompts", () => {
+    const first = getRandomBombaPrompt([], () => 0);
+    const second = getRandomBombaPrompt([first], () => 0);
+    expect(first.split(" ")).toHaveLength(2);
+    expect(second.split(" ")).toHaveLength(2);
+    expect(second).not.toBe(first);
+  });
+
+  it("sends the prompt only to the active team's describer", () => {
     const assignments = createBombaPrivateAssignments({
       describerOneId: "d1",
-      guesserOneId: "g1",
       describerTwoId: "d2",
-      guesserTwoId: "g2",
       activeTeamIndex: 1,
       prompt: "Łódź podwodna"
     });
-    expect(assignments).toHaveLength(4);
-    expect(assignments.find((item) => item.playerId === "d2")?.payload.prompt).toBe("Łódź podwodna");
-    expect(assignments.find((item) => item.playerId === "d1")?.payload).not.toHaveProperty("prompt");
-    expect(assignments.find((item) => item.playerId === "g1")?.payload).not.toHaveProperty("prompt");
-    expect(assignments.find((item) => item.playerId === "g2")?.payload).not.toHaveProperty("prompt");
+    expect(assignments).toHaveLength(1);
+    expect(assignments[0].playerId).toBe("d2");
+    expect(assignments[0].payload.prompt).toBe("Łódź podwodna");
   });
 
-  it("rejects duplicated Bomba role assignments", () => {
-    expect(() => createBombaPrivateAssignments({
-      describerOneId: "same",
-      guesserOneId: "same",
-      describerTwoId: "d2",
-      guesserTwoId: "g2",
-      activeTeamIndex: 0,
-      prompt: "Łódź podwodna"
-    })).toThrow("BOMBA_PLAYERS_MUST_BE_FOUR_DISTINCT");
-  });
-
-  it("requires every Bomba card to contain exactly two words", () => {
+  it("requires the opening and subsequent prompts to contain exactly two words", () => {
     expect(() => createBombaRound({
       teamOneId: "team-a", teamTwoId: "team-b",
       teamOneScore: 0, teamTwoScore: 0,
