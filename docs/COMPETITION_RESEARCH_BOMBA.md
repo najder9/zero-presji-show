@@ -25,7 +25,7 @@ Transkrypcje różnych odcinków wskazują różne warianty handicapu. Poniżej 
 - Opisujący może mówić, ale nie może użyć słów z hasła ani ich form odmienionych/pochodnych. Nie wolno gestykulować ani pokazywać.
 - Nie można pasować. Gdy hasło nie zostanie odgadnięte, czas aktywnej drużyny nadal biegnie.
 - Oba zegary są widoczne na Studio TV.
-- Drużyna, której zegar wyczerpie się jako pierwszy, przegrywa finał i całe show.
+- Drużyna, której zegar wyczerpie się jako pierwszy, przegrywa finał i całe show; aplikacja oznacza pokój jako zakończony.
 
 **Jawne cyfrowe decyzje:** losowanie drużyny startującej przy remisie; wbudowana pula losowych haseł; kolejność opisujących oparta na kolejności dołączenia graczy do pokoju. Dalsze źródłowe potwierdzenie zachowania po nieodgadnięciu hasła pozostaje otwarte.
 
