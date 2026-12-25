@@ -436,7 +436,7 @@ export type BombaRound = {
 };
 
 function normalizeBombaPrompt(prompt: string): string {
-  return prompt.normalize("NFC").trim().replace(/\\s+/gu, " ");
+  return prompt.normalize("NFC").trim().replace(/\s+/gu, " ");
 }
 
 const BOMBA_PROMPTS = [
@@ -488,7 +488,7 @@ export function createBombaRound(input: {
   if (!Number.isFinite(input.now) || input.now < 0) throw new Error("INVALID_BOMBA_TIMESTAMP");
   const firstPrompt = normalizeBombaPrompt(input.firstPrompt);
   if (!firstPrompt) throw new Error("BOMBA_PROMPT_EMPTY");
-  if (firstPrompt.split(/\\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  if (firstPrompt.split(/\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
 
   const remainingMs: [number, number] = [
     getBombaTeamTimeMs(input.teamOneScore),
@@ -534,7 +534,7 @@ export function passBombaAfterCorrectGuess(state: BombaRound, nextPrompt: string
   if (state.status !== "running") throw new Error("BOMBA_ROUND_NOT_RUNNING");
   const prompt = normalizeBombaPrompt(nextPrompt);
   if (!prompt) throw new Error("BOMBA_PROMPT_EMPTY");
-  if (prompt.split(/\\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  if (prompt.split(/\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
   if (!Number.isFinite(now) || now < state.teamTurnStartedAt) throw new Error("INVALID_BOMBA_TIMESTAMP");
 
   const activeIndex = state.activeTeamIndex;
@@ -599,7 +599,7 @@ export function createBombaPrivateAssignments(input: {
   const ids = [input.describerOneId.trim(), input.describerTwoId.trim()];
   if (ids.some((id) => !id) || ids[0] === ids[1]) throw new Error("BOMBA_DESCRIBERS_MUST_BE_DISTINCT");
   const prompt = normalizeBombaPrompt(input.prompt);
-  if (!prompt || prompt.split(/\\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
+  if (!prompt || prompt.split(/\s+/u).length !== 2) throw new Error("BOMBA_PROMPT_MUST_HAVE_TWO_WORDS");
   const activeId = ids[input.activeTeamIndex];
   return [{
     playerId: activeId,
@@ -699,7 +699,7 @@ export function getCichoTamRemainingMs(round: CichoTamRound, now: number): numbe
 }
 export function recordCichoTamCorrect(round: CichoTamRound, nextTarget: string): CichoTamRound {
   if (round.status !== "running") throw new Error("CICHO_TAM_ROUND_NOT_RUNNING");
-  const targetText = nextTarget.normalize("NFC").trim().replace(/\\s+/gu, " ");
+  const targetText = nextTarget.normalize("NFC").trim().replace(/\s+/gu, " ");
   if (!targetText) throw new Error("CICHO_TAM_TARGET_REQUIRED");
   return { ...round, targetText, correctCount: round.correctCount + 1, attemptCount: round.attemptCount + 1 };
 }
