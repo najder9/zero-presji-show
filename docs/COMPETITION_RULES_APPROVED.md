@@ -49,17 +49,20 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 
 ## Bomba
 
-- Jest to finałowa konkurencja programu.
-- Dwie drużyny przekazują sobie bombę po prawidłowym odgadnięciu hasła.
-- Hasła są podawane jedno po drugim.
-- Nie można pasować.
-- Nie ma zakazanych słów.
-- Czas bomby zależy od przewagi punktowej uzyskanej we wcześniejszych konkurencjach.
-- Zatwierdzony wzór: **60 sekund + liczba punktów przewagi**. Przykładowo remis = 60 s, przewaga 5 pkt = 65 s, przewaga 10 pkt = 70 s.
-- Minimalny czas wynosi 60 sekund.
-- Drużyna, u której bomba wybuchnie, przegrywa.
-- Niepotwierdzone pozostają: dokładny sposób rozdzielania ról opisującego/zgadującego, zachowanie po błędnej odpowiedzi w oryginalnym formacie, widoczność odliczania oraz punktacja finałowa.
-- **Stan implementacji:** silnik prototypowy obsługuje ciągły zegar, przekazanie bomby po poprawnej odpowiedzi, kolejne hasło, brak zmiany po błędnej odpowiedzi i wyłonienie przegranego po wybuchu. Nie jest to jeszcze kompletna, serwerowo utrwalana konkurencja.
+- Bomba jest finałową konkurencją i rozstrzyga zwycięstwo w całym Zero Presji Show.
+- Każda drużyna otrzymuje własny, niezależny zegar: **60 sekund + liczba punktów zdobytych przez tę drużynę** we wcześniejszych konkurencjach. Czas nie spada poniżej 60 sekund.
+- Wyniki obu drużyn są zamrażane w chwili startu finału. Zegar drużyny, która nie trzyma bomby, stoi; odlicza wyłącznie zegar aktualnej drużyny.
+- Zaczyna drużyna z większą pulą czasu. Przy identycznym czasie aplikacja losuje drużynę rozpoczynającą — jawna cyfrowa reguła rozstrzygająca remis.
+- Bombę trzyma jedna drużyna. Jeden jej zawodnik opisuje dwuwyrazowe hasło, a wszyscy pozostali członkowie tej drużyny wspólnie zgadują.
+- Po poprawnym odgadnięciu bomba przechodzi do drugiej drużyny. Zegar pierwszej drużyny zatrzymuje się, a zegar drugiej rusza.
+- Po każdym poprawnym odgadnięciu aplikacja automatycznie losuje nowe hasło. Hasła nie powtarzają się w obrębie jednego finału.
+- Opisujący zmienia się zgodnie z kolejką zawodników danej drużyny przy każdym przejęciu bomby. Kolejka jest cykliczna.
+- Opisujący może używać słów, ale nie może wypowiedzieć słów z hasła ani ich form odmienionych/pochodnych. Nie wolno gestykulować ani pokazywać. Reszta drużyny zgaduje.
+- Nie można pasować. Nieodgadnięte hasło pozostaje aktywne, a zegar drużyny trzymającej bombę nadal odlicza.
+- Oba zegary są widoczne na ekranie Studio TV. Przy aktywnej drużynie oznaczony jest zegar odliczający.
+- Drużyna, której zegar jako pierwszy spadnie do zera, przegrywa finał; przeciwna drużyna wygrywa całe show. Finał nie przyznaje dodatkowych punktów.
+
+**Jawne decyzje cyfrowe:** losowanie hasła z wbudowanej puli dwuwyrazowych haseł; losowanie drużyny rozpoczynającej przy remisie czasu; kolejka opisujących oparta na kolejności dołączenia graczy do pokoju. Zachowanie po nieodgadnięciu hasła (ta sama drużyna kontynuuje na tej samej karcie, czas biegnie) jest domyślną mechaniką cyfrową do dalszej weryfikacji z nagraniami.
 
 ## Gra na P
 
