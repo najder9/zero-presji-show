@@ -31,7 +31,7 @@ All transcripts are automatic speech-to-text and may contain errors. They suppor
 | Answering | Participants answer in turn. The answers must be plausible for someone who knows the location, without making it too obvious to the spy. | High |
 | Guessing | Participants can call a guess during the questioning, rather than necessarily waiting until all questions have been asked. | High |
 | Spy's guess | The spy may try to name the location. | High |
-| Team scoring | In the examples, a correct guess is worth points; one transcript explicitly says five points for a successful guess. A failed guess by a team also awards five points to the opposing side in one example. | Medium |
+| Team scoring | The user has confirmed that the winning team receives **5 points per won deal**. | Confirmed by user |
 | End of game | The game ends after the relevant guess/reveal and the score is recorded. Some episodes appear to have multiple question/guess opportunities or rounds. | Medium |
 | Question order | At least one episode describes alternating which side is asked first in successive rounds. | Medium |
 
@@ -57,7 +57,7 @@ All transcripts are automatic speech-to-text and may contain errors. They suppor
 7. Can the spy guess the location at any time? Does a wrong location guess end the game?
 8. Can more than one person make a guess in the same round?
 9. What exactly earns points: identifying the spy, identifying the location, surviving/avoiding detection, or some combination?
-10. Is five points the standard reward, or does it vary by episode/round/number of players?
+10. **Resolved:** the winning team receives 5 points per won deal, as confirmed by the user.
 11. Does each game contain one location only, or multiple independent location rounds?
 12. How are ties and a round with no correct guess resolved?
 13. Are there restrictions on answer length, saying “I don't know”, repeating answers, or asking follow-up questions?
@@ -93,7 +93,7 @@ The user reviewed the preliminary description and confirmed that the Szpieg rule
 - There is **always exactly one spy**, regardless of player count.
 - At the start of every new turn/round, the spy role is randomly assigned to a player. The same player may randomly receive the spy card again in a later turn; the system must not enforce rotation or prevent consecutive repeats.
 
-These are user-confirmed product rules. They supersede any assumption that the spy must rotate to a different person. The exact scoring values and full question/round sequence still need separate confirmation unless already verified from the original recording.
+These are user-confirmed product rules. They supersede any assumption that the spy must rotate to a different person. The scoring value is now confirmed by the user: 5 points for the winning team per won deal. The full question/round sequence may still require confirmation.
 
 
 ## Implementation progress — 24 December 2026 (continued)
@@ -117,7 +117,7 @@ The user clarified the core round flow and the two competing objectives:
 - The location-holders' objective is to identify the spy from the answers. The spy's objective is to guess the location before a player identifies the spy.
 - Players may attempt to identify the spy only after a configurable question-turn threshold has been reached. The threshold is configurable but must never be set below **4 question turns**. Once unlocked, a player may make an identification attempt at any time.
 - The spy may attempt to guess the location at any time before being identified.
-- Do not award points or automatically resolve failed spy-identification/location guesses yet. Their consequences and the scoring system remain unconfirmed.
+- At the time this note was written, failed-guess consequences and scoring had not yet been confirmed; the later user-confirmed rules below supersede that temporary boundary.
 
 These rules supersede the earlier assumption that participants' answers are judged as correct/incorrect. The question-answer phase is a bluff/deduction mechanism, not a factual quiz.
 
