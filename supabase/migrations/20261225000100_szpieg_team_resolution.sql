@@ -58,6 +58,13 @@ begin
 end;
 $$;
 
+create or replace function public.create_szpieg_round(p_room_id uuid, p_location text)
+returns jsonb language sql security definer
+set search_path=public,pg_temp set row_security=off
+as $
+  select public.create_szpieg_round(p_room_id,p_location,4);
+$;
+
 create or replace function public.get_active_szpieg_round(p_room_id uuid)
 returns jsonb language plpgsql stable security definer
 set search_path=public,pg_temp set row_security=off
@@ -223,6 +230,8 @@ end;
 $$;
 
 revoke all on function public.create_szpieg_round(uuid,text,integer) from public,anon;
+revoke all on function public.create_szpieg_round(uuid,text) from public,anon;
 revoke all on function public.resolve_szpieg_attempt(uuid,text,uuid,text,uuid) from public,anon;
 grant execute on function public.create_szpieg_round(uuid,text,integer) to authenticated;
+grant execute on function public.create_szpieg_round(uuid,text) to authenticated;
 grant execute on function public.resolve_szpieg_attempt(uuid,text,uuid,text,uuid) to authenticated;
