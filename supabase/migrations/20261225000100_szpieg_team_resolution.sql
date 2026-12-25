@@ -61,9 +61,7 @@ $$;
 create or replace function public.create_szpieg_round(p_room_id uuid, p_location text)
 returns jsonb language sql security definer
 set search_path=public,pg_temp set row_security=off
-as $
-  select public.create_szpieg_round(p_room_id,p_location,4);
-$;
+as 'select public.create_szpieg_round($1,$2,4)';
 
 create or replace function public.get_active_szpieg_round(p_room_id uuid)
 returns jsonb language plpgsql stable security definer
