@@ -72,7 +72,7 @@ The persisted run API is now exposed in the Control Room and reflected on both P
 
 Current competition-specific implementation:
 
-- Bomba has a dedicated server-authoritative finale flow. Each team's own frozen score determines its clock (60 seconds plus that team's points, with a 60-second floor). PostgreSQL pauses the previous team's clock and starts the other team's saved clock on a correct handoff; the active team loses when its clock expires.
+- Bomba has a dedicated server-authoritative finale flow. Each team's own frozen score determines its clock (60 seconds plus that team's points, with a 60-second floor). PostgreSQL pauses the previous team's clock and starts the other team's saved clock on a correct handoff; the active team loses when its clock expires, and PostgreSQL marks the room finished in the same transaction.
 - Bomba prompts are drawn from a built-in two-word prompt bank and stored in a private used-prompt array so a prompt cannot repeat within the finale. Only the active describer receives the secret prompt. Each team's configured first describer takes its first turn; on later visits, PostgreSQL advances that team's describer cyclically through the roster. Studio receives only public team, describer, clock and winner data.
 - The Bomba setup uses a random starting-team tie-break only when both team clocks are equal. The host resolves whether the active team guessed correctly; a wrong attempt leaves the prompt and active clock in place.
 
