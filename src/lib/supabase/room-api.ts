@@ -1160,7 +1160,7 @@ export type PersistedSzpiegRound = {
   outcome: "spy_identified" | "spy_guess_correct" | "spy_identification_wrong" | "spy_guess_wrong" | null;
 };
 
-export async function createSzpiegRound(roomId: string, location: string, identificationMinQuestions = 4): Promise<PersistedSzpiegRound> {
+export async function createSzpiegRound(roomId: string, location: string, identificationMinQuestions = 5): Promise<PersistedSzpiegRound> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("create_szpieg_round", {
     p_room_id: roomId, p_location: location, p_identification_min_questions: identificationMinQuestions
