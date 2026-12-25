@@ -60,7 +60,7 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Opisujący może używać słów, ale nie może wypowiedzieć słów z hasła ani ich form odmienionych/pochodnych. Nie wolno gestykulować ani pokazywać. Reszta drużyny zgaduje.
 - Nie można pasować. Nieodgadnięte hasło pozostaje aktywne, a zegar drużyny trzymającej bombę nadal odlicza.
 - Oba zegary są widoczne na ekranie Studio TV. Przy aktywnej drużynie oznaczony jest zegar odliczający.
-- Drużyna, której zegar jako pierwszy spadnie do zera, przegrywa finał; przeciwna drużyna wygrywa całe show. Finał nie przyznaje dodatkowych punktów.
+- Drużyna, której zegar jako pierwszy spadnie do zera, przegrywa finał; przeciwna drużyna wygrywa całe show. Aplikacja automatycznie oznacza wtedy pokój jako zakończony. Finał nie przyznaje dodatkowych punktów.
 
 **Jawne decyzje cyfrowe:** losowanie hasła z wbudowanej puli dwuwyrazowych haseł; losowanie drużyny rozpoczynającej przy remisie czasu; kolejka opisujących oparta na kolejności dołączenia graczy do pokoju. Zachowanie po nieodgadnięciu hasła (ta sama drużyna kontynuuje na tej samej karcie, czas biegnie) jest domyślną mechaniką cyfrową do dalszej weryfikacji z nagraniami.
 
