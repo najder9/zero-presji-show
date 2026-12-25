@@ -492,22 +492,54 @@ select not (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') 
 \endif
 select (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') as szpieg_spy_id \\gset
 select public.record_szpieg_activity(:'szpieg_round_id'::uuid, 'question', null, 'Co można tu robić?');
-select public.record_szpieg_activity(:'szpieg_round_id'::uuid, 'spy_guess', :'szpieg_spy_id'::uuid, 'Stacja kolejowa');
+select team_id as szpieg_spy_team_id from public.room_players where id=:'szpieg_spy_id'::uuid \gset
+select id as szpieg_opponent_team_id from public.teams
+  where room_id=:'room_id'::uuid and id<>:'szpieg_spy_team_id'::uuid order by sort_order limit 1 \gset
+select score as szpieg_opponent_score_before from public.game_scores
+  where room_id=:'room_id'::uuid and team_id=:'szpieg_opponent_team_id'::uuid \gset
+select (public.resolve_szpieg_attempt(
+  :'szpieg_round_id'::uuid,'spy_guess',:'szpieg_spy_id'::uuid,'Zupełnie inna lokalizacja',null
+)->>'correct')='false' as szpieg_wrong_guess_loses \gset
+\if :szpieg_wrong_guess_loses
+\else
+  \echo 'FAIL: wrong Szpieg location guess was not marked as a loss'
+  \quit 1
+\endif
 select exists (
   select 1 from public.game_events
   where room_id=:'room_id'::uuid and event_type='szpieg_activity'
-    and public_payload->>'content'='Stacja kolejowa'
-) as szpieg_activity_is_publicly_logged \\gset
-\\if :szpieg_activity_is_publicly_logged
-\\else
-  \\echo 'FAIL: Szpieg activity was not recorded'
-  \\quit 1
-\\endif
-select (public.complete_szpieg_round(:'szpieg_round_id'::uuid)->>'status') = 'completed'
+    and public_payload->>'content'='Zupełnie inna lokalizacja'
+) as szpieg_attempt_is_publicly_logged \gset
+\if :szpieg_attempt_is_publicly_logged
+\else
+  \echo 'FAIL: Szpieg attempt was not recorded'
+  \quit 1
+\endif
+select (public.get_active_szpieg_round(:'room_id'::uuid)->>'status')='completed'
   as szpieg_round_completed \gset
 \if :szpieg_round_completed
 \else
-  \echo 'FAIL: Szpieg round did not complete'
+  \echo 'FAIL: Szpieg round did not complete after a resolved attempt'
+  \quit 1
+\endif
+select (select score from public.game_scores
+  where room_id=:'room_id'::uuid and team_id=:'szpieg_opponent_team_id'::uuid)
+  = (:'szpieg_opponent_score_before'::integer + 5)
+  as szpieg_winner_receives_five_points \gset
+\if :szpieg_winner_receives_five_points
+\else
+  \echo 'FAIL: winning Szpieg team did not receive exactly five points'
+  \quit 1
+\endif
+select exists (
+  select 1 from public.game_events where room_id=:'room_id'::uuid
+    and event_type='szpieg_round_completed'
+    and public_payload ? 'spy_player_id' and public_payload ? 'location'
+    and public_payload ? 'winner_team_id'
+) as szpieg_reveals_only_after_resolution \gset
+\if :szpieg_reveals_only_after_resolution
+\else
+  \echo 'FAIL: resolved Szpieg round did not publish its final reveal'
   \quit 1
 \endif
 
