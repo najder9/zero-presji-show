@@ -1281,13 +1281,14 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001
 select public.assign_player_team(:'room_id'::uuid, :'bomba_player_three_id'::uuid, :'score_team_id'::uuid);
 select public.assign_player_team(:'room_id'::uuid, :'bomba_player_four_id'::uuid, :'revolver_team_two_id'::uuid);
 
--- Bomba snapshots the pre-finale score and persists one continuous, private-prompt clock.
+-- Bomba snapshots each team's score into independent clocks and keeps the prompt private.
 select public.create_bomba_round(
   :'room_id'::uuid, :'score_team_id'::uuid, :'revolver_team_two_id'::uuid,
   0, :'player_one_id'::uuid, :'bomba_player_three_id'::uuid,
   :'player_two_id'::uuid, :'bomba_player_four_id'::uuid, 'Pierwsze haslo'
 ) as bomba_created \gset
-select (:'bomba_created'::jsonb ->> 'id') as bomba_round_id \gset
+select (:'bomba_created'::jsonb ->> 'id') as bomba_round_id,
+       (:'bomba_created'::jsonb ->> 'active_team_index')::integer as bomba_start_index \gset
 select (public.get_active_bomba_round(:'room_id'::uuid) ->> 'current_prompt') = 'Pierwsze haslo'
   as host_can_restore_bomba_prompt \gset
 \if :host_can_restore_bomba_prompt
@@ -1303,11 +1304,17 @@ select not has_table_privilege(current_user, 'public.bomba_rounds', 'SELECT')
   \quit 1
 \endif
 select (
-  select duration_ms = 60000 + abs(score_one_at_start-score_two_at_start)*1000
+  select remaining_ms_one = 60000 + greatest(score_one_at_start,0)*1000
+    and remaining_ms_two = 60000 + greatest(score_two_at_start,0)*1000
+    and active_team_index = case
+      when remaining_ms_one > remaining_ms_two then 0
+      when remaining_ms_two > remaining_ms_one then 1
+      else 0
+    end
     and score_one_at_start = (select score from public.game_scores where room_id=:'room_id'::uuid and team_id=:'score_team_id'::uuid)
   from public.bomba_rounds where id=:'bomba_round_id'::uuid
-) as bomba_duration_uses_frozen_score_gap \gset
-\if :bomba_duration_uses_frozen_score_gap
+) as bomba_independent_clocks_use_each_frozen_score \gset
+\if :bomba_independent_clocks_use_each_frozen_score
 \else
   \echo 'FAIL: Bomba duration did not use the frozen score gap'
   \quit 1
@@ -1327,7 +1334,7 @@ $bomba_host_gate$;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 select public.submit_bomba_answer(:'bomba_round_id'::uuid,0,false,null) as bomba_wrong \gset
 select (:'bomba_wrong'::jsonb ->> 'accepted')::boolean = false
-  and (:'bomba_wrong'::jsonb ->> 'active_team_index')::integer = 0
+  and (:'bomba_wrong'::jsonb ->> 'active_team_index')::integer = :'bomba_start_index'::integer
   and (:'bomba_wrong'::jsonb ->> 'prompts_used')::integer = 1
   as bomba_wrong_answer_keeps_bomb_and_prompt \gset
 \if :bomba_wrong_answer_keeps_bomb_and_prompt
@@ -1337,7 +1344,8 @@ select (:'bomba_wrong'::jsonb ->> 'accepted')::boolean = false
 \endif
 select public.submit_bomba_answer(:'bomba_round_id'::uuid,1,true,'Drugie haslo') as bomba_passed \gset
 select (:'bomba_passed'::jsonb ->> 'accepted')::boolean
-  and (:'bomba_passed'::jsonb ->> 'active_team_index')::integer = 1
+  and (:'bomba_passed'::jsonb ->> 'active_team_index')::integer = 1 - :'bomba_start_index'::integer
+  and (:'bomba_passed'::jsonb ->> case when :'bomba_start_index'::integer=0 then 'remaining_ms_two' else 'remaining_ms_one' end)::integer > 0
   and (:'bomba_passed'::jsonb ->> 'prompts_used')::integer = 2
   and (:'bomba_passed'::jsonb ->> 'current_prompt') = 'Drugie haslo'
   as bomba_correct_answer_passes_bomb \gset
@@ -1357,27 +1365,29 @@ where room_id=:'room_id'::uuid
   \quit 1
 \endif
 
--- Only the active describer receives the two-word prompt; guessers and the inactive pair do not.
+-- Only the current describer receives the prompt; the other team members guess together.
+select case when :'bomba_start_index'::integer=0 then :'player_one_id' else :'player_two_id' end as bomba_active_describer_id \gset
+select case when :'bomba_start_index'::integer=0 then :'player_two_id' else :'player_one_id' end as bomba_inactive_describer_id \gset
 select public.set_player_private_state(
-  :'room_id'::uuid, :'player_one_id'::uuid, 'bomba',
-  '{"role":"describer","prompt":"Pierwsze haslo","team_order":1}'::jsonb
+  :'room_id'::uuid, :'bomba_active_describer_id'::uuid, 'bomba',
+  '{"role":"describer","prompt":"Pierwsze haslo"}'::jsonb
 );
 select public.set_player_private_state(
   :'room_id'::uuid, :'bomba_player_three_id'::uuid, 'bomba',
-  '{"role":"guesser","team_order":1}'::jsonb
+  '{"role":"guesser"}'::jsonb
 );
 select public.set_player_private_state(
-  :'room_id'::uuid, :'player_two_id'::uuid, 'bomba',
-  '{"role":"describer","team_order":2}'::jsonb
+  :'room_id'::uuid, :'bomba_inactive_describer_id'::uuid, 'none',
+  '{}'::jsonb
 );
 select public.set_player_private_state(
   :'room_id'::uuid, :'bomba_player_four_id'::uuid, 'bomba',
-  '{"role":"guesser","team_order":2}'::jsonb
+  '{"role":"guesser"}'::jsonb
 );
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
 select count(*) = 1 and max(private_payload ->> 'prompt') = 'Pierwsze haslo'
   as bomba_prompt_is_private_to_active_describer
-from public.private_player_state where player_id=:'player_one_id'::uuid \gset
+from public.private_player_state where player_id=:'bomba_active_describer_id'::uuid \gset
 \if :bomba_prompt_is_private_to_active_describer
 \else
   \echo 'FAIL: active Bomba describer did not receive their private prompt'
