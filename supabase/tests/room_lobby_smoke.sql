@@ -544,6 +544,56 @@ select exists (
 \endif
 
 
+-- A wrong suspect identification also loses the identifying team. The spy's team wins.
+select (public.create_szpieg_round(:'room_id'::uuid,'Druga lokalizacja')->>'id') as szpieg_round_two_id \gset
+select (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') as szpieg_spy_two_id \gset
+select id as szpieg_nonspy_two_id from public.room_players
+  where room_id=:'room_id'::uuid and id<>:'szpieg_spy_two_id'::uuid
+  order by joined_at,id limit 1 \gset
+select team_id as szpieg_spy_two_team_id from public.room_players
+  where id=:'szpieg_spy_two_id'::uuid \gset
+select score as szpieg_spy_two_score_before from public.game_scores
+  where room_id=:'room_id'::uuid and team_id=:'szpieg_spy_two_team_id'::uuid \gset
+do $szpieg_identification_threshold$
+declare
+  v_round public.szpieg_rounds%rowtype;
+  v_actor uuid;
+  v_rejected boolean := false;
+begin
+  select * into v_round from public.szpieg_rounds
+    where room_id=current_setting('test.room_id')::uuid order by round_number desc limit 1;
+  select id into v_actor from public.room_players
+    where id=any(v_round.player_ids) and id<>v_round.spy_player_id order by id limit 1;
+  begin
+    perform public.resolve_szpieg_attempt(v_round.id,'spy_identification',v_actor,null,v_actor);
+  exception when others then
+    v_rejected := sqlerrm like 'SZPIEG_IDENTIFICATION_LOCKED:%';
+  end;
+  if not v_rejected then raise exception 'FAIL: Szpieg identification was not locked before four questions'; end if;
+end;
+$szpieg_identification_threshold$;
+select public.record_szpieg_activity(:'szpieg_round_two_id'::uuid,'question',null,'Pytanie numer jeden');
+select public.record_szpieg_activity(:'szpieg_round_two_id'::uuid,'question',null,'Pytanie numer dwa');
+select public.record_szpieg_activity(:'szpieg_round_two_id'::uuid,'question',null,'Pytanie numer trzy');
+select public.record_szpieg_activity(:'szpieg_round_two_id'::uuid,'question',null,'Pytanie numer cztery');
+select (public.resolve_szpieg_attempt(
+  :'szpieg_round_two_id'::uuid,'spy_identification',:'szpieg_nonspy_two_id'::uuid,null,:'szpieg_nonspy_two_id'::uuid
+)->>'correct')='false' as szpieg_wrong_identification_loses \gset
+\if :szpieg_wrong_identification_loses
+\else
+  \echo 'FAIL: wrong suspect identification was not marked as a loss'
+  \quit 1
+\endif
+select (select score from public.game_scores
+  where room_id=:'room_id'::uuid and team_id=:'szpieg_spy_two_team_id'::uuid)
+  = (:'szpieg_spy_two_score_before'::integer + 5)
+  as szpieg_spy_team_wins_wrong_identification \gset
+\if :szpieg_spy_team_wins_wrong_identification
+\else
+  \echo 'FAIL: spy team did not receive five points after wrong identification'
+  \quit 1
+\endif
+
 select public.create_revolver_round(
   :'room_id'::uuid, :'score_team_id'::uuid, :'revolver_team_two_id'::uuid,
   :'player_one_id'::uuid, :'player_two_id'::uuid, 'rewolwer'
