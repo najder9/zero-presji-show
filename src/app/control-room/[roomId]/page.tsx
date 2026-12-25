@@ -666,7 +666,7 @@ export default function ControlRoomPage() {
       setNotice("Wpisz lokalizację i przypisz co najmniej dwóch graczy do drużyn.");
       return;
     }
-    if (!Number.isInteger(szpiegIdentificationMinQuestions) || szpiegIdentificationMinQuestions < 4 || szpiegIdentificationMinQuestions > 30) {
+    if (!Number.isInteger(szpiegIdentificationMinQuestions) || szpiegIdentificationMinQuestions < 4) {
       setNotice("Próg wskazania szpiega musi wynosić od 4 do 30 pytań.");
       return;
     }
@@ -2064,7 +2064,7 @@ export default function ControlRoomPage() {
               <p className="room-hint">{szpiegRound.winner_team_id ? "Rozdanie rozstrzygnięte. Punkty zostały naliczone automatycznie." : "Rozdanie zakończone bez rozstrzygnięcia. Nie przyznano punktów."} W kolejnym losowaniu szpiegiem może zostać ta sama osoba.</p>
             </> : <>
               <div className="room-config-select"><label htmlFor="szpieg-identification-threshold">Po ilu pytaniach można wskazywać szpiega? (minimum 4)</label>
-                <input id="szpieg-identification-threshold" type="number" min={4} max={30} className="merlin-turn-select" value={szpiegIdentificationMinQuestions} disabled={pending || room?.status !== "in_progress"} onChange={(event) => setSzpiegIdentificationMinQuestions(Number(event.target.value))} /></div>
+                <input id="szpieg-identification-threshold" type="number" min={4} className="merlin-turn-select" value={szpiegIdentificationMinQuestions} disabled={pending || room?.status !== "in_progress"} onChange={(event) => setSzpiegIdentificationMinQuestions(Number(event.target.value))} /></div>
               <label className="score-reason-label" htmlFor="szpieg-location">Tajna lokalizacja / hasło</label>
               <input id="szpieg-location" className="merlin-turn-select" value={szpiegLocation} disabled={pending || room?.status !== "in_progress"} onChange={(event) => setSzpiegLocation(event.target.value)} placeholder="Np. lotnisko" maxLength={200} />
               <button className="button button-launch" type="button" disabled={pending || room?.status !== "in_progress" || !szpiegLocation.trim() || players.filter((player) => player.team_id).length < 2} onClick={() => void prepareSzpiegRound()}>Rozdaj tajne karty <span>→</span></button>
