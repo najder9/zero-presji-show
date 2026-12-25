@@ -56,7 +56,7 @@ Poza katalogiem: Small Talk, Dylematy, Familiada. Nie traktować ich jako konkur
 - Bombę trzyma jedna drużyna. Jeden jej zawodnik opisuje dwuwyrazowe hasło, a wszyscy pozostali członkowie tej drużyny wspólnie zgadują.
 - Po poprawnym odgadnięciu bomba przechodzi do drugiej drużyny. Zegar pierwszej drużyny zatrzymuje się, a zegar drugiej rusza.
 - Po każdym poprawnym odgadnięciu aplikacja automatycznie losuje nowe hasło. Hasła nie powtarzają się w obrębie jednego finału.
-- Opisujący zmienia się zgodnie z kolejką zawodników danej drużyny przy każdym przejęciu bomby. Kolejka jest cykliczna.
+- Pierwszy opisujący wybrany dla drużyny rozpoczyna jej pierwszą turę; przy kolejnych turach tej drużyny opisujący zmienia się cyklicznie zgodnie z kolejką zawodników.
 - Opisujący może używać słów, ale nie może wypowiedzieć słów z hasła ani ich form odmienionych/pochodnych. Nie wolno gestykulować ani pokazywać. Reszta drużyny zgaduje.
 - Nie można pasować. Nieodgadnięte hasło pozostaje aktywne, a zegar drużyny trzymającej bombę nadal odlicza.
 - Oba zegary są widoczne na ekranie Studio TV. Przy aktywnej drużynie oznaczony jest zegar odliczający.
