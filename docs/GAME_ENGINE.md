@@ -71,7 +71,12 @@ The persisted run API is now exposed in the Control Room and reflected on both P
 - removing or losing a participant automatically removes that player from active run turn orders, adjusts the active index and increments the run revision without resetting the timer.
 
 Current competition-specific implementation:
-- Szpieg now has a dedicated server-side round resolver. It validates the spy's location guess or a team's identification, enforces the configurable minimum of four host questions before identification, ends the round atomically, awards exactly 5 points to the winning team, and publishes the reveal only after resolution.
+
+- Bomba has a dedicated server-authoritative finale flow. Each team's own frozen score determines its clock (60 seconds plus that team's points, with a 60-second floor). PostgreSQL pauses the previous team's clock and starts the other team's saved clock on a correct handoff; the active team loses when its clock expires.
+- Bomba prompts are drawn from a built-in two-word prompt bank and stored in a private used-prompt array so a prompt cannot repeat within the finale. Only the active describer receives the secret prompt. On each successful handoff, PostgreSQL advances the describer cyclically through the receiving team's roster. Studio receives only public team, describer, clock and winner data.
+- The Bomba setup uses a random starting-team tie-break only when both team clocks are equal. The host resolves whether the active team guessed correctly; a wrong attempt leaves the prompt and active clock in place.
+
+- Szpieg now has a dedicated server-side round resolver. It validates the spy's location guess or a team's identification, enforces the configurable minimum of five host questions before identification, ends the round atomically, awards exactly 5 points to the winning team, and publishes the reveal only after resolution.
 - The Control Room exposes question/answer logging, spy-guess and suspect-identification actions, and a per-round identification threshold. The Studio reveals the spy, location and winning team after resolution; player private cards are cleared.
 
 Still outstanding:
