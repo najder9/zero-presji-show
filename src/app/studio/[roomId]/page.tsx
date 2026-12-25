@@ -323,6 +323,10 @@ export default function StudioPage() {
             <>
               <div className="tv-roster-topline"><span>SZPIEG</span><strong>{players.find((player) => player.id === szpiegRevealPayload.spy_player_id)?.nickname ?? "UJAWNIONY"}</strong></div>
               <div className="tv-roster-topline"><span>TAJNA LOKALIZACJA</span><strong>{typeof szpiegRevealPayload.location === "string" ? szpiegRevealPayload.location : "—"}</strong></div>
+              {typeof szpiegRevealPayload.winner_team_id === "string" && (
+                <div className="tv-roster-topline"><span>ZWYCIĘZCA · +5 PKT</span><strong>{teams.find((team) => team.id === szpiegRevealPayload.winner_team_id)?.name ?? "DRUŻYNA"}</strong></div>
+              )}
+              {typeof szpiegRevealPayload.reason === "string" && <p className="room-hint">{szpiegRevealPayload.reason}</p>}
             </>
           ) : (
             <p className="room-hint">Sprawdźcie prywatne karty na telefonach. Studio nie ujawnia szpiega ani tajnej lokalizacji.</p>
