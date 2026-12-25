@@ -437,7 +437,7 @@ order by sort_order limit 1 \gset
 select public.assign_player_team(:'room_id'::uuid, :'player_two_id'::uuid, :'revolver_team_two_id'::uuid);
 
 -- Szpieg deals exactly one hidden role and keeps the location out of public events.
-select public.create_szpieg_round(:'room_id'::uuid, 'Stacja kolejowa') as szpieg_created \gset
+select public.create_szpieg_round(:'room_id'::uuid, 'Stacja kolejowa', 5) as szpieg_created \gset
 select (:'szpieg_created'::jsonb ->> 'id') as szpieg_round_id \gset
 select (public.get_active_szpieg_round(:'room_id'::uuid)->>'location') = 'Stacja kolejowa'
   as host_can_restore_szpieg_location \gset
@@ -545,7 +545,7 @@ select exists (
 
 
 -- A wrong suspect identification also loses the identifying team. The spy's team wins.
-select (public.create_szpieg_round(:'room_id'::uuid,'Druga lokalizacja')->>'id') as szpieg_round_two_id \gset
+select (public.create_szpieg_round(:'room_id'::uuid,'Druga lokalizacja',5)->>'id') as szpieg_round_two_id \gset
 select (public.get_active_szpieg_round(:'room_id'::uuid)->>'spy_player_id') as szpieg_spy_two_id \gset
 select id as szpieg_nonspy_two_id from public.room_players
   where room_id=:'room_id'::uuid and id<>:'szpieg_spy_two_id'::uuid
@@ -569,13 +569,32 @@ begin
   exception when others then
     v_rejected := sqlerrm like 'SZPIEG_IDENTIFICATION_LOCKED:%';
   end;
-  if not v_rejected then raise exception 'FAIL: Szpieg identification was not locked before four questions'; end if;
+  if not v_rejected then raise exception 'FAIL: Szpieg identification was not locked before five questions'; end if;
 end;
 $szpieg_identification_threshold$;
 select public.record_szpieg_activity(:'szpieg_round_two_id'::uuid,'question',null,'Pytanie numer jeden');
 select public.record_szpieg_activity(:'szpieg_round_two_id'::uuid,'question',null,'Pytanie numer dwa');
 select public.record_szpieg_activity(:'szpieg_round_two_id'::uuid,'question',null,'Pytanie numer trzy');
 select public.record_szpieg_activity(:'szpieg_round_two_id'::uuid,'question',null,'Pytanie numer cztery');
+do $szpieg_four_question_gate$
+declare
+  v_round public.szpieg_rounds%rowtype;
+  v_actor uuid;
+  v_rejected boolean := false;
+begin
+  select * into v_round from public.szpieg_rounds
+    where id=:'szpieg_round_two_id'::uuid;
+  select id into v_actor from public.room_players
+    where id=any(v_round.player_ids) and id<>v_round.spy_player_id order by id limit 1;
+  begin
+    perform public.resolve_szpieg_attempt(v_round.id,'spy_identification',v_actor,null,v_actor);
+  exception when others then
+    v_rejected := sqlerrm like 'SZPIEG_IDENTIFICATION_LOCKED:5%';
+  end;
+  if not v_rejected then raise exception 'FAIL: Szpieg identification unlocked after only four questions'; end if;
+end;
+$szpieg_four_question_gate$;
+select public.record_szpieg_activity(:'szpieg_round_two_id'::uuid,'question',null,'Pytanie numer pięć');
 select (public.resolve_szpieg_attempt(
   :'szpieg_round_two_id'::uuid,'spy_identification',:'szpieg_nonspy_two_id'::uuid,null,:'szpieg_nonspy_two_id'::uuid
 )->>'correct')='false' as szpieg_wrong_identification_loses \gset
