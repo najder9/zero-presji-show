@@ -24,7 +24,7 @@ This must remain an adaptation of the recognizable show format, not a generic co
 - A human host and Pan Presja are both supported. Pan Presja must not require an additional human host/player.
 - The host chooses which of the eight approved competitions are included in a session.
 - Gra Nerda uses the approved Variant B: two team chess clocks, 20 seconds each, alternating accepted unique answers, with a shared countdown pool per team.
-- Bomba is the show finale: each team receives an independent clock of 60 seconds plus its own frozen pre-finale score; the team with more time starts, one player describes while the rest of that team guesses, the describer rotates on each handoff, and a fresh random two-word prompt is drawn after each correct answer. Both clocks are public on Studio TV; the first team to run out loses the entire show. A random starting team is used only when both clocks tie.
+- Bomba is the show finale: each team receives an independent clock of 60 seconds plus its own frozen pre-finale score; the team with more time starts, one player describes while the rest of that team guesses, the configured first describer takes the team's first turn and the queue advances on each later turn for that team, and a fresh random two-word prompt is drawn after each correct answer. Both clocks are public on Studio TV; the first team to run out loses the entire show. A random starting team is used only when both clocks tie.
 - Usta Usta selects a pair from the active team: one player wears headphones and guesses, while the other silently mouths the phrase without gestures. The turn lasts 60 seconds; then the other team plays with a fresh pair and phrase.
 - The lobby displays connected participants, nicknames and team assignments.
 
